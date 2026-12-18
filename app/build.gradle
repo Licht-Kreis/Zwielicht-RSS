@@ -1,0 +1,68 @@
+apply plugin:'com.android.application'
+apply plugin:'org.jetbrains.kotlin.android'
+def signing = ['RSS_STORE_FILE','RSS_STORE_PASSWORD','RSS_KEY_ALIAS','RSS_KEY_PASSWORD'].collect { System.getenv(it) }
+if (signing.any() && !signing.every()) throw new GradleException('Incomplete RSS signing configuration')
+android {
+ signingConfigs {
+  if (signing.every()) {
+   production {
+    storeFile file(signing[0])
+    storePassword signing[1]
+    keyAlias signing[2]
+    keyPassword signing[3]
+   }
+  }
+ }
+ buildTypes {
+  release {
+   debuggable false
+   if (signing.every()) signingConfig signingConfigs.production
+  }
+ }
+ namespace 'org.lichtkreis.rss'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'org.lichtkreis.rss'
+  if (project.hasProperty('previewInstall')) applicationIdSuffix '.preview'
+  manifestPlaceholders = [launcherLabel: 'Zwielicht RSS']
+  resValue 'string', 'release_repo', System.getenv('GITHUB_REPOSITORY') ?: 'Licht-Kreis/Zwielicht-RSS'
+  minSdk 26
+  targetSdk 35
+  versionCode 19
+  versionName '1.0.0-rc.1'
+ }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ kotlinOptions { jvmTarget='17' }
+}
+dependencies {
+ implementation 'androidx.recyclerview:recyclerview:1.4.0'
+ implementation 'androidx.work:work-runtime:2.10.1'
+ implementation 'androidx.media3:media3-exoplayer:1.6.1'
+ implementation 'androidx.media3:media3-exoplayer-hls:1.6.1'
+ implementation 'androidx.media3:media3-ui:1.6.1'
+ implementation 'com.github.bumptech.glide:glide:4.16.0'
+}
+
+tasks.named('preBuild').configure {
+ doFirst {
+  if(!file('src/main/jniLibs/arm64-v8a/libzwielicht.so').exists())
+   throw new GradleException('Build the Rust library first with scripts/build-android.ps1 or scripts/build-linux.sh.')
+ }
+}
+
+android.testOptions.unitTests.includeAndroidResources = true
+dependencies {
+ testImplementation 'junit:junit:4.13.2'
+ testImplementation 'org.robolectric:robolectric:4.14.1'
+}
+
+// The activity integration test runs the desktop build of the JNI bridge.
+tasks.withType(Test).configureEach {
+    systemProperty 'java.library.path',rootProject.file('target/debug').absolutePath
+}
+
+// Reuse the local preview key across SDK reinstalls when present.
+def previewKey = rootProject.file('.gradle/preview-debug.keystore')
+if (project.hasProperty('previewInstall') && previewKey.isFile()) {
+    android.signingConfigs.debug.storeFile = previewKey
+}

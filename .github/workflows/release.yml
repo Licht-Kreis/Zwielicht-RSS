@@ -1,0 +1,104 @@
+name: Android checks and release
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check versions and release tag
+        run: |
+          set -eu
+          version=$(sed -n "s/^  versionName '\(.*\)'/\1/p" app/build.gradle)
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+[.][0-9]+[.][0-9]+(-rc[.][1-9][0-9]*)?$ ]]
+            test "$GITHUB_REF_NAME" = "v$version"
+          fi
+          grep -Fx "version=\"$version\"" Cargo.toml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install toolchain and run tests
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          rustup default stable
+          cargo test --locked
+          cargo build --locked
+          chmod +x gradlew
+          ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/27.2.12479018" bash scripts/build-linux.sh
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "build-tools;35.0.0"
+      - name: Sign and verify
+        env:
+          EXPECTED_SHA256: ${{ vars.RSS_CERT_SHA256 }}
+          RSS_KEYSTORE_BASE64: ${{ secrets.RSS_KEYSTORE_BASE64 }}
+          RSS_STORE_PASSWORD: ${{ secrets.RSS_STORE_PASSWORD }}
+          RSS_KEY_PASSWORD: ${{ secrets.RSS_KEY_PASSWORD }}
+          RSS_KEY_ALIAS: ${{ secrets.RSS_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          : "${RSS_KEYSTORE_BASE64:?}" "${RSS_STORE_PASSWORD:?}" "${RSS_KEY_PASSWORD:?}" "${RSS_KEY_ALIAS:?}"
+          export PATH="$ANDROID_SDK_ROOT/build-tools/35.0.0:$PATH"
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf %s "$RSS_KEYSTORE_BASE64" | base64 --decode > "$key"
+          apk="Zwielicht-RSS-${GITHUB_REF_NAME#v}-arm64.apk"
+          apksigner sign --ks "$key" --ks-key-alias "$RSS_KEY_ALIAS" --ks-pass env:RSS_STORE_PASSWORD --key-pass env:RSS_KEY_PASSWORD --out "$apk" app-release-unsigned.apk
+          actual=$(apksigner verify --verbose --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          [[ "$actual" =~ ^[a-f0-9]{64}$ ]]
+          test "$actual" = "${EXPECTED_SHA256,,}"
+          aapt dump badging "$apk" > package.txt
+          grep -F "package: name='org.lichtkreis.rss'" package.txt
+          grep -F "versionName='${GITHUB_REF_NAME#v}'" package.txt
+          if grep -q '^application-debuggable' package.txt; then exit 1; fi
+          zipalign -c -P 16 4 "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+      - name: Publish signed APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="Zwielicht-RSS-${GITHUB_REF_NAME#v}-arm64.apk"
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "Zwielicht RSS ${GITHUB_REF_NAME#v}" "$apk" "$apk.sha256"

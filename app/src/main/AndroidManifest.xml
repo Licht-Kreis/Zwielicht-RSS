@@ -1,0 +1,41 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+ <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <application android:label="${launcherLabel}" android:icon="@mipmap/launcher" android:roundIcon="@mipmap/launcher" android:name=".ReaderApp" android:allowBackup="true" android:fullBackupContent="@xml/backup" android:dataExtractionRules="@xml/transfer" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
+  <meta-data android:name="org.lichtkreis.rss.PictureCache" android:value="GlideModule"/>
+  <activity android:name=".Reader" android:exported="true" android:launchMode="singleTop">
+  </activity>
+  <activity-alias android:name="org.lichtkreis.rss.Classic" android:targetActivity=".Reader"
+      android:enabled="true" android:exported="true" android:icon="@mipmap/launcher">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name="org.lichtkreis.rss.Signal" android:targetActivity=".Reader"
+      android:enabled="false" android:exported="true" android:icon="@mipmap/signal_icon">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name="org.lichtkreis.rss.Orbit" android:targetActivity=".Reader"
+      android:enabled="false" android:exported="true" android:icon="@mipmap/orbit_icon">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <receiver android:name=".AlertReceiver" android:exported="false"/>
+  <receiver android:name=".MetroWidget" android:exported="false" android:label="Zwielicht RSS · Metro">
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/news_widget"/>
+  </receiver>
+  <receiver android:name=".FluentWidget" android:exported="false" android:label="Zwielicht RSS · Fluent">
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/fluent_widget"/>
+  </receiver>
+ </application>
+</manifest>

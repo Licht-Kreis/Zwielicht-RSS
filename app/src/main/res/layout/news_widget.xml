@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_body" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/widget_tile" android:padding="7dp">
+    <TextView android:id="@+id/widget_header" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="26dp" android:gravity="center_vertical" android:paddingStart="5dp" android:paddingEnd="5dp"
+        android:text="Zwielicht RSS" android:textSize="13sp" android:textStyle="bold"
+        android:textColor="#ffcc54" android:maxLines="1" android:ellipsize="end"/>
+    <LinearLayout android:id="@+id/widget_rows" android:orientation="vertical" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1"/>
+</LinearLayout>

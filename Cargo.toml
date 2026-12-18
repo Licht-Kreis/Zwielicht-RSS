@@ -1,0 +1,21 @@
+[package]
+name="zwielicht"
+version="1.0.0-rc.1"
+edition="2021"
+
+[lib]
+crate-type=["cdylib","rlib"]
+
+[dependencies]
+serde_json="1"
+roxmltree="0.20"
+scraper="0.23"
+url="2"
+chrono={version="0.4", default-features=false,features=["std"]}
+jni="0.21"
+
+[profile.release]
+opt-level="s"
+lto=true
+strip=true
+panic="abort"
