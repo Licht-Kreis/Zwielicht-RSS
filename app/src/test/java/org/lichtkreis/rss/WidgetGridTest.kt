@@ -56,6 +56,9 @@ class WidgetGridTest {
                 rv.reapply(app,root)
                 root.measure(makeMeasureSpec(w*2,EXACTLY),makeMeasureSpec(h*2,EXACTLY))
                 root.layout(0,0,w*2,h*2)
+                val header=root.findViewById<TextView>(R.id.widget_header)
+                assertTrue(header.text.endsWith("24 unread"))
+                assertEquals(0,header.layout.getEllipsisCount(0))
                 val rows=root.findViewById<LinearLayout>(R.id.widget_rows)
                 assertEquals(grid.rows,rows.childCount)
                 for(i in 0 until rows.childCount){

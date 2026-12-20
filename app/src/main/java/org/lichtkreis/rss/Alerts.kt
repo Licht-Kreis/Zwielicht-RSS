@@ -27,19 +27,22 @@ internal object Alerts {
         val p=a.prefs()
         val pad=(18*a.resources.displayMetrics.density).toInt()
         val body=LinearLayout(a).apply{orientation=LinearLayout.VERTICAL;setPadding(pad,0,pad,pad)}
-        fun title(s:String){body.addView(TextView(a).apply{
+        fun title(s:String,field:View){
+            field.id=View.generateViewId()
+            body.addView(TextView(a).apply{
+            labelFor=field.id
             text=s;setTextColor(Metro.load(a).accent);setPadding(0,pad,0,pad/3)
         })}
         fun select(s:String,items:List<String>,key:String):Spinner{
-            title(s)
             return Spinner(a).apply{
+                title(s,this)
                 adapter=ArrayAdapter(a,android.R.layout.simple_spinner_dropdown_item,items)
                 setSelection(p.getInt(key,0));body.addView(this,-1,pad*3)
             }
         }
         fun handles(s:String,key:String):EditText{
-            title(s)
             return EditText(a).apply{
+                title(s,this)
                 hint="@NTE_GL, @Ananta_EN";setText(p.getString(key,""));body.addView(this,-1,-2)
             }
         }
@@ -61,8 +64,16 @@ internal object Alerts {
             }
         }
         val clocks=LinearLayout(a)
-        clocks.addView(clock("From",start){start=it},LinearLayout.LayoutParams(0,-2,1f))
-        clocks.addView(clock("To",end){end=it},LinearLayout.LayoutParams(0,-2,1f))
+        val stack=a.resources.configuration.run{screenWidthDp<390*fontScale}
+        if(stack)clocks.orientation=LinearLayout.VERTICAL
+        fun slot()=if(stack)LinearLayout.LayoutParams(-1,-2) else LinearLayout.LayoutParams(0,-2,1f)
+        clocks.addView(clock("From",start){start=it},slot())
+        clocks.addView(clock("To",end){end=it},slot())
+        fun enabled(on:Boolean){
+            for(i in 0 until clocks.childCount)clocks.getChildAt(i).apply{isEnabled=on;alpha=if(on)1f else .55f}
+        }
+        enabled(quiet.isChecked)
+        quiet.setOnCheckedChangeListener{_,on->enabled(on)}
         body.addView(clocks)
         body.addView(TextView(a).apply{text="Local time. Posts received during quiet hours still sync. Their alerts are skipped."})
         val battery=CheckBox(a).apply{text="Pause scheduled checks on low battery";isChecked=p.getBoolean("battery",true)}

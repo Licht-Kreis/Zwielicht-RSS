@@ -41,11 +41,19 @@ jobs:
           chmod +x gradlew
           ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/27.2.12479018" bash scripts/build-linux.sh
           ./gradlew :app:testDebugUnitTest :app:assembleRelease
+      - name: Stage tagged release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/zwielicht-dist"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/zwielicht-dist/"
+          notes="docs/${GITHUB_REF_NAME#v}.md"
+          if [[ -s "$notes" ]]; then cp "$notes" "$RUNNER_TEMP/zwielicht-dist/notes.md"; fi
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         with:
           name: unsigned
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          path: ${{ runner.temp }}/zwielicht-dist/
           if-no-files-found: error
           retention-days: 1
   publish:
@@ -98,7 +106,14 @@ jobs:
         run: |
           apk="Zwielicht-RSS-${GITHUB_REF_NAME#v}-arm64.apk"
           flags=()
+          if [[ -s notes.md ]]; then
+            flags+=(--notes-file notes.md)
+          else
+            flags+=(--generate-notes)
+          fi
           if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then
             flags+=(--prerelease --latest=false)
+          elif [[ "$GITHUB_REF_NAME" == v1.0.0 ]]; then
+            flags+=(--latest)
           fi
-          gh release create "$GITHUB_REF_NAME" "${flags[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "Zwielicht RSS ${GITHUB_REF_NAME#v}" "$apk" "$apk.sha256"
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Zwielicht RSS ${GITHUB_REF_NAME#v}" "$apk" "$apk.sha256"

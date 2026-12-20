@@ -42,23 +42,67 @@ internal object MediaLibrary{
             .setPositiveButton("Done",null).setNeutralButton("Files"){_,_->runCatching{a.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))}}.show()
         val handler=Handler(Looper.getMainLooper())
         var latest=emptyList<Job>()
+        val look=Metro.load(a)
+        val pad=(14*a.resources.displayMetrics.density).toInt()
+        var empty="Checking downloads…"
+        val adapter=object:BaseAdapter(){
+            override fun getCount()=maxOf(1,latest.size)
+            override fun getItem(position:Int)=latest.getOrNull(position)
+            override fun getItemId(position:Int)=getItem(position)?.id?:-1L
+            override fun hasStableIds()=true
+            override fun areAllItemsEnabled()=false
+            override fun isEnabled(position:Int)=getItem(position)!=null
+            override fun getView(position:Int,old:View?,parent:ViewGroup):View{
+                val row=old as? LinearLayout?:LinearLayout(a).apply{
+                    orientation=LinearLayout.VERTICAL
+                    acrylic(look,inset=true)
+                    setPadding(pad,pad,pad,pad)
+                    addView(TextView(a).apply{
+                        setTextColor(android.graphics.Color.WHITE);textSize=16f
+                        maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END
+                    })
+                    addView(TextView(a).apply{textSize=14f;setTextColor(look.accent);setPadding(0,pad/2,0,0)})
+                    addView(ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal).apply{
+                        progressTintList=android.content.res.ColorStateList.valueOf(look.accent)
+                    },-1,pad)
+                }
+                val job=getItem(position)
+                (row.getChildAt(0) as TextView).text=job?.title?.ifBlank{"Download"}?:empty
+                (row.getChildAt(1) as TextView).apply{
+                    visibility=if(job==null)View.GONE else View.VISIBLE
+                    text=job?.label()
+                    symbol(when(job?.status){
+                        DownloadManager.STATUS_FAILED->"retry"
+                        DownloadManager.STATUS_SUCCESSFUL->"open"
+                        else->"download"
+                    },look.accent,16)
+                }
+                (row.getChildAt(2) as ProgressBar).apply{
+                    visibility=if(job!=null && job.status in 1..4 && job.total>0)View.VISIBLE else View.GONE
+                    if(visibility==View.VISIBLE && job!=null)progress=(job.bytes*100/job.total).toInt().coerceIn(0,100)
+                }
+                return row
+            }
+        }
+        list.divider=null
+        list.adapter=adapter
         var generation=0
         fun tell(msg:String)=Toast.makeText(a,msg,Toast.LENGTH_LONG).show()
         val refresh=object:Runnable{
             override fun run(){
                 if(!dialog.isShowing || a.isDestroyed)return
+                handler.removeCallbacks(this)
                 val requested=++generation
                 io.execute{
                     val items=runCatching{jobs(dm)}
                     handler.post{
                         if(!dialog.isShowing || a.isDestroyed || generation!=requested)return@post
                         val rows=items.getOrDefault(emptyList())
-                        if(rows!=latest || list.adapter==null){
+                        val message=if(items.isSuccess)"No downloads yet" else "Download Manager unavailable"
+                        if(rows!=latest || empty!=message){
+                            empty=message
                             latest=rows
-                            val labels=rows.map{it.title+"\n"+it.label()}.ifEmpty{listOf(if(items.isSuccess)"No downloads yet" else "Download Manager unavailable")}
-                            val index=list.firstVisiblePosition
-                            list.adapter=ArrayAdapter(a,android.R.layout.simple_list_item_1,labels)
-                            list.setSelection(index)
+                            adapter.notifyDataSetChanged()
                         }
                         if(rows.any{it.status in 1..4})handler.postDelayed(this,1500)
                     }
@@ -121,7 +165,11 @@ internal object MediaLibrary{
                     return@runOnUiThread
                 }
                 val d=a.resources.displayMetrics.density
-                val grid=GridView(a).apply{numColumns=if(a.availableDp>=600)4 else 3}
+                val grid=GridView(a).apply{
+                    numColumns=GridView.AUTO_FIT;columnWidth=(98*d).toInt()
+                    verticalSpacing=(5*d).toInt();horizontalSpacing=verticalSpacing
+                    setPadding(verticalSpacing,verticalSpacing,verticalSpacing,verticalSpacing)
+                }
                 grid.adapter=object:BaseAdapter(){
                     override fun getCount()=files.size
                     override fun getItem(i:Int)=files[i]
@@ -129,6 +177,7 @@ internal object MediaLibrary{
                     override fun getView(i:Int,old:View?,parent:ViewGroup):View{
                         val cell=old as? FrameLayout?:FrameLayout(a).apply{
                             layoutParams=AbsListView.LayoutParams(-1,(118*d).toInt())
+                            glass(10);clipToOutline=Metro.load(a).fluent
                             addView(ImageView(a).apply{scaleType=ImageView.ScaleType.CENTER_CROP},-1,-1)
                             addView(TextView(a).apply{setTextColor(-1);setBackgroundColor(0x99000000.toInt())},FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.END))
                         }

@@ -66,6 +66,7 @@ class Reader:Activity(){
     private lateinit var emptyTitle:TextView
     private lateinit var emptyHint:TextView
     private lateinit var emptyPanel:LinearLayout
+    private lateinit var emptyAction:TextView
     private lateinit var searchChip:TextView
     private var query=""
     private var detailPost:JSONObject?=null
@@ -322,7 +323,7 @@ class Reader:Activity(){
         sub.addView(picker)
         main.addView(sub,full,wrap)
         fun fitChrome(){
-            val compact=windowDp<520
+            val compact=compactTools()
             if(look.fluent){
                 val scrollLabels=resources.configuration.fontScale>1.25f && windowDp<500*resources.configuration.fontScale
                 for(tab in tabs){
@@ -334,7 +335,7 @@ class Reader:Activity(){
             val wide=windowDp>=680 && resources.configuration.fontScale<=1.35f
             for(i in 1..3){
                 val button=bar.getChildAt(i) as TextView
-                button.command(button.text.toString(),windowDp<600)
+                button.command(button.text.toString(),windowDp<600*resources.configuration.fontScale.coerceAtLeast(1f))
             }
             if(!look.fluent)tabs.forEach{it.textSize=if(windowDp>=600)47f else 41f}
             val weights=floatArrayOf(1.15f,1.32f,1f,1.1f)
@@ -392,8 +393,12 @@ class Reader:Activity(){
             acrylic(look,panel=true)
             batchCount=label("",15,accent)
             addView(batchCount,LinearLayout.LayoutParams(0,wrap,1f).apply{marginStart=dp(10)})
-            addView(action("all"){chosen.addAll(rows.map(::postKey));showSelection()})
-            addView(action("actions"){batchActions()})
+            val compact=resources.configuration.run{screenWidthDp<350*fontScale}
+            addView(action("all"){chosen.addAll(rows.map(::postKey));showSelection()}.apply{
+                if(compact)command("all",true)
+                contentDescription="Select all posts"
+            })
+            addView(action("actions"){batchActions()}.apply{if(compact)command("actions",true)})
             addView(action("clear selection"){endSelection()}.apply{command("close",true);contentDescription="Clear selection"})
         }
         main.addView(batchBar,full,wrap)
@@ -411,6 +416,8 @@ class Reader:Activity(){
             setPadding(dp(8),dp(24),dp(8),dp(20))
             gravity=Gravity.TOP
             addView(emptyTitle,full,wrap);addView(emptyHint,full,wrap)
+            emptyAction=action("retry"){}
+            addView(emptyAction,LinearLayout.LayoutParams(wrap,wrap).apply{topMargin=dp(12)})
             visibility=View.GONE
         }
         val content=FrameLayout(this)
@@ -440,7 +447,7 @@ class Reader:Activity(){
         reload(false,true)
         if(state==null)Updates.onLaunch(this)
         if(state==null)NewsWidget.previews(this)
-        if(state==null && prefs().getBoolean("launchSync",true) && Schedule.blocked(this)==null)reload(true)
+        if(state==null && prefs().getBoolean("launchSync",true) && Schedule.blocked(this)==null)reload(true,manual=false)
         state?.getString("profile")?.let{openProfile(it)}
         if(state?.getBoolean("settings")==true){
             openSettings()
@@ -627,9 +634,10 @@ class Reader:Activity(){
             }
         }
     }
+    private fun compactTools()=windowDp<520*resources.configuration.fontScale.coerceAtLeast(1f)
     private fun toolbarIcons(){
-        mediaButton.text=(if(postType==PostType.BOTH && windowDp<520)"Mixed" else postType.title)+" ▾"
-        if(windowDp<520){
+        mediaButton.text=(if(postType==PostType.BOTH && compactTools())"Mixed" else postType.title)+" ▾"
+        if(compactTools()){
             for((button,icon) in listOf(rulesButton to "filters",picker to feedLayout.title)){
                 button.textSize=0f
                 button.includeFontPadding=false
@@ -826,28 +834,47 @@ class Reader:Activity(){
         return super.dispatchTouchEvent(e)
     }
     private val alertListener=SharedPreferences.OnSharedPreferenceChangeListener{_,key->
-        if(key=="alertChange" && !isDestroyed && !isFinishing)reload(false)
+        if(isDestroyed || isFinishing)return@OnSharedPreferenceChangeListener
+        if(key=="alertChange")reload(false)
+        if(key=="health:$ARCHIVE" && foreground){
+            feedsPanel?.refresh()
+            refreshDirectory()
+            reload(false)
+        }
     }
     override fun onNewIntent(i:Intent){
         super.onNewIntent(i);setIntent(i);closeProfile();endSelection();discardPeek();closeStorage();closeFeeds();closeSettings();closeMedia();closeDetail();target=i.getStringExtra("post").orEmpty()
         postType=PostType.ALL
         widgetOrigin=i.getStringExtra("origin").orEmpty();mode="latest";channel="";folder=null;source=null;query="";reload(false,true)
     }
-    override fun onRestart(){super.onRestart();feedsPanel?.refresh();reload(false)}
-    private fun reload(network:Boolean,animate:Boolean=false,only:String?=null,promoted:Boolean=false){
+    override fun onRestart(){super.onRestart();feedsPanel?.refresh();refreshDirectory();reload(false)}
+    private fun reload(network:Boolean,animate:Boolean=false,only:String?=null,promoted:Boolean=false,manual:Boolean=network){
         if(network){
             if(busy){
                 if(only==null)pendingSync.clear()
                 if(null !in pendingSync)pendingSync.add(only)
+                feedsPanel?.syncing(true,null in pendingSync)
+                status.text="sync queued"
+                Toast.makeText(this,"Sync queued",Toast.LENGTH_SHORT).show()
                 return
             }
-            busy=true;feedsPanel?.syncing(true);status.text="syncing…"
+            busy=true;feedsPanel?.syncing(true,null in pendingSync);status.text="syncing…"
             networkIo.execute{
-                Store.update(applicationContext,force=true,only=only){isDestroyed}
+                val start=android.os.SystemClock.elapsedRealtime()
+                val result=try{
+                    Store.update(applicationContext,force=manual,only=only){isDestroyed}
+                }catch(e:Exception){
+                    android.util.Log.w("Zwielicht RSS","Sync interrupted by "+e.javaClass.simpleName)
+                    SyncResult(0,0,0,emptyList(),interrupted=true)
+                }
+                if(manual)result.record(applicationContext,android.os.SystemClock.elapsedRealtime()-start)
                 runOnUiThread{
                     if(!isDestroyed && !isFinishing){
-                        busy=false;feedsPanel?.syncing(false);feedsPanel?.refresh()
-                        lastError=Subscriptions.all(this).mapNotNull{
+                        busy=false;feedsPanel?.syncing(false);feedsPanel?.refresh();refreshDirectory()
+                        if(manual && foreground && pendingSync.isEmpty()){
+                            Toast.makeText(this,result.message(),Toast.LENGTH_SHORT).show()
+                        }
+                        lastError=if(result.interrupted)result.message() else Subscriptions.all(this).mapNotNull{
                             val err=Subscriptions.health(this,it.url).optString("error")
                             if(err.isBlank())null else it.label+" · "+err
                         }.joinToString("\n")
@@ -908,7 +935,10 @@ class Reader:Activity(){
         filter.symbol(if(single!=null)"pin" else groupStyle?.optString("icon")?:"folders",groupStyle?.optInt("color",accent)?:accent,16)
         val groupLabel=when{
             single!=null->Subscription.read(this,single).label
-            path==ARCHIVE_GROUP || (path==null && sources()==listOf(ARCHIVE))->"Archive"
+            path==ARCHIVE_GROUP->"Archive"
+            path==null && sources()==listOf(ARCHIVE)->Subscription.read(this,ARCHIVE).folder.let{
+                if(it==ARCHIVE_GROUP)"Archive" else it.ifBlank{"Ungrouped"}
+            }
             path!=null->path.ifBlank{"Ungrouped"}
             else->"All feeds"
         }
@@ -928,6 +958,7 @@ class Reader:Activity(){
                 if(token!=requestId)return@runOnUiThread
                 if(data.isFailure){status.text="cache unavailable";return@runOnUiThread}
                 lastPage=data.getOrThrow()
+                lastPage.directory?.let(::bindDirectory)
                 bindChannels(lastPage)
                 val wasEmpty=rows.isEmpty()
                 val previous=anchor()
@@ -951,8 +982,25 @@ class Reader:Activity(){
                         else->"add a feed" to "Open feeds above to subscribe to an RSS or Atom feed."
                     }
                     emptyTitle.text=title;emptyHint.text=hint
+                    fun offer(label:String,role:String=label,act:()->Unit){
+                        emptyAction.text=label
+                        emptyAction.command(role)
+                        emptyAction.setOnClickListener{act()}
+                    }
+                    when{
+                        lastError.isNotEmpty()->offer("retry"){reload(true)}
+                        q.isNotEmpty()->offer("clear search"){query="";reload(false,true)}
+                        type!=PostType.ALL->offer("all posts"){postType=PostType.ALL;reload(false,true)}
+                        m=="channels" && ch.isNotEmpty()->offer("all channels","all posts"){channel="";reload(false,true)}
+                        path!=null || single!=null->offer("change group","folders"){scopeDialog()}
+                        Rules.label(this)!="filters ▾"->offer("review filters","filters"){rulesButton.performClick()}
+                        m=="saved" || m=="unread"->offer("go to latest","list"){mode="latest";reload(false,true)}
+                        sources().isEmpty()->offer("manage feeds","feeds"){sourcesDialog()}
+                        else->offer("sync now","sync"){reload(true)}
+                    }
                 }
                 status.text=when{
+                    pendingSync.isNotEmpty()->"sync queued"
                     busy->"syncing…"
                     lastError.isNotEmpty()->"sync issue · details"
                     rows.isEmpty() && q.isNotEmpty()->"no matches"
@@ -1011,7 +1059,7 @@ class Reader:Activity(){
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         dialog.show();entry.requestFocus()
     }
-    private fun changeFlag(p:JSONObject,field:String,value:Boolean,refresh:Boolean=true){
+    private fun changeFlag(p:JSONObject,field:String,value:Boolean,refresh:Boolean=true,failed:()->Unit={}){
         if(p.optBoolean(field)==value)return
         p.put(field,value)
         val snapshot=JSONObject(p.toString())
@@ -1020,7 +1068,10 @@ class Reader:Activity(){
             runOnUiThread{
                 if(!isDestroyed && !isFinishing){
                     if(result.isFailure){
-                        p.put(field,!value)
+                        if(p.optBoolean(field)==value){
+                            p.put(field,!value)
+                            if(detailPost===p)failed()
+                        }
                         Toast.makeText(this,"Could not update reading state",Toast.LENGTH_SHORT).show()
                     }
                     if(refresh && detail==null && overlay==null)reload(false)
@@ -1128,30 +1179,80 @@ class Reader:Activity(){
             if(params.topMargin!=offset){params.topMargin=offset;child.layoutParams=params}
         }
     }
+    private var archiveEntries:List<Publication>?=null
+    private var scopeAdapter:ScopeAdapter?=null
+    private fun bindDirectory(entries:List<Publication>){
+        if(archiveEntries==entries)return
+        archiveEntries=entries
+        feedsPanel?.bindDirectory(entries)
+        scopeAdapter?.let{populateScopes(it)}
+    }
+    // A scoped timeline can omit the archive file entirely.
+    private fun refreshDirectory(){
+        if(!hasSource(ARCHIVE) || (feedsPanel==null && scopeAdapter==null))return
+        io.execute{
+            val entries=runCatching{Store.directory(applicationContext)}.getOrNull()?:return@execute
+            runOnUiThread{
+                if(!isDestroyed && !isFinishing && hasSource(ARCHIVE))bindDirectory(entries)
+            }
+        }
+    }
     private fun scopeDialog(){
-        val paths=Subscriptions.folders(this)
+        val adapter=ScopeAdapter()
+        scopeAdapter=adapter
+        populateScopes(adapter)
+        val dialog=ActionDialog(this).setTitle("groups & channels")
+            .setAdapter(adapter){_,i->adapter.choose(i)}.show()
+        dialog.listView.apply{
+            divider=android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            dividerHeight=dp(4)
+            setPadding(dp(12),0,dp(12),dp(12))
+            clipToPadding=false
+        }
+        dialog.setOnDismissListener{if(scopeAdapter===adapter)scopeAdapter=null}
+        refreshDirectory()
+    }
+    private fun populateScopes(adapter:ScopeAdapter){
         val subscriptions=Subscriptions.all(this)
         val stars=favorites()
-        val choices=mutableListOf<String>()
-        val actions=mutableListOf<()->Unit>()
-        fun add(label:String,action:()->Unit){choices.add(label);actions.add(action)}
+        val choices=mutableListOf<ScopeEntry>()
         fun scope(path:String?,url:String?=null){
             folder=path;source=url;channel=""
             if(path==ARCHIVE_GROUP || url==ARCHIVE)mode="channels"
             reload(false,true)
         }
+        val selected=if(mode=="channels")channel else ""
         if(subscriptions.size>1 || ((folder!=null || source!=null) && subscriptions.none{it.url==ARCHIVE}))
-            add("All feeds"){scope(null)}
+            choices+=ScopeEntry("All feeds","all posts",accent,active=folder==null && source==null && selected.isBlank()){scope(null)}
         for(key in stars.keys().asSequence().sortedBy{stars.optString(it)})
-            add("★  "+stars.optString(key)){openProfile(key)}
-        for(sub in subscriptions.filter{it.pinned})add("pin · "+sub.label){scope(null,sub.url)}
-        for(path in paths.sortedBy{it!=ARCHIVE_GROUP})add(path){scope(path)}
-        if(subscriptions.size>1 && subscriptions.any{it.folder.isEmpty()})add("Ungrouped"){scope("")}
-        if(subscriptions.any{it.url==ARCHIVE}){
-            for(pub in Publications.archive)add(pub.name){archiveChannel(pub.key)}
+            choices+=ScopeEntry(stars.optString(key),"favorite",accent){openProfile(key)}
+        for(sub in subscriptions.filter{it.pinned})
+            choices+=ScopeEntry(sub.label,"pin",accent){scope(null,sub.url)}
+        val styles=Subscriptions.groups(this)
+        val groups=subscriptions.groupBy{it.folder}
+        val paths=Subscriptions.folders(this).sortedBy{it!=ARCHIVE_GROUP}.toMutableList()
+        if(groups.containsKey(""))paths.add("")
+        for(path in paths){
+            val name=path.ifBlank{"Ungrouped"}
+            val style=styles.optJSONObject(path)
+            val ink=style?.optInt("color",accent)?:accent
+            val members=groups[path].orEmpty()
+            val current=source==null && selected.isBlank() && (folder==path ||
+                (folder==null && subscriptions.size==1 && members.size==1))
+            choices+=ScopeEntry(name,style?.optString("icon")?:"folders",ink,heading=true,active=current){scope(path)}
+            for(sub in members){
+                if(sub.url==ARCHIVE){
+                    for(pub in archiveEntries?:Publications.archive)
+                        choices+=ScopeEntry(pub.name,"feeds",ink,parent=name,publication=pub,active=selected==pub.key){archiveChannel(pub.key)}
+                }else{
+                    val label=sub.title.ifBlank{Subscriptions.health(this,sub.url).optString("title").ifBlank{sub.label}}
+                    choices+=ScopeEntry(label,if(sub.pinned)"pin" else "feeds",ink,parent=name,
+                        active=source==sub.url || selected==Offline.key(sub.url)){scope(path,sub.url)}
+                }
+            }
         }
-        add("Manage feeds  ›"){sourcesDialog()}
-        ActionDialog(this).setTitle("groups & channels").setItems(choices.toTypedArray()){_,i->actions[i]()}.show()
+        choices+=ScopeEntry("Manage feeds  ›","feeds",accent){sourcesDialog()}
+        adapter.update(choices)
     }
     private fun archiveChannel(key:String){
         mode="channels";folder=Subscription.read(this,ARCHIVE).folder;source=null;channel=key
@@ -1166,6 +1267,7 @@ class Reader:Activity(){
     private fun refreshSubscriptions(removed:String?){
         NewsWidget.refresh(this)
         Subscriptions.schedule(this)
+        if(removed==ARCHIVE)archiveEntries=null
         if(removed!=null)networkIo.execute{Store.remove(applicationContext,removed)}
         channel="";folder=null;source=null
         lastError=Subscriptions.all(this).mapNotNull{
@@ -1185,7 +1287,9 @@ class Reader:Activity(){
             }
         (settings?:root.getChildAt(0)).importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         panel.openChannel={key->closeFeeds();closeSettings();archiveChannel(key)}
-        feedsPanel=panel;panel.syncing(busy)
+        feedsPanel=panel;panel.syncing(busy,null in pendingSync)
+        archiveEntries?.let(panel::bindDirectory)
+        refreshDirectory()
         root.addView(panel,full,full);direction=1;turn(panel)
     }
     private fun selectDocument(export:Boolean){
@@ -1271,6 +1375,12 @@ class Reader:Activity(){
         val account=label("",14,0xffc3cdd9.toInt())
         val avatar=Portrait(this@Reader)
         val age=label("",12,muted)
+        val headline=label("",look.size.sp+2).apply{
+            typeface=Typeface.DEFAULT_BOLD
+            setPadding(0,dp(12),0,dp(3))
+            ellipsize=TextUtils.TruncateAt.END
+            androidx.core.view.ViewCompat.setAccessibilityHeading(this,true)
+        }
         val copy=label("",look.size.sp)
         val gallery=line()
         val stats=label("",13,muted)
@@ -1286,6 +1396,7 @@ class Reader:Activity(){
             val names=line(true).apply{setPadding(dp(10),0,0,0);addView(author);addView(account);addView(age)}
             head.addView(names,LinearLayout.LayoutParams(0,wrap,1f))
             box.addView(head,full,wrap)
+            box.addView(headline,full,wrap)
             copy.setPadding(0,dp(10),0,dp(12));copy.setLineSpacing(dp(2).toFloat(),1f)
             box.addView(copy,full,wrap);box.addView(gallery,full,dp(214))
             stats.setPadding(0,dp(10),0,dp(6));box.addView(stats,full,wrap)
@@ -1303,6 +1414,9 @@ class Reader:Activity(){
             avatar.setOnClickListener{if(chosen.isEmpty())openProfile(p.accountId()) else selectPost(p)}
             box.setOnClickListener{readPost(p)}
             age.text=p.published(true)
+            headline.text=p.optString("title")
+            headline.visibility=if(headline.text.isBlank())View.GONE else View.VISIBLE
+            headline.maxLines=3
             copy.text=p.optString("text");copy.maxLines=6;copy.ellipsize=TextUtils.TruncateAt.END
             copy.setOnClickListener{readPost(p)}
             author.setOnClickListener{readPost(p)}
@@ -1336,8 +1450,15 @@ class Reader:Activity(){
             stats.visibility=if(stats.text.isEmpty())View.GONE else View.VISIBLE
             links.removeAllViews()
             val original=p.optString("link")
-            if(original.isNotBlank())links.addView(action("open original"){browse(original)})
-            p.getJSONArray("links").objects().forEach{l->links.addView(action(l.optString("label")){browse(l.getString("url"))})}
+            fun linkButton(label:String,url:String){
+                links.addView(action(label){browse(url)}.apply{
+                    gravity=Gravity.START or Gravity.CENTER_VERTICAL
+                    setPadding(dp(14),0,dp(12),0)
+                    tooltipText=url
+                },full,wrap)
+            }
+            if(original.isNotBlank())linkButton("open original",original)
+            p.getJSONArray("links").objects().forEach{l->linkButton(l.optString("label"),l.getString("url"))}
         }
     }
     private inner class TileHolder(val tile:Tile):RecyclerView.ViewHolder(tile)
@@ -1401,24 +1522,35 @@ class Reader:Activity(){
         },full,wrap)
         detailPost=post
         if(restoreDetail.isEmpty())keepUnread=false
-        val controls=line()
+        val controls=CommandRow(this)
         val bookmark=action(if(post.optBoolean("saved"))"saved" else "save"){}
         bookmark.setOnClickListener{
             val value=!post.optBoolean("saved")
-            changeFlag(post,"saved",value)
-            bookmark.text=if(value)"saved" else "save"
+            fun showSaved(saved:Boolean){
+                bookmark.text=if(saved)"saved" else "save"
+                controls.requestLayout()
+            }
+            changeFlag(post,"saved",value){showSaved(!value)}
+            showSaved(value)
         }
         val unread=action(if(keepUnread)"keep read" else "mark unread"){}
         unread.setOnClickListener{
             keepUnread=!keepUnread
             unread.text=if(keepUnread)"keep read" else "mark unread"
-            changeFlag(post,"read",!keepUnread)
+            controls.requestLayout()
+            changeFlag(post,"read",!keepUnread){
+                keepUnread=!post.optBoolean("read")
+                unread.text=if(keepUnread)"keep read" else "mark unread"
+                controls.requestLayout()
+            }
             Toast.makeText(this,if(keepUnread)"Marked unread" else "Marked read",Toast.LENGTH_SHORT).show()
         }
         controls.addView(bookmark);controls.addView(unread);controls.addView(action("share"){share(post)})
-        panel.addView(HorizontalScrollView(this).apply{addView(controls,wrap,wrap)},full,wrap)
+        panel.addView(controls,full,wrap)
         val card=Card(line(true))
         card.bind(post)
+        card.headline.maxLines=Int.MAX_VALUE
+        card.headline.textSize=look.size.sp+6f
         card.copy.maxLines=Int.MAX_VALUE
         card.copy.textSize=look.size.sp+2f
         card.copy.setLineSpacing(dp(2).toFloat(),1.13f)
@@ -1549,6 +1681,7 @@ class Reader:Activity(){
             download.text=if(kind=="video-thumbnail")"save preview" else "download"
             val who=sequence.getOrNull(cursor)?.accountHandle().orEmpty()
             count.text="${index+1} / ${files.size}  $who"
+            count.contentDescription="Attachment "+(index+1)+" of "+files.size+"  "+who
             count.maxLines=1;count.ellipsize=TextUtils.TruncateAt.END
             if(stage.video){
                 val pv=layoutInflater.inflate(R.layout.gallery_video,stage,false) as PlayerView
@@ -1647,14 +1780,11 @@ class Reader:Activity(){
                 stage.settle()
             }
         }
-        val bottom=line()
+        val bottom=CommandRow(this)
         bottom.addView(action("full screen"){controls?.invoke(true)})
         bottom.addView(download);bottom.addView(hd);bottom.addView(zoom)
         if(id!="offline-gallery")bottom.addView(action("original ↗"){if(link.isNotEmpty())browse(link) else Toast.makeText(this,"No post link",Toast.LENGTH_SHORT).show()})
-        page.addView(HorizontalScrollView(this).apply{
-            isHorizontalScrollBarEnabled=false
-            addView(bottom,wrap,wrap)
-        },full,wrap)
+        page.addView(bottom,full,wrap)
         androidx.core.view.ViewCompat.setAccessibilityPaneTitle(page,"Media viewer")
         viewerLayer=page;overlay=page;root.addView(page,full,full)
         controls={hide->

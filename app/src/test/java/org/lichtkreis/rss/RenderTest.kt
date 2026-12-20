@@ -69,7 +69,15 @@ class RenderTest {
         panel.layout(0,0,780,1688)
         val out=Bitmap.createBitmap(panel.width,panel.height,Bitmap.Config.ARGB_8888)
         panel.draw(Canvas(out))
-        org.junit.Assert.assertEquals(7,panel.list.childCount)
+        // Moving the archive to "archive" keeps its four children. The number
+        // of attached views depends on the viewport, so check the entire adapter.
+        org.junit.Assert.assertEquals(3+entries.size+4,panel.list.count)
+        for((i,name) in listOf("Ananta","Miresi","Neverness to Everness","Rewinding Cadence").withIndex()){
+            val child=panel.list.getChildAt(i+1)
+            org.junit.Assert.assertTrue(child.contentDescription.contains("Open channel $name,"))
+            org.junit.Assert.assertTrue(child.contentDescription.endsWith("in archive"))
+            org.junit.Assert.assertTrue(child.paddingStart>panel.list.getChildAt(0).paddingStart)
+        }
         val file=java.io.File("build/reports/zwielicht/feeds-gold.png")
         file.parentFile?.mkdirs()
         file.outputStream().use{out.compress(Bitmap.CompressFormat.PNG,100,it)}

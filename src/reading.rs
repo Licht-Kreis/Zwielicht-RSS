@@ -139,7 +139,7 @@ fn matches(post: &V, words: &[&str]) -> bool {
         fields.push_str(identity::known(&identity::handle(post)));
         fields.push(' ');
     }
-    for key in ["channel", "author", "displayName", "handle", "text", "link"] {
+    for key in ["channel", "author", "displayName", "handle", "title", "text", "link"] {
         fields.push_str(s(&post[key]));
         fields.push(' ');
     }
@@ -307,7 +307,9 @@ pub(super) fn assemble(mut input: V) -> V {
             let thumb = V::String(cover.to_owned());
             row["thumb"] = thumb;
             row["kind"] = V::String(kind.into());
-            let snippet: String = s(&row["text"]).chars().take(145).collect();
+            let title = s(&row["title"]);
+            let snippet: String = (if title.is_empty() { s(&row["text"]) } else { title })
+                .chars().take(145).collect();
             row["text"] = V::String(snippet);
             if let Some(obj) = row.as_object_mut() {
                 obj.retain(|k, _| matches!(k.as_str(), "id" | "origin" | "displayName" | "channel" | "author" | "text" | "read" | "time" | "thumb" | "kind"));

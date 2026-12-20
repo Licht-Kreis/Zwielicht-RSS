@@ -116,6 +116,11 @@ internal class Tile(context:Context,private val square:Boolean):FrameLayout(cont
     private val handle=caption(12,0xffd0dce8.toInt())
     private val date=caption(11,0xffc1d0df.toInt()).apply{maxLines=2;setPadding(0,px(5),0,px(3))}
     private val summary=caption(12,0xffb4bcc1.toInt())
+    private val headline=caption(16).apply{
+        typeface=android.graphics.Typeface.DEFAULT_BOLD
+        ellipsize=android.text.TextUtils.TruncateAt.END
+        setPadding(0,px(4),0,0)
+    }
     private val text=caption(15)
     init{
         setPadding(px(4),px(4),px(4),px(4))
@@ -144,6 +149,7 @@ internal class Tile(context:Context,private val square:Boolean):FrameLayout(cont
         identity.addView(names,LinearLayout.LayoutParams(0,WRAP,1f).apply{marginStart=px(6)})
         info.addView(identity,MATCH,WRAP);info.addView(date,MATCH,WRAP)
         text.setPadding(0,px(3),0,0)
+        info.addView(headline,MATCH,WRAP)
         info.addView(text,MATCH,WRAP)
         summary.setPadding(0,px(7),0,0)
         info.addView(summary,MATCH,WRAP)
@@ -187,6 +193,10 @@ internal class Tile(context:Context,private val square:Boolean):FrameLayout(cont
         date.contentDescription=p.published(true)
         source.contentDescription=markers(p)+source.text
         source.setTextColor(if(p.optBoolean("read"))0xffc4cdd6.toInt() else look.accent)
+        headline.text=p.optString("title")
+        headline.textSize=look.size.sp.toFloat()
+        headline.maxLines=if(square)2 else 3
+        headline.visibility=if(headline.text.isBlank() || (square && hasMedia))GONE else VISIBLE
         text.text=card.optString("caption")
         text.maxLines=when{
             square && hasMedia -> 1
@@ -268,15 +278,18 @@ internal class Filmstrip(context:Context,files:List<JSONObject>,select:(Int)->Un
     }
     fun highlight(index:Int){
         if(index !in 0 until track.childCount)return
-        val first=active<0
+        val previous=active
+        val first=previous<0
         active=index
-        for(i in 0 until track.childCount){
+        fun paintItem(i:Int){
             val item=track.getChildAt(i)
             item.isSelected=i==index
             item.alpha=if(item.isSelected)1f else .55f
             item.acrylic(look,item.isSelected,radius=9)
             item.clipToOutline=look.fluent
         }
+        if(first)for(i in 0 until track.childCount)paintItem(i)
+        else if(previous!=index){paintItem(previous);paintItem(index)}
         post{
             if(index==active){
                 val item=track.getChildAt(index)

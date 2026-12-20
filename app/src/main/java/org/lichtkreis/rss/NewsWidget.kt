@@ -13,13 +13,12 @@ import com.bumptech.glide.Glide
 import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.*
 
 class MetroWidget:NewsWidget()
 class FluentWidget:NewsWidget()
 
-internal data class WidgetGrid(val columns:Int,val rows:Int,val lines:Int,val wide:Boolean){
+internal data class WidgetGrid(val columns:Int,val rows:Int,val lines:Int,val wide:Boolean,val compact:Boolean=false){
     val capacity get()=min(24,columns*rows)
     companion object{
         fun fit(width:Int,height:Int,scale:Float):WidgetGrid{
@@ -28,7 +27,7 @@ internal data class WidgetGrid(val columns:Int,val rows:Int,val lines:Int,val wi
             val available=(height-20-26*font).coerceAtLeast(1f)
             val rows=(available/(23+55*font)).toInt().coerceIn(1,min(10,24/cols))
             val lines=((available/rows-23-15*font)/(15*font)).toInt().coerceIn(1,5)
-            return WidgetGrid(cols,rows,lines,(width-14)/cols>=150*font)
+            return WidgetGrid(cols,rows,lines,(width-14)/cols>=150*font,width<244*font)
         }
     }
 }
@@ -37,16 +36,30 @@ open class NewsWidget:AppWidgetProvider(){
     override fun onUpdate(c:Context,manager:AppWidgetManager,ids:IntArray)=refreshAsync(c)
     override fun onAppWidgetOptionsChanged(c:Context,manager:AppWidgetManager,id:Int,options:Bundle)=refreshAsync(c)
     private fun refreshAsync(c:Context){
-        val job=goAsync()
-        val app=c.applicationContext
-        worker.execute{try{update(app)}finally{job?.finish()}}
+        enqueue(c,goAsync())
     }
     companion object{
         private val worker=Executors.newSingleThreadExecutor()
-        private val queued=AtomicBoolean()
-        fun refresh(c:Context){
+        // Fold and resize events can arrive faster than the cache lookup. Merge
+        // pending refreshes, keeping a completion for every async broadcast.
+        private var pending:MutableList<BroadcastReceiver.PendingResult>?=null
+        fun refresh(c:Context)=enqueue(c,null)
+        private fun enqueue(c:Context,job:BroadcastReceiver.PendingResult?){
             val app=c.applicationContext
-            if(queued.compareAndSet(false,true))worker.execute{queued.set(false);update(app)}
+            synchronized(worker){
+                val tasks=pending
+                if(tasks!=null){
+                    if(job!=null)tasks.add(job)
+                    return
+                }
+                val batch=mutableListOf<BroadcastReceiver.PendingResult>()
+                if(job!=null)batch.add(job)
+                pending=batch
+                worker.execute{
+                    synchronized(worker){pending=null}
+                    try{update(app)}finally{batch.forEach{it.finish()}}
+                }
+            }
         }
         // Use public example headlines, never the user's subscribed sources, in the picker.
         fun previews(c:Context){
@@ -89,7 +102,8 @@ open class NewsWidget:AppWidgetProvider(){
                 val result=Store.timeline(c,"latest","",widget=true,widgetLimit=limit)
                 val posts=result.getJSONArray("rows").objects()
                 val unread=result.getInt("unread")
-                val thumbs=cached(c,posts)
+                val imageLimit=widgets.maxOf{widget->widget.third.values.maxOf{if(it.lines>=3)it.capacity else 0}}
+                val thumbs=if(imageLimit==0)emptyMap() else cached(c,posts.take(imageLimit))
                 for((id,style,grids) in widgets)runCatching{
                     val views=grids.mapValues{render(c,style,posts,unread,it.value,thumbs)}
                     val layout=when{
@@ -122,7 +136,8 @@ open class NewsWidget:AppWidgetProvider(){
             val accent=Metro.load(c).accent
             views.setInt(R.id.widget_body,"setBackgroundResource",if(fluent)R.drawable.widget_glass else R.drawable.widget_tile)
             views.setTextColor(R.id.widget_header,accent)
-            views.setTextViewText(R.id.widget_header,if(fluent)"Zwielicht RSS   ·   $unread unread" else "ZWIELICHT RSS   /   $unread unread")
+            views.setContentDescription(R.id.widget_header,"Zwielicht RSS, $unread unread")
+            views.setTextViewText(R.id.widget_header,if(grid.compact)"$unread unread" else if(fluent)"Zwielicht RSS   ·   $unread unread" else "ZWIELICHT RSS   /   $unread unread")
             fun launch(post:JSONObject?):PendingIntent{
                 val id=post?.optString("id").orEmpty()
                 val origin=post?.optString("origin").orEmpty()

@@ -1,11 +1,13 @@
 # Install and migrate
 
-The RC1 **Zwielicht RSS** preview uses `org.lichtkreis.rss.preview`, version code 19. Install it over the supplied 0.15.0 preview to retain local data. Keep the existing installation if Android reports a certificate mismatch. The production package `org.lichtkreis.rss` uses separate storage. Both show the label **Zwielicht RSS**. You can select a different launcher icon on each installation.
+**Zwielicht RSS 1.0.0** uses version code 23. The signed production APK installs alongside RC4. You can export directly from RC4. The optional 1.0.0 preview APK updates the existing preview package `org.lichtkreis.rss.preview` in place. Keep the existing installation if Android reports a certificate mismatch. The production package `org.lichtkreis.rss` uses separate storage. Both show the label **Zwielicht RSS**. You can select a different launcher icon on each installation.
 
-1. In the updated preview choose **Settings → Library → Portable backup → Export**. Keep the ZIP private. It is unencrypted and may contain feed credentials, cached posts, images and personal history.
+1. In RC4 or the 1.0.0 preview choose **Settings → Library → Portable backup → Export**. Keep the ZIP private. It is unencrypted and may contain feed credentials, cached posts, images and personal history.
 2. In the destination installation, export any library you wish to keep. Choose **Portable backup → Restore**. The app validates the archive in private staging storage and shows the totals. Cancel if the numbers look wrong.
 3. Choose **Replace** to overwrite the destination library. The app journals the old files and settings to recover from an interruption. Allow free space for a second copy of the uncompressed archive plus 64 MiB. Keep the ZIP and the original installation until you have verified the result.
 4. Check a saved article, read status, reading activity, groups, collections, offline gallery and video position. Check notification permission, power restrictions, launcher icon and update settings separately on each installation.
+
+If both copies stay installed, turn off the background schedule in the preview to prevent duplicate alerts. Store the backup securely or delete it once you have verified the migration.
 
 The archive includes subscriptions, groups, favorites, filters, smart collections, portable preferences, feed snapshots, saved posts, the retained read IDs and daily activity, notification history, playback positions and prepared offline files. Existing retention rules still apply, including 10,000 recent read IDs and 100 alerts. The app cannot reconstruct unsaved posts that have disappeared from the feed. Public Downloads, transient browsing caches, active jobs, Android permissions, widgets, launcher selections and update consent are device-local. Automatic backup remains a separate settings-only feature.
 

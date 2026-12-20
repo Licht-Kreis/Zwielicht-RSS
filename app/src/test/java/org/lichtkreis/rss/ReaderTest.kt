@@ -122,6 +122,7 @@ class ReaderTest {
         search.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
         settle()
         assertEquals(0,feed.adapter!!.itemCount)
+        assertTrue(root.walk().filterIsInstance<android.widget.TextView>().any{it.text=="clear search" && it.isClickable})
         tap("×    missing")
         assertEquals(1,feed.adapter!!.itemCount)
         root.walk().first{it.contentDescription=="Post type, All posts"}.performClick()

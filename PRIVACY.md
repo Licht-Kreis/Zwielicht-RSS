@@ -1,6 +1,6 @@
 # Zwielicht RSS privacy notice
 
-**Applies to 1.0.0 RC1** · 18 December 2026
+**Applies to 1.0.0** · 20 December 2026
 
 Zwielicht RSS runs without a user account. The app includes no advertising SDK, Firebase, analytics service or automatic crash reporting. Reading activity summaries are calculated locally.
 
@@ -17,6 +17,8 @@ These services can receive your IP address, requested paths and query parameters
 ## What stays on the device
 
 The app stores subscriptions, preferences, groups, filters, favorites, cached posts, saved posts, read IDs, reading totals, notification history, media, download information and playback positions. It retains up to 10,000 recent read IDs, 90 active dates of reading totals and 100 notification history entries. Saved and prepared items can remain until you remove them. Browsing caches have configurable limits.
+
+The last manual check stores the check time, elapsed time, totals and available archive publication time locally. Requests for a fresh copy of the default archive include a changing numeric query parameter to avoid cached responses.
 
 Widgets can display headlines and cached images on the home screen. Notifications may display post text and media on the lock screen. Remove widgets or change Android notification privacy settings to limit visibility. Widget picker previews use examples.
 

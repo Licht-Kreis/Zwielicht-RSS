@@ -54,25 +54,27 @@ fn sync(mut request: V, mut fetch: impl FnMut(&str, &str, bool) -> Reply) -> Rep
     let tag = if conditional { s(&old["etag"]) } else { "" };
     let mut response = fetch_checked(&mut fetch, url, tag, false)?;
     if response["unchanged"] == true {
-        return Ok(report(&old, json!([]), true));
+        if tag.is_empty() {
+            return Err("Unexpected HTTP 304 without a validator. Try Sync again.".into());
+        }
+        return Ok(report(&old, json!([]), true, 0));
     }
     request["old"] = old;
     request["body"] = response["body"].take();
     let mut state = refresh(&request)?;
+    // Free the old snapshots and response before any network waits.
+    request["old"] = V::Null;
+    request["body"] = V::Null;
     let pending = state["requests"].take();
     let mut attempts = 0;
     for index in array(&pending).iter().filter_map(V::as_u64) {
         let post = &mut state["posts"][index as usize];
-        let previous = array(&request["old"]["posts"])
-            .iter()
-            .find(|p| p["id"] == post["id"]);
-        let last = previous.and_then(|p| p["attempted"].as_u64()).unwrap_or(0);
-        if now().saturating_sub(last) < 21600 || attempts >= 4 {
-            post["attempted"] = json!(last);
-            continue;
-        }
+        let last = post["attempted"].as_u64().unwrap_or(0);
+        let time = now();
+        if attempts >= 4 { break; }
+        if time >= last && time - last < 21600 { continue; }
         attempts += 1;
-        post["attempted"] = json!(now());
+        post["attempted"] = json!(time);
         if let Ok(reply) = fetch_checked(&mut fetch, s(&post["fx"]), "", true) {
             if let Ok(tweet) = serde_json::from_str(s(&reply["body"])) {
                 enrich(post, &tweet)
@@ -89,17 +91,17 @@ fn sync(mut request: V, mut fetch: impl FnMut(&str, &str, bool) -> Reply) -> Rep
  let cover=array(&p["media"]).iter().map(|m|if m["type"]=="video"{s(&m["poster"])}else{s(&m["url"])}).find(|u|!u.is_empty()).unwrap_or("");
  let mut snapshot=p.clone();
  snapshot["origin"]=json!(path.file_name().and_then(|s|s.to_str()).unwrap_or(""));
- json!({"snapshot":snapshot,"id":p["id"],"author":p["author"],"channel":p["channel"],"text":s(&p["text"]).chars().take(350).collect::<String>(),"cover":cover})
+ json!({"snapshot":snapshot,"id":p["id"],"author":p["author"],"channel":p["channel"],"text":first(s(&p["title"]).into(), s(&p["text"]).into()).chars().take(350).collect::<String>(),"cover":cover})
  }).collect();
     state["etag"] = response["etag"].take();
     state["fx"] = request["fx"].take();
     save(path, &state)?;
-    Ok(report(&state, json!(alerts), false))
+    Ok(report(&state, json!(alerts), false, array(&fresh).len()))
 }
-fn report(state: &V, alerts: V, unchanged: bool) -> V {
+fn report(state: &V, alerts: V, unchanged: bool, added: usize) -> V {
     let posts = array(&state["posts"]);
     let title = posts.first().map(|p| s(&p["channel"])).unwrap_or_default();
-    json!({"cadence":cadence(posts, now()*1000),"new":alerts,"count":posts.len(),"title":title,"unchanged":unchanged})
+    json!({"cadence":cadence(posts, now()*1000),"new":alerts,"added":added,"count":posts.len(),"archiveUpdated":state["archiveUpdated"],"title":title,"unchanged":unchanged})
 }
 pub(super) fn dispatch(mut input: V, fetch: impl FnMut(&str, &str, bool) -> Reply) -> Reply {
     match s(&input["op"]) {
@@ -116,7 +118,10 @@ pub(super) fn dispatch(mut input: V, fetch: impl FnMut(&str, &str, bool) -> Repl
         "feedUrl" => Ok(json!({"url":opml::canonical(s(&input["url"]))?})),
         "reading" => reading::update(input),
         "download" => download::plan(&download::quality(&input["media"], s(&input["quality"])), input["index"].as_u64().unwrap_or_default()),
+        "directory" => Ok(json!({"directory":directory::project(&read(Path::new(s(&input["path"]))))})),
         "timeline" => {
+            let archive = s(&input["archivePath"]).to_owned();
+            let mut directory = V::Null;
             if let Some(path) = input["library"].as_str() {
                 input["state"] = reading::load(Path::new(path))?;
             }
@@ -124,7 +129,11 @@ pub(super) fn dispatch(mut input: V, fetch: impl FnMut(&str, &str, bool) -> Repl
                 .iter()
                 .map(|path| {
                     let file = Path::new(s(path));
-                    let mut posts = read(file)["posts"].take();
+                    let mut state = read(file);
+                    if !archive.is_empty() && archive == s(path) {
+                        directory = directory::project(&state);
+                    }
+                    let mut posts = state["posts"].take();
                     if let Some(rows) = posts.as_array_mut() {
                         for p in rows.iter_mut().filter(|p| p.is_object()) {
                             p["origin"] =
@@ -135,7 +144,9 @@ pub(super) fn dispatch(mut input: V, fetch: impl FnMut(&str, &str, bool) -> Repl
                 })
                 .collect();
             input["feeds"] = V::Array(feeds);
-            Ok(reading::assemble(input))
+            let mut result=reading::assemble(input);
+            if directory.is_array() { result["directory"]=directory; }
+            Ok(result)
         }
         _ => Err("Unknown operation".into()),
     }
@@ -176,12 +187,39 @@ mod tests {
         })
         .unwrap();
         assert_eq!(result["count"], 6);
+        assert_eq!(result["added"], 6);
         assert_eq!(array(&result["new"]).len(), 1);
         assert_eq!(result["new"][0]["snapshot"]["id"], "5");
         assert_eq!(
             result["new"][0]["snapshot"]["origin"],
             file.file_name().unwrap().to_str().unwrap()
         );
+        fs::remove_file(file).unwrap();
+    }
+    #[test]
+    fn manual_refresh_then_stale_background_response() {
+        let file = std::env::temp_dir().join(format!("archive-sync-{}.json", std::process::id()));
+        let req = json!({"url":"https://example.org/archive","path":file,"archive":true,"fx":false});
+        save(&file, &json!({"posts":[{"id":"a"}],"seen":["a"],"fx":false,"etag":"rc3"})).unwrap();
+        let mut manual = req.clone();
+        manual["force"] = json!(true);
+        let body = json!({"updated":"2026-12-20T06:11:30Z","posts":[{"id":"a","text":"old"},{"id":"b","text":"new"}]});
+        let result = sync(manual.clone(), |_, tag, _| {
+            assert!(tag.is_empty());
+            Ok(json!({"etag":"rc4","body":body.to_string()}))
+        }).unwrap();
+        assert_eq!(result["added"], 1);
+        let good = fs::read(&file).unwrap();
+        assert!(sync(manual, |_, _, _| Ok(json!({"unchanged":true}))).is_err());
+        let stale = json!({"updated":"2026-12-20T00:10:30-06:00","posts":[]});
+        assert!(sync(req.clone(), |_, tag, _| {
+            assert_eq!(tag, "rc4");
+            Ok(json!({"body":stale.to_string()}))
+        }).is_err());
+        let same = sync(req, |_, _, _| Ok(json!({"unchanged":true}))).unwrap();
+        assert_eq!(same["added"], 0);
+        assert_eq!(same["count"], 2);
+        assert_eq!(fs::read(&file).unwrap(), good);
         fs::remove_file(file).unwrap();
     }
     #[test]
@@ -199,7 +237,7 @@ mod tests {
         })
         .is_err());
         assert_eq!(fs::read(&file).unwrap(), before);
-        let changed = json!({"body":r#"<rss><channel><item><guid>abc</guid><enclosure type="image/jpeg" url="https://example.org/photo.jpg"/></item></channel></rss>"#});
+        let changed = json!({"etag":"two","body":r#"<rss><channel><item><guid>abc</guid><enclosure type="image/jpeg" url="https://example.org/photo.jpg"/></item></channel></rss>"#});
         let a = sync(req.clone(), |_, _, _| Ok(changed.clone())).unwrap();
         assert_eq!(a["new"][0]["cover"], "https://example.org/photo.jpg");
         assert_eq!(a["count"], 1);

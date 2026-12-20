@@ -113,6 +113,11 @@ class ReleaseTest{
     }
     @Test fun updatesAndRetries(){
         assertTrue(Updates.newer("v1.0.0","1.0.0-rc.1"))
+        assertTrue(Updates.newer("v1.0.0","1.0.0-rc.2"))
+        assertTrue(Updates.newer("v1.0.0","1.0.0-rc.4"))
+        assertFalse(Updates.newer("v1.0.0","1.0.0"))
+        assertFalse(Updates.newer("v1.0.1-rc.1","1.0.0"))
+        assertTrue(Updates.newer("v1.0.1","1.0.0"))
         assertFalse(Updates.newer("v1.0.0-rc.2","1.0.0-rc.1"))
         assertTrue(Updates.newer("v0.14.10","0.14.9"))
         assertFalse(Updates.newer("v0.14.0","0.14.0"))

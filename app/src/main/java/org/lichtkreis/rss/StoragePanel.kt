@@ -32,7 +32,11 @@ internal class StoragePanel(context:Context,private val io:Executor,done:()->Uni
         command(value.ifBlank{"limit"});setOnClickListener{click()}
         if(value!="done" && value!="stop"){gravity=Gravity.CENTER_VERTICAL;setPadding(dp(14),0,dp(10),0)}
     }
-    private val amount=text("",24)
+    private val amount=text("",22)
+    private fun heading(value:String)=text(value,21,accent).apply{
+        setPadding(0,dp(16),0,dp(6))
+        androidx.core.view.ViewCompat.setAccessibilityHeading(this,true)
+    }
     private val bar=ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal).apply{
         max=1000;progressTintList=ColorStateList.valueOf(accent)
     }
@@ -43,7 +47,8 @@ internal class StoragePanel(context:Context,private val io:Executor,done:()->Uni
     fun showUsage(u:Usage){
         val budget=Offline.limit(context)
         amount.text=size(u.bytes)+"  /  $budget MiB"
-        bar.progress=(1000*u.bytes/(budget*Offline.MB)).toInt()
+        bar.progress=(1000*u.bytes/(budget*Offline.MB)).toInt().coerceIn(0,bar.max)
+        bar.contentDescription="Offline media uses "+size(u.bytes)+" of $budget MiB"
         details.text="${u.files} offline files\nFeed snapshots   "+size(u.feeds)+"\nBookmarks & history   "+size(u.reading)
         limit.text="media limit   ·   $budget MiB  ▾"
         status.text=prefs.getString("offlineStatus","Ready")
@@ -107,12 +112,12 @@ internal class StoragePanel(context:Context,private val io:Executor,done:()->Uni
         orientation=VERTICAL;isClickable=true;surface()
         val side=dp(maxOf(18,(resources.configuration.screenWidthDp-650)/2));setPadding(side,dp(6),side,0)
         val head=LinearLayout(context).apply{gravity=Gravity.CENTER_VERTICAL}
-        head.addView(text(if(Metro.load(context).fluent)"Zwielicht RSS" else "ZWIELICHT   /   RSS",13,accent).apply{letterSpacing=.11f},LayoutParams(0,-2,1f))
+        head.addView(text(if(Metro.load(context).fluent)"Zwielicht RSS" else "ZWIELICHT   /   RSS",13,accent).apply{letterSpacing=.11f;isSingleLine=true;ellipsize=android.text.TextUtils.TruncateAt.END},LayoutParams(0,-2,1f))
         head.addView(action("done",done))
         addView(head,-1,-2)
         addView(text("storage",if(Metro.load(context).fluent)36 else 44),-1,-2)
         addView(ScrollView(context).apply{addView(body,-1,-2)},LayoutParams(-1,0,1f))
-        body.addView(text("offline media",21,accent).apply{setPadding(0,dp(16),0,dp(6))})
+        body.addView(heading("offline media"))
         val usage=LinearLayout(context).apply{
             orientation=VERTICAL
             glass()
@@ -123,19 +128,21 @@ internal class StoragePanel(context:Context,private val io:Executor,done:()->Uni
             addView(limit,-1,-2)
         }
         body.addView(usage,-1,-2)
-        body.addView(text("browsing cache",21,accent).apply{setPadding(0,dp(16),0,dp(6))})
+        body.addView(heading("browsing cache"))
         cacheButton("images","imageCache");cacheButton("videos","videoCache")
         body.addView(text("New disk limits take effect on the next cold start. Saved offline files have their own budget.",14,Color.LTGRAY))
-        body.addView(text("saved posts",24).apply{setPadding(0,dp(18),0,dp(6))})
+        body.addView(heading("saved posts"))
         body.addView(text("Text stays on your device. Newer posts get priority when space runs low.",15,Color.LTGRAY))
         toggle("Download media on save","autoOffline")
         toggle("Include direct videos","videoFiles")
         toggle("Offline copies on Wi-Fi only","offlineWifi",true)
         toggle("Public downloads on Wi-Fi only","publicWifi")
         body.addView(status)
-        val commands=LinearLayout(context)
-        commands.addView(action("prepare saved posts"){Offline.queue(context,true);status.text="Queued"},LayoutParams(0,-2,1f))
-        commands.addView(action("stop"){Offline.stop(context);status.text="Stopped"})
+        val stack=resources.configuration.run{screenWidthDp<350*fontScale}
+        val commands=LinearLayout(context).apply{if(stack)orientation=VERTICAL}
+        commands.addView(action("prepare saved posts"){Offline.queue(context,true);status.text="Queued"},
+            if(stack)LayoutParams(-1,-2) else LayoutParams(0,-2,1f))
+        commands.addView(action("stop"){Offline.stop(context);status.text="Stopped"},if(stack)-1 else -2,-2)
         body.addView(commands,-1,-2)
         body.addView(action("clear offline media",::clear))
     }

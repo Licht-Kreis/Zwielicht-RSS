@@ -104,6 +104,15 @@ internal class SettingsPanel(
     private val groups=row(true)
     private var body=groups
     val scroll=ScrollView(context)
+    private val headings=mutableListOf<Pair<String,TextView>>()
+    private fun jump(){
+        ActionDialog(context).setTitle("sections")
+            .setItems(headings.map{it.first}.toTypedArray()){_,index->
+                val heading=headings[index].second
+                if(look.reduced)scroll.scrollTo(0,heading.top) else scroll.smoothScrollTo(0,heading.top)
+                heading.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
+            }.show()
+    }
     private fun section(s:String){
         if(!look.fluent && groups.childCount>1)groups.addView(View(context).apply{setBackgroundColor(0xff292c31.toInt())},LayoutParams(-1,dp(1)).apply{topMargin=dp(20)})
         groups.addView(text(s,if(look.fluent)18 else 24).apply{
@@ -111,6 +120,7 @@ internal class SettingsPanel(
             if(look.fluent)setTypeface(null,Typeface.BOLD)
             setPadding(dp(2),dp(if(look.fluent)18 else 12),0,dp(9))
         },-1,-2)
+        headings.add(s to (groups.getChildAt(groups.childCount-1) as TextView))
         body=row(true)
         if(look.fluent || look.metroArt!=0){
             body.glass(18)
@@ -222,7 +232,13 @@ internal class SettingsPanel(
         val title=row()
         title.addView(text(if(look.fluent)"Zwielicht RSS" else "ZWIELICHT   /   RSS",13).apply{
             letterSpacing=.12f;accentViews.add(this)
+            isSingleLine=true;ellipsize=android.text.TextUtils.TruncateAt.END
         },LayoutParams(0,-2,1f))
+        title.addView(text("sections",14).apply{
+            accentViews.add(this)
+            setOnClickListener{jump()}
+            refreshers.add{command("sections",resources.configuration.screenWidthDp<450*resources.configuration.fontScale)}
+        })
         title.addView(button("done",finish).apply{gravity=Gravity.CENTER;minWidth=dp(58)})
         addView(title,-1,-2)
         scroll.addView(groups,-1,-2)
@@ -337,7 +353,7 @@ internal class SettingsPanel(
         body.addView(button("notification history"){Journal.show(context)},-1,-2)
         body.addView(button("notification settings  ↗",notifications),-1,-2)
         body.addView(button("GitHub updates"){Updates.dialog(context as android.app.Activity)},-1,-2)
-        groups.addView(text("Zwielicht RSS   /   1.0.0-rc.1",13,Color.LTGRAY).apply{
+        groups.addView(text("Zwielicht RSS   /   1.0.0",13,Color.LTGRAY).apply{
             setPadding(0,dp(22),0,dp(28))
         },-1,-2)
         redraw()

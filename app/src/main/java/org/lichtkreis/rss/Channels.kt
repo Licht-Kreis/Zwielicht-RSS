@@ -20,12 +20,24 @@ internal data class Publication(val key:String,val name:String,val avatar:String
 internal object Publications{
     private val archiveId by lazy{Offline.key(ARCHIVE)}
     private fun entry(raw:String,name:String,photo:String)=Publication("$archiveId|$raw",name,"https://pbs.twimg.com/profile_images/$photo")
+    // Bootstrap labels and icons before the first snapshot. Never limit membership to this list.
     val archive by lazy{listOf(
         entry("Ananta","Ananta","1969952047505317888/5LMBg_8L_400x400.jpg"),
         entry("Miresi","Miresi","1958694738779164672/ABvuozTV_400x400.jpg"),
         entry("NTE","Neverness to Everness","1813026692761546754/KZqruaq9_400x400.jpg"),
         entry("ReCadence","Rewinding Cadence","1932440668972224512/BYg1hD3U_400x400.jpg")
     )}
+    fun directory(data:JSONObject):List<Publication>?{
+        val channels=data.optJSONArray("directory")?:return null
+        val known=archive.associateBy{it.key}
+        return channels.objects().map{row->
+            val raw=row.getString("id")
+            val key="$archiveId|$raw"
+            val alias=known[key]
+            Publication(key,row.optString("name").ifBlank{alias?.name?:raw},
+                row.optString("avatar").ifBlank{alias?.avatar.orEmpty()},row.optInt("count"))
+        }.sortedWith(compareBy({it.name.lowercase()},{it.key}))
+    }
     fun id(p:JSONObject):String{
         val origin=p.optString("origin")
         return if(origin==archiveId)origin+"|"+p.optString("channel") else origin
@@ -33,13 +45,14 @@ internal object Publications{
     fun page(c:Context,mode:String,selected:String,query:String,path:String?,single:String?,type:PostType):Page{
         val data=Store.timeline(c,mode,"",query,path,single,content=type.key)
         val posts=data.getJSONArray("rows").objects()
-        if(mode!="channels")return Page(posts)
+        val directory=directory(data)
+        if(mode!="channels")return Page(posts,directory=directory)
         val groups=posts.groupBy(::id)
         val subscriptions=Subscriptions.all(c).filter{it.inside(path) && (single==null || single==it.url)}
         val entries=linkedMapOf<String,Publication>()
         for(sub in subscriptions){
             if(sub.url==ARCHIVE){
-                archive.forEach{entries[it.key]=it}
+                (directory?:archive).forEach{entries[it.key]=it.copy(count=0)}
             }else{
                 val id=Offline.key(sub.url)
                 val post=groups[id]?.firstOrNull()
@@ -50,24 +63,19 @@ internal object Publications{
         for((id,items) in groups){
             val p=items.first()
             val item=entries[id]?:Publication(id,p.optString("channel").ifBlank{p.accountName()},p.optString("avatar"))
-            // Use a matching channel owner's latest avatar, never a repost's avatar.
-            val owner=when(id.substringAfter('|')){
-                "Ananta"->"@Ananta_EN";"NTE"->"@NTE_GL";"Miresi"->"@Miresi_en";"ReCadence"->"@ReCadence_EN";else->""
-            }
-            val photo=if(owner.isBlank())null else items.firstOrNull{it.accountHandle().equals(owner,true) && it.optString("avatar").isNotBlank()}?.optString("avatar")
-            entries[id]=item.copy(count=items.size,avatar=photo?:item.avatar)
+            entries[id]=item.copy(count=items.size)
         }
         val active=selected.takeIf{it in entries}.orEmpty()
         val title=when{
-            subscriptions.size==1 && subscriptions[0].url==ARCHIVE->ARCHIVE_GROUP
+            subscriptions.size==1 && subscriptions[0].url==ARCHIVE->subscriptions[0].folder.ifBlank{ARCHIVE_GROUP}
             !path.isNullOrBlank()->path
             else->"Publications"
         }
         return Page(if(active.isEmpty())posts else groups[active].orEmpty(),
-            listOf(Publication("","All",count=posts.size))+entries.values,active,title)
+            listOf(Publication("","All",count=posts.size))+entries.values,active,title,directory)
     }
 }
-internal data class Page(val items:List<JSONObject>,val choices:List<Publication> = emptyList(),val active:String="",val title:String="")
+internal data class Page(val items:List<JSONObject>,val choices:List<Publication> = emptyList(),val active:String="",val title:String="",val directory:List<Publication>?=null)
 
 internal class ChannelShelf(c:Context,private val choose:(String)->Unit):LinearLayout(c){
     private fun dp(n:Int)=(n*resources.displayMetrics.density+.5f).toInt()

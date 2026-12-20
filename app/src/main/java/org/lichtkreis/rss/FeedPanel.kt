@@ -49,19 +49,9 @@ internal class FeedPanel(
     private data class Item(val name:String,val feed:Subscription?,val info:String="",val error:Boolean=false,val path:String?=null,val channel:Publication?=null)
     private var styles=Subscriptions.groups(context)
     private val rows=mutableListOf<Item>()
-    private inner class Cell:LinearLayout(context){
-        val portrait=Portrait(context)
-        val first=label("",18)
-        val second=label("",13,dim).apply{setPadding(0,dp(4),0,0);setLineSpacing(dp(3).toFloat(),1f)}
-        init{
-            orientation=VERTICAL
-            setPadding(dp(10),dp(10),dp(10),dp(10))
-            first.maxLines=2;first.ellipsize=TextUtils.TruncateAt.END
-            val head=row()
-            head.addView(portrait,LayoutParams(dp(30),dp(30)).apply{marginEnd=dp(10)})
-            head.addView(first,LayoutParams(0,-2,1f))
-            addView(head,-1,-2);addView(second,-1,-2)
-        }
+    private var channels=Publications.archive
+    fun bindDirectory(entries:List<Publication>){
+        if(channels!=entries){channels=entries;refresh()}
     }
     private val adapter=object:BaseAdapter(){
         override fun getCount()=rows.size
@@ -69,25 +59,27 @@ internal class FeedPanel(
         override fun getItemId(position:Int)=position.toLong()
         override fun getView(position:Int,recycled:View?,parent:ViewGroup):View{
             val item=rows[position]
-            val cell=recycled as? Cell?:Cell()
+            val cell=recycled as? DirectoryRow?:DirectoryRow(context)
             val folder=item.feed==null && item.channel==null
             val pub=item.channel
-            cell.portrait.visibility=if(pub==null)GONE else VISIBLE
-            if(pub!=null)cell.portrait.bind(org.json.JSONObject().put("author",pub.name).put("avatar",pub.avatar))
-            else cell.portrait.clear()
-            cell.acrylic(Metro.load(context),panel=folder)
-            cell.first.text=item.name
-            val style=styles.optJSONObject(item.path?:item.feed?.folder.orEmpty())
+            val path=item.path?:item.feed?.folder.orEmpty()
+            val group=path.ifBlank{"Ungrouped"}
+            val style=styles.optJSONObject(path)
             val ink=style?.optInt("color",color)?:color
-            cell.first.symbol(if(folder)style?.optString("icon")?:"folders" else if(item.feed?.pinned==true)"pin" else "feeds",ink,18)
-            if(pub!=null)cell.first.setCompoundDrawablesRelative(null,null,null,null)
-            cell.first.setTextColor(if(folder)ink else Color.WHITE)
-            cell.contentDescription=if(pub!=null)"Open channel ${pub.name}" else if(folder)"Open group ${item.name}" else "${item.name}. ${item.info}. Hold to drag."
-            cell.first.textSize=if(folder)21f else 17f
-            cell.first.typeface=android.graphics.Typeface.create(if(folder)"sans-serif-light" else "sans-serif-medium",0)
-            cell.second.visibility=if(folder || pub!=null)GONE else VISIBLE
-            cell.second.text=item.info
-            cell.second.setTextColor(if(item.error)warning else dim)
+            val icon=when{
+                folder->style?.optString("icon")?:"folders"
+                item.feed?.url==ARCHIVE->"archive settings"
+                item.feed?.pinned==true->"pin"
+                else->"feeds"
+            }
+            val next=rows.getOrNull(position+1)
+            val caption=when{
+                folder->"Open group $group"
+                pub!=null->"Open channel "+pub.name+", "+pub.count+(if(pub.count==1)" post" else " posts")+", in $group"
+                else->item.name+". "+item.info+". In $group. Hold to drag."
+            }
+            cell.bind(item.name,icon,ink,folder,!folder,next?.channel==null && next?.feed==null,
+                pub,item.info,item.error,description=caption)
             return cell
         }
     }
@@ -102,17 +94,19 @@ internal class FeedPanel(
         val title=row()
         title.addView(label(context.uiTitle("feeds"),if(Metro.load(context).fluent)36 else 44),LayoutParams(0,-2,1f))
         title.addView(schedule);addView(title,-1,-2)
-        val commands=row()
+        val commands=CommandRow(context)
         commands.addView(button("add"){edit(null)})
         commands.addView(button("import",importFile));commands.addView(button("export",exportFile))
         commands.addView(syncButton)
         val diagnostics=button("diagnostics"){diagnostics()}
-        if(resources.configuration.screenWidthDp<365)diagnostics.command("diagnostics",true)
+        if(resources.configuration.screenWidthDp<365*resources.configuration.fontScale)diagnostics.command("diagnostics",true)
         head.addView(diagnostics,head.childCount-1)
-        addView(HorizontalScrollView(context).apply{isHorizontalScrollBarEnabled=false;addView(commands,-2,-2)},-1,-2)
+        addView(commands,-1,-2)
         val line=row()
         line.addView(summary,LayoutParams(0,-2,1f))
-        line.addView(button("groups"){manageFolders()})
+        line.addView(button("groups"){manageFolders()}.apply{
+            if(resources.configuration.screenWidthDp<340*resources.configuration.fontScale)command("groups",true)
+        })
         line.addView(issueButton)
         addView(line,-1,-2)
         list.adapter=adapter;list.divider=android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);list.dividerHeight=dp(5)
@@ -150,12 +144,18 @@ internal class FeedPanel(
         addView(list,LayoutParams(-1,0,1f))
         refresh()
     }
-    fun syncing(active:Boolean){
-        syncButton.text=if(active)"syncing…" else "sync"
-        syncButton.isEnabled=!active
+    fun syncing(active:Boolean,queued:Boolean=false){
+        syncButton.text=when{queued->"queued"; active->"sync again"; else->"sync"}
+        syncButton.isEnabled=!queued
+        syncButton.alpha=if(queued).66f else 1f
     }
     fun refresh(){
         schedule.text="sync · "+Subscriptions.schedules[Subscriptions.interval(context)]+" ▾"
+        if(resources.configuration.screenWidthDp<310*resources.configuration.fontScale){
+            schedule.command("schedule",true)
+            schedule.contentDescription=context.uiTitle(schedule.text.toString())
+            schedule.tooltipText=schedule.contentDescription
+        }
         val feeds=Subscriptions.all(context)
         styles=Subscriptions.groups(context)
         var problems=0
@@ -181,16 +181,21 @@ internal class FeedPanel(
         for(path in paths.sortedWith(compareBy({it!=ARCHIVE_GROUP},{it.lowercase()}))){
             rows.add(Item(path.ifBlank{"Ungrouped"}+"  ›",null,path=path))
             for(row in sections[path].orEmpty()){
-                if(!issuesOnly && path==ARCHIVE_GROUP && row.feed?.url==ARCHIVE){
-                    for(pub in Publications.archive)rows.add(Item(pub.name,null,path=path,channel=pub))
+                if(!issuesOnly && row.feed?.url==ARCHIVE){
+                    for(pub in channels)rows.add(Item(pub.name,null,path=path,channel=pub))
                 }
                 rows.add(row)
             }
         }
         issueButton.text=if(issuesOnly)"show all" else "issues · $problems"
+        val compact=resources.configuration.screenWidthDp<340*resources.configuration.fontScale
+        issueButton.command(if(issuesOnly)"list" else "issues",compact)
+        issueButton.contentDescription=if(issuesOnly)"Show all feeds" else "Show feeds with issues, $problems"
+        if(compact)issueButton.tooltipText=issueButton.contentDescription
         summary.text=when{
             feeds.isEmpty()->"Add or import feeds"
             issuesOnly && problems==0->"No issues"
+            feeds.size==1 && feeds.first().url==ARCHIVE->"1 subscription\n"+channels.size+if(channels.size==1)" channel" else " channels"
             feeds.size==1->"1 subscription"
             else->"${feeds.size} subscriptions"
         }
@@ -361,8 +366,14 @@ internal class FeedPanel(
         val network=context.getSystemService(android.net.ConnectivityManager::class.java)
         val connection=if(network.activeNetwork==null)"Offline" else if(network.isActiveNetworkMetered)"Metered" else "Unmetered"
         body.addView(label("$active  ·  $connection\nBattery Saver  ·  "+if(Schedule.saver(context))"On" else "Off",15,dim))
+        body.addView(label("Last manual sync",17,color).apply{setPadding(0,dp(16),0,dp(4))})
+        val clock=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.MEDIUM)
+        fun exact(ms:Long)=if(ms==0L)"Never" else clock.format(Date(ms))
+        val revision=p.getLong("manualArchiveTime",0)
+        body.addView(label(exact(p.getLong("manualTime",0))+"\n"+p.getString("manualNote","No manual check recorded yet"),15))
+        if(revision>0)body.addView(label("Archive published · "+exact(revision),14,dim))
         body.addView(label("Last background run",17,color).apply{setPadding(0,dp(16),0,dp(4))})
-        body.addView(label(time(p.getLong("jobTime",0))+"\n"+p.getString("jobNote","No run recorded yet"),15))
+        body.addView(label(exact(p.getLong("jobTime",0))+"\n"+p.getString("jobNote","No run recorded yet"),15))
         body.addView(label("Earliest eligible times • Android may defer work",13,dim).apply{setPadding(0,dp(14),0,dp(4))})
         for(sub in Subscriptions.all(context)){
             val h=Subscriptions.health(context,sub.url)

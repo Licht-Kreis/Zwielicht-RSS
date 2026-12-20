@@ -10,6 +10,7 @@ import android.widget.*
 import androidx.core.graphics.PathParser
 
 private fun glyph(label:String):String=when(label.lowercase().substringBefore(" ▾")){
+    "archive settings"->"M2 5H6M10 5H22M2 12H14M18 12H22M2 19H8M12 19H22M6 3H10V7H6ZM14 10H18V14H14ZM8 17H12V21H8Z"
     "app icon"->"M4 3H20V21H4ZM8 8H16L8 16H16"
     "github updates"->"M5 13V19H19V13M12 15V3M7 8L12 3L17 8"
     "high contrast"->"M12 2A10 10 0 1 1 11.99 2M12 2V22M15 6V18M18 9V15"
@@ -20,12 +21,12 @@ private fun glyph(label:String):String=when(label.lowercase().substringBefore(" 
     "text only"->"M4 5H20M4 10H20M4 15H20M4 20H13"
     "offline gallery","any media","images only","media"->"M3 4H21V20H3ZM3 17L10 10L15 15L18 12L21 15"
     "pin"->"M9 3H19L17 6V12L20 15H6L9 12V6L7 3ZM13 15L12 22"
-    "favorite"->"M12 2L15 9L22 9L17 14L19 22L12 18L5 22L7 14L2 9L9 9Z"
+    "favorite","unfavorite"->"M12 2L15 9L22 9L17 14L19 22L12 18L5 22L7 14L2 9L9 9Z"
     "combine duplicate posts"->"M8 8H21V21H8ZM4 15H3V3H15V4M11 14L14 17L18 12"
     "reading activity","activity"->"M3 3V21H22M7 17V12M12 17V5M17 17V9"
     "portable backup","automatic backup","backup & restore","restore"->"M3 12A9 9 0 1 1 5 18M3 6V12H9M12 7V12L16 15"
     "all","select posts"->"M3 3H21V21H3ZM7 12L10 16L17 8"
-    "actions"->"M3 6H6M10 6H21M3 12H6M10 12H21M3 18H6M10 18H21"
+    "sections","actions"->"M3 6H6M10 6H21M3 12H6M10 12H21M3 18H6M10 18H21"
     "discover"->"M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M16 8L13 13L8 16L11 11Z"
     "black"->"M3 3H21V21H3ZM7 7H17V17H7Z"
     "prism"->"M12 2L22 20H2ZM12 2L14 15L2 20M14 15L22 20"
@@ -46,7 +47,7 @@ private fun glyph(label:String):String=when(label.lowercase().substringBefore(" 
     "original"->"M2 3H22V21H2ZM7 12H17M12 7V17"
     "search"->"M17 10a7 7 0 1 1 -14 0a7 7 0 1 1 14 0M15 15L21 21"
     "feeds","manage feeds  ›","use licht kreis archive"->"M4 4A16 16 0 0 1 20 20M4 10A10 10 0 0 1 14 20M6 19a1 1 0 1 1 -2 0a1 1 0 1 1 2 0"
-    "connect","retry","sync","sync this feed","add & sync"->"M20 10A8 8 0 0 0 6 6L4 9M4 4V9H9M4 14A8 8 0 0 0 18 18L20 15M15 15H20V20"
+    "connect","retry","sync","sync again","syncing…","sync this feed","add & sync"->"M20 10A8 8 0 0 0 6 6L4 9M4 4V9H9M4 14A8 8 0 0 0 18 18L20 15M15 15H20V20"
     "filters"->"M3 5H21L14 13V19L10 21V13Z"
     "all channels","folders","groups"->"M3 6Q3 4 5 4H10L12 7H21V19H3Z"
     "masonry"->"M3 3H10V14H3ZM14 3H21V9H14ZM14 13H21V21H14ZM3 18H10V21H3Z"
@@ -62,15 +63,16 @@ private fun glyph(label:String):String=when(label.lowercase().substringBefore(" 
     "close","cancel","clear search"->"M5 5L19 19M5 19L19 5"
     "back","previous"->"M15 4L7 12L15 20"
     "next"->"M9 4L17 12L9 20"
-    "downloads","download","import","prepare saved posts","download media on save"->"M12 3V15M7 10L12 15L17 10M4 16V21H20V16"
+    "save preview","downloads","download","import","prepare saved posts","download media on save"->"M12 3V15M7 10L12 15L17 10M4 16V21H20V16"
     "export"->"M12 16V3M7 8L12 3L17 8M4 16V21H20V16"
     "save","save post","saved","remove bookmark"->"M5 3H19V21L12 16L5 21Z"
     "share"->"M7 12a2.5 2.5 0 1 1 -5 0a2.5 2.5 0 1 1 5 0M21 5a2.5 2.5 0 1 1 -5 0a2.5 2.5 0 1 1 5 0M21 19a2.5 2.5 0 1 1 -5 0a2.5 2.5 0 1 1 5 0M7 11L16 6M7 13L16 18"
     "full screen","open in full screen"->"M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"
-    "hd","zoom"->"M17 10a7 7 0 1 1 -14 0a7 7 0 1 1 14 0M15 15L21 21M7 10H13M10 7V13"
+    "hd"->"M3 6V18M10 6V18M3 12H10M14 6H16Q22 6 22 12Q22 18 16 18H14Z"
+    "zoom"->"M17 10a7 7 0 1 1 -14 0a7 7 0 1 1 14 0M15 15L21 21M7 10H13M10 7V13"
     "small","standard","large","extra large"->"M4 20L11 4H13L20 20M7 14H17"
     "alerts & background","notification settings  ↗"->"M5 16V10A7 7 0 1 1 19 10V16L21 18H3ZM10 21H14"
-    "schedule"->"M21 12a9 9 0 1 1 -18 0a9 9 0 1 1 18 0M12 6V12L16 14"
+    "schedule","queued"->"M21 12a9 9 0 1 1 -18 0a9 9 0 1 1 18 0M12 6V12L16 14"
     "diagnostics"->"M2 12H7L10 4L14 20L17 12H22"
     "notification history"->"M4 10A9 9 0 1 1 4 16M4 5V10H9M12 7V12L16 14"
     "issues"->"M12 3L22 20H2ZM12 9V13M12 16V17"
@@ -127,7 +129,7 @@ internal fun TextView.command(role:String=text.toString(),compact:Boolean=false)
         textSize=0f;includeFontPadding=false;compoundDrawablePadding=0
         setCompoundDrawables(null,null,null,null)
         val side=(22*d).toInt()
-        foreground=LayerDrawable(arrayOf(Symbol(role,accent,side))).apply{
+        foreground=LayerDrawable(arrayOf(Symbol(role,if(isSelected)currentTextColor else accent,side))).apply{
             setLayerGravity(0,Gravity.CENTER);setLayerSize(0,side,side)
         }
     }else{textSize=14f}
@@ -143,10 +145,19 @@ internal class ActionDialog(c:Context):AlertDialog.Builder(c){
                 val item=super.getView(position,recycled,parent) as TextView
                 val label=items[position].toString()
                 val role=when{
+                    label in listOf("theme","background","accent","Dusk","Fjord")->"palette"
+                    label=="live tiles"->"rotate gallery covers"
+                    label=="reading size"->"large"
+                    label=="accessibility"->"high contrast"
+                    label=="motion"->"turnstile"
+                    label=="feed layout" || label=="masonry"->"masonry"
+                    label=="media"->"media"
+                    label=="photo downloads"->"downloads"
+                    label=="library"->"limit"
+                    label=="sources & alerts"->"alerts & background"
                     label.startsWith("★")->"favorite"
                     label.startsWith("pin ·")->"pin"
                     label=="Manage feeds  ›"->"feeds"
-                    Publications.archive.any{it.name==label}->"feeds"
                     label=="new group"->"add"
                     label=="account profile" || label=="select posts"->label
                     label.startsWith("◇")->"filters"

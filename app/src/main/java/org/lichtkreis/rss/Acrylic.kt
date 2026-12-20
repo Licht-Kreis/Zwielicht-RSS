@@ -93,8 +93,22 @@ internal fun View.acrylic(look:Metro,active:Boolean=false,radius:Int=12,inset:Bo
     setPadding(l,t,r,b)
 }
 internal fun View.styleControls(look:Metro){
+    val target=(48*resources.displayMetrics.density).toInt()
     when(this){
+        is EditText->{
+            minimumHeight=maxOf(minimumHeight,target)
+            backgroundTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused),intArrayOf()),
+                intArrayOf(look.accent,0xff9aaabe.toInt()))
+            setHintTextColor(0xffb8c3cf.toInt())
+        }
+        is CompoundButton->{
+            minimumHeight=maxOf(minimumHeight,target)
+            buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),
+                intArrayOf(look.accent,0xffc4ccdb.toInt()))
+            chrome()
+        }
         is Button,is ImageButton,is Spinner->{
+            minimumHeight=maxOf(minimumHeight,target)
             backgroundTintList=null
             acrylic(look,inset=true)
         }

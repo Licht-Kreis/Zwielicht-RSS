@@ -33,9 +33,10 @@ internal object Rules {
             val pad=(20*c.resources.displayMetrics.density).toInt()
             val body=LinearLayout(c).apply{orientation=LinearLayout.VERTICAL;setPadding(pad,0,pad,pad)}
             fun field(label:String,key:String):EditText{
-                body.addView(TextView(c).apply{text=c.uiTitle(label);setTextColor(Metro.load(c).accent);setPadding(0,pad/2,0,0)})
+                val fieldId=android.view.View.generateViewId()
+                body.addView(TextView(c).apply{labelFor=fieldId;text=c.uiTitle(label);setTextColor(Metro.load(c).accent);setPadding(0,pad/2,0,0)})
                 return EditText(c).apply{
-                    isSingleLine=true;filters=arrayOf(InputFilter.LengthFilter(if(key=="name")40 else 500))
+                    id=fieldId;isSingleLine=true;filters=arrayOf(InputFilter.LengthFilter(if(key=="name")40 else 500))
                     setText(rule.optString(key));body.addView(this,-1,-2)
                 }
             }
@@ -58,6 +59,8 @@ internal object Rules {
                 adapter=ArrayAdapter(c,android.R.layout.simple_spinner_dropdown_item,types.map{c.uiTitle(it)})
                 setSelection(types.indexOf(rule.optString("kind")).coerceAtLeast(0))
             }
+            kind.id=android.view.View.generateViewId()
+            body.addView(TextView(c).apply{text=c.uiTitle("post type");labelFor=kind.id;setTextColor(Metro.load(c).accent);setPadding(0,pad/2,0,0)})
             body.addView(kind,-1,pad*3)
             val unread=CheckBox(c).apply{text="Unread only";isChecked=rule.optBoolean("unread")}
             body.addView(unread)

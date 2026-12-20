@@ -127,16 +127,16 @@ class StabilityTest{
         Metro(fluent=fluent,metroArt=1,backdrop=1,waves=false,cityMotion=false,motion=Motion.TURNSTILE).save(app)
         val post=JSONObject().put("id","journal").put("author","Licht Kreis").put("channel","Archive")
             .put("link","https://licht-kreis.github.io/archive/").put("time",1797491400000L)
-            .put("text","The architecture of light\n\nIn the winter exhibition, a narrow band of light follows the curve of the gallery. At noon it reaches the far wall. By dusk it has disappeared.\n\nThe installation changes with the weather. On clear mornings, the ceiling casts a precise grid across the floor.")
+            .put("title","The architecture of light").put("text","In the winter exhibition, a narrow band of light follows the curve of the gallery. At noon it reaches the far wall. By dusk it has disappeared.\n\nThe installation changes with the weather. On clear mornings, the ceiling casts a precise grid across the floor.")
             .put("media",JSONArray()).put("links",JSONArray()).put("metrics",JSONObject())
         File(app.filesDir,Offline.key(urls[0])).writeText(JSONObject().put("posts",JSONArray().put(post)).toString())
         val life=Robolectric.buildActivity(Reader::class.java).setup()
         val a=life.get()
         val main=Shadows.shadowOf(Looper.getMainLooper())
-        val root=settle(a,360)
+        val root=settle(a,390)
         fun finish(){
             main.idleFor(740,java.util.concurrent.TimeUnit.MILLISECONDS)
-            settle(a,360)
+            settle(a,390)
         }
         finish()
         val feed=root.walk().filterIsInstance<RecyclerView>().first()
@@ -145,7 +145,7 @@ class StabilityTest{
         val back=root.walk().filterIsInstance<TextView>().single{it.text.toString().startsWith("back to ")}
         assertNotNull(back.compoundDrawablesRelative[0])
         assertEquals(2,root.childCount)
-        val out=android.graphics.Bitmap.createBitmap(360,840,android.graphics.Bitmap.Config.ARGB_8888)
+        val out=android.graphics.Bitmap.createBitmap(root.width,root.height,android.graphics.Bitmap.Config.ARGB_8888)
         val canvas=android.graphics.Canvas(out)
         root.draw(canvas)
         val bg=root.background as Ribbon
@@ -156,11 +156,19 @@ class StabilityTest{
         }
         assertTrue(root.walk().filterIsInstance<TextView>().any{it.text.contains("The architecture of light")})
         assertNotNull(bg.frost)
+        assertEquals(root.width,out.width)
+        assertTrue(back.right<root.width)
         root.draw(canvas)
         val folder=File("build/reports/zwielicht").apply{mkdirs()}
         File(folder,if(fluent)"article-fluent.png" else "article-metro.png").outputStream().use{
             out.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)
         }
+        val save=root.getChildAt(1).walk().filterIsInstance<TextView>().first{it.text=="save"}
+        save.performClick();finish()
+        assertTrue(save.isSelected)
+        assertEquals("remove bookmark",save.contentDescription.toString().lowercase())
+        save.performClick();finish()
+        assertFalse(save.isSelected)
         back.performClick()
         finish()
         assertEquals(1,root.childCount)

@@ -102,6 +102,54 @@ fn first(a: String, b: String) -> String {
         a
     }
 }
+// Atom XHTML keeps the article in child elements. RSS escaped HTML and
+// CDATA instead carry it in text nodes. Skip empty Media RSS elements.
+fn article_body(n: Node, raw: &str) -> String {
+    for name in ["encoded", "content", "description", "summary"] {
+        for node in n.children().filter(|x| x.has_tag_name(name)) {
+            if node.attribute("url").is_some() { continue; }
+            if node.children().any(|x| x.is_element()) {
+                let body: String = node.children().map(|x| &raw[x.range()]).collect();
+                if !body.trim().is_empty() { return body; }
+            }
+            let value: String = node.children().filter(Node::is_text).filter_map(|x| x.text()).collect();
+            if !value.trim().is_empty() { return value; }
+        }
+    }
+    String::new()
+}
+
+fn readable(html: &Html) -> String {
+    let mut out = String::new();
+    for node in html.root_element().descendants() {
+        if let Some(el) = node.value().as_element() {
+            if matches!(el.name(), "br" | "p" | "div" | "li" | "h1" | "h2" | "h3" | "blockquote" | "tr")
+                && !out.is_empty() && !out.ends_with('\n') {
+                out.push('\n');
+            }
+        } else if let Some(text) = node.value().as_text() {
+            if node.parent().and_then(|p| p.value().as_element())
+                .is_some_and(|el| matches!(el.name(), "script" | "style" | "title")) { continue; }
+            out.push_str(text);
+        }
+    }
+    out.trim().to_string()
+}
+
+// Old bookmarks and read flags are keyed by the RC1 text projection when
+// an item provides neither an identifier nor a permalink. Only compute this
+// compatibility key on that uncommon path.
+fn legacy_key(n: Node, date: &str, title: &str) -> String {
+    let body = ["encoded", "content", "description", "summary"].iter()
+        .map(|k| field(n, k)).find(|v| !v.is_empty()).unwrap_or_default();
+    let body = body.replace("<br>", "\n").replace("<br/>", "\n").replace("</p>", "\n</p>");
+    let old: String = Html::parse_fragment(&body).root_element().text().collect();
+    let prefix = if old.trim().is_empty() { title } else { old.trim() };
+    if prefix.is_empty() && date.is_empty() {
+        return String::new();
+    }
+    format!("{}:{}", date, prefix.chars().take(128).collect::<String>())
+}
 fn xml(raw: &str, base: &Url) -> Result<Vec<V>, String> {
     let doc = roxmltree::Document::parse_with_options(
         raw,
@@ -159,17 +207,7 @@ fn xml(raw: &str, base: &Url) -> Result<Vec<V>, String> {
         }
         let link = safe(base, &link);
         let article = Url::parse(&link).unwrap_or_else(|_| base.clone());
-        let body = ["encoded", "content", "description", "summary"]
-            .iter()
-            .map(|k| field(n, k))
-            .find(|v| !v.is_empty())
-            .unwrap_or_default();
-        let html = Html::parse_fragment(
-            &body
-                .replace("<br>", "\n")
-                .replace("<br/>", "\n")
-                .replace("</p>", "\n</p>"),
-        );
+        let html = Html::parse_fragment(&article_body(n, raw));
         let mut links = vec![];
         for el in html.select(&selector).take(128) {
             let attr = |k| el.value().attr(k).unwrap_or("");
@@ -179,7 +217,7 @@ fn xml(raw: &str, base: &Url) -> Result<Vec<V>, String> {
  _=>{let poster=el.ancestors().filter_map(scraper::ElementRef::wrap).find_map(|x|x.attr("poster")).unwrap_or(attr("poster"));media(&mut files,&article,attr("src"),"video",poster)}
  }
         }
-        let text = html.root_element().text().collect::<String>();
+        let text = readable(&html);
         let author = first(
             field(n, "creator"),
             first(
@@ -195,7 +233,15 @@ fn xml(raw: &str, base: &Url) -> Result<Vec<V>, String> {
             first(field(n, "published"), field(n, "updated")),
         );
         let id = first(field(n, "guid"), field(n, "id"));
-        out.push(json!({"id":id,"channel":name,"avatar":portrait,"author":author,"title":field(n,"title"),"link":link,"text":text,"date":date,"media":files,"links":links}));
+        let title = field(n, "title");
+        let id = if id.is_empty() && link.is_empty() {
+            legacy_key(n, &date, &title)
+        } else { id };
+        let date = first(date, field(n, "date"));
+        let title = if title.contains('&') || title.contains('<') {
+            readable(&Html::parse_fragment(&title))
+        } else { title };
+        out.push(json!({"id":id,"channel":name,"avatar":portrait,"author":author,"title":title,"link":link,"text":text,"date":date,"media":files,"links":links}));
     }
     Ok(out)
 }
@@ -232,10 +278,18 @@ fn counts(v: &V) -> V {
     }
     result
 }
+#[cfg(test)]
 fn parse(raw: &str, base: &Url) -> Result<Vec<V>, String> {
+    parse_feed(raw,base).map(|v| v.0)
+}
+fn parse_feed(raw: &str, base: &Url) -> Result<(Vec<V>, V, i64), String> {
+    let mut updated = 0;
+    let mut metadata = V::Null;
     let raw = raw.trim_start_matches('\u{feff}').trim();
     let source = if raw.starts_with('{') {
         let mut doc: V = serde_json::from_str(raw).map_err(|_| "Invalid JSON")?;
+        metadata = directory::metadata(&doc["channels"]);
+        updated = stamp(s(&doc["updated"]));
         doc["posts"]
             .as_array_mut()
             .map(std::mem::take)
@@ -248,6 +302,7 @@ fn parse(raw: &str, base: &Url) -> Result<Vec<V>, String> {
     for p in source.iter().take(500).filter(|p| p.is_object()) {
         let link = safe(base, s(&p["link"]));
         let mut text = first(s(&p["text"]).into(), s(&p["title"]).into());
+        let title = s(&p["title"]);
         let mut files = vec![];
         let mut links = vec![];
         for (i, b) in std::iter::once(p)
@@ -290,10 +345,14 @@ fn parse(raw: &str, base: &Url) -> Result<Vec<V>, String> {
         if let Some((user, tid)) = status(&link) {
             fx = format!("https://api.fxtwitter.com/{user}/status/{tid}")
         }
-        posts.push(json!({"id":id,"text":text.chars().take(16000).collect::<String>(),"date":s(&p["date"]),"time":stamp(s(&p["date"])),"channel":s(&p["channel"]),"author":first(identity::handle(p),s(&p["author"]).into()),"displayName":identity::supplied(p),"handle":identity::handle(p),"link":link,"avatar":safe(base,s(&p["avatar"])),"metrics":counts(&p["metrics"]),"media":files,"links":links,"fx":fx}));
+        // Preserve existing fallback IDs and avoid duplicating Twitter captions.
+        let headline = if fx.is_empty() && !text.starts_with(title) {
+            title.chars().take(360).collect::<String>()
+        } else { String::new() };
+        posts.push(json!({"id":id,"title":headline,"text":text.chars().take(16000).collect::<String>(),"date":s(&p["date"]),"time":stamp(s(&p["date"])),"channel":s(&p["channel"]),"author":first(identity::handle(p),s(&p["author"]).into()),"displayName":identity::supplied(p),"handle":identity::handle(p),"link":link,"avatar":safe(base,s(&p["avatar"])),"metrics":counts(&p["metrics"]),"media":files,"links":links,"fx":fx}));
     }
     posts.sort_by_key(|p| std::cmp::Reverse(p["time"].as_i64()));
-    Ok(posts)
+    Ok((posts, metadata, updated))
 }
 // Only merge an enrichment response for the requested status.
 fn enrich(post: &mut V, reply: &V) {
@@ -348,30 +407,35 @@ fn refresh(input: &V) -> Result<V, String> {
     if base.scheme() != "https" {
         return Err("HTTPS required".into());
     }
-    let mut posts = parse(s(&input["body"]), &base)?;
+    let (mut posts, metadata, updated) = parse_feed(s(&input["body"]), &base)?;
     let old = &input["old"];
     let mut seen: Vec<String> = array(&old["seen"]).iter().map(|v| s(v).into()).collect();
-    let known: HashSet<_> = seen.iter().cloned().collect();
+    // Reuse one ID index for known posts, enrichment and retry timestamps.
+    let previous: std::collections::HashMap<_, _> = array(&old["posts"])
+        .iter().map(|p| (s(&p["id"]), p)).collect();
+    let known: HashSet<_> = array(&old["seen"]).iter().map(s).collect();
     let mut fresh = vec![];
     let mut requests = vec![];
     for (i, p) in posts.iter_mut().enumerate() {
-        let id = s(&p["id"]).to_owned();
-        if !known.contains(&id) {
+        let id = s(&p["id"]);
+        let prior = previous.get(id).copied();
+        if prior.is_none() && !known.contains(id) {
             if old.is_object() {
                 fresh.push(i)
             }
-            seen.push(id.clone());
+            seen.push(id.to_owned());
         }
         if input["fx"] == true && !s(&p["fx"]).is_empty() && p["metrics"] == json!({}) {
-            if let Some(prev) = array(&old["posts"])
-                .iter()
-                .find(|a| a["id"] == id && a["fx"] == p["fx"] && a["metrics"] != json!({}))
+            if let Some(prev) = prior.filter(|a| a["fx"] == p["fx"] && a["metrics"] != json!({}))
             {
                 if s(&p["displayName"]).is_empty() && !s(&prev["displayName"]).is_empty(){p["displayName"]=prev["displayName"].clone();}
                 for key in ["metrics", "avatar", "media"] {
                     p[key] = prev[key].clone()
                 }
             } else {
+                if let Some(last) = prior.filter(|a| a["fx"] == p["fx"]).and_then(|a| a["attempted"].as_u64()) {
+                    p["attempted"] = json!(last);
+                }
                 requests.push(i)
             }
         }
@@ -379,9 +443,24 @@ fn refresh(input: &V) -> Result<V, String> {
     if seen.len() > 4000 {
         seen.drain(..seen.len() - 4000);
     }
-    Ok(json!({"posts":posts,"seen":seen,"fresh":fresh,"requests":requests}))
+    let mut result = json!({"fresh":fresh,"requests":requests});
+    // An older CDN response must not roll back a newer archive. RC2 and
+    // RC3 snapshots have no revision and establish it on the first refresh.
+    if input["archive"] == true && updated > 0 {
+        if updated < old["archiveUpdated"].as_i64().unwrap_or(0) {
+            return Err("Received an older archive. Kept the newer copy. Try Sync again.".into());
+        }
+        result["archiveUpdated"] = json!(updated);
+    }
+    if metadata.as_object().is_some_and(|map| !map.is_empty()) {
+        result["directory"] = metadata;
+    }
+    result["posts"] = V::Array(posts);
+    result["seen"] = V::Array(seen.into_iter().map(V::String).collect());
+    Ok(result)
 }
 mod identity;
+mod directory;
 mod discovery;
 mod reading;
 #[cfg(test)]
@@ -464,6 +543,51 @@ mod tests {
         let rows=parse(r#"<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>News</title><link href="/post"/><link rel="enclosure" href="/clip.m3u8"/></entry></feed>"#,&Url::parse(URL).unwrap()).unwrap();
         assert_eq!(rows[0]["media"][0]["type"], "video");
         assert_eq!(rows[0]["link"], "https://example.org/post");
+    }
+    #[test]
+    fn xhtml_preserves_title_text_images_and_breaks() {
+        let feed = r#"<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Orbit report</title>
+            <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>One <em>two</em><br/>three</p><script>skip()</script><p>Four</p><img src="/cover.jpg"/></div></content></entry></feed>"#;
+        let posts = parse(feed, &Url::parse(URL).unwrap()).unwrap();
+        assert_eq!(posts[0]["text"],"One two\nthree\nFour");
+        assert_eq!(posts[0]["title"],"Orbit report");
+        assert_eq!(posts[0]["media"][0]["url"],"https://example.org/cover.jpg");
+        let mut input = json!({"feeds":[posts],"query":"orbit"});
+        assert_eq!(array(&timeline(&input)["rows"]).len(),1);
+        input["rules"]=json!({"muted":"orbit"});
+        assert!(array(&timeline(&input)["rows"]).is_empty());
+    }
+    #[test]
+    fn rc1_unguided_items_keep_read_state_after_reformatting() {
+        let body = r#"<rss xmlns:d="urn:dc"><channel><item><d:date>2025-01-01T00:00:00Z</d:date><description><![CDATA[<div>A</div><div>B</div>]]></description></item></channel></rss>"#;
+        let req = json!({"url":URL, "body":body, "old":{"seen":["old",":AB"],"posts":[]}});
+        let state = refresh(&req).unwrap();
+        assert_eq!(state["posts"][0]["id"], ":AB");
+        assert_eq!(state["posts"][0]["text"], "A\nB");
+        assert_eq!(state["fresh"],json!([]));
+    }
+    #[test]
+    fn media_content_does_not_hide_story() {
+        let raw = r#"<rss xmlns:m="urn:media" xmlns:dc="urn:date"><channel><item><title>First</title><dc:date>2026-12-17T06:00:12Z</dc:date><m:content url="/clip.mp4"/><content>First &lt;br /&gt;second</content></item></channel></rss>"#;
+        let posts = parse(raw,&Url::parse(URL).unwrap()).unwrap();
+        assert!(s(&posts[0]["text"]).contains("second"));
+        assert_eq!(posts[0]["title"],"");
+        assert!(posts[0]["time"].as_i64().unwrap()>0);
+    }
+    #[test]
+    fn reuse_prior_enrichment_without_duplicate_alerts() {
+        let mut req=json!({"url":URL,"body":RSS,"fx":true});
+        let mut old=refresh(&req).unwrap();
+        old["seen"]=json!([]);
+        old["posts"][0]["attempted"]=json!(321);
+        req["old"]=old;
+        let pending=refresh(&req).unwrap();
+        assert_eq!(pending["posts"][0]["attempted"],321);
+        assert_eq!(pending["fresh"],json!([]));
+        req["old"]["posts"][0]["metrics"]=json!({"views":80});
+        let reused=refresh(&req).unwrap();
+        assert_eq!(reused["posts"][0]["metrics"]["views"],80);
+        assert_eq!(reused["requests"],json!([]));
     }
     #[test]
     fn baseline_and_dedup() {

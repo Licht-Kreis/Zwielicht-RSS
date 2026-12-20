@@ -49,7 +49,7 @@ internal class ProfilePanel(c:Context,val key:String,back:()->Unit,private val o
             }
             val media=p.optJSONArray("media")?.length()?:0
             (cell.getChildAt(0) as TextView).text=markers(p)+p.published()+if(media>0)"    ·    $media media" else ""
-            (cell.getChildAt(1) as TextView).text=p.optString("text").ifBlank{"Open post"}
+            (cell.getChildAt(1) as TextView).text=p.optString("title").ifBlank{p.optString("text")}.ifBlank{"Open post"}
             return cell
         }
     }
@@ -57,13 +57,20 @@ internal class ProfilePanel(c:Context,val key:String,back:()->Unit,private val o
         orientation=VERTICAL;isClickable=true
         val pad=dp(maxOf(16,(resources.configuration.screenWidthDp-680)/2))
         setPadding(pad,dp(6),pad,0)
+        val compact=resources.configuration.screenWidthDp<345*resources.configuration.fontScale
         val bar=LinearLayout(c)
-        bar.addView(text("back",15,accent).apply{command();setOnClickListener{back()}})
+        bar.addView(text("back",15,accent).apply{command("back",compact);setOnClickListener{back()}})
         bar.addView(text("ACCOUNT",13,accent).apply{letterSpacing=.12f;gravity=Gravity.CENTER},LayoutParams(0,dp(48),1f))
         bar.addView(star);addView(bar,-1,-2)
         fun refresh(){
             star.text=if(c.favorites().has(key))"unfavorite" else "favorite"
-            star.command("favorite")
+            star.isSelected=c.favorites().has(key)
+            star.setTextColor(if(star.isSelected)Color.BLACK else accent)
+            star.command(star.text.toString(),compact)
+            if(star.isSelected){
+                star.acrylic(look,true,inset=true)
+                if(!compact)star.symbol("favorite",Color.BLACK)
+            }
         }
         refresh()
         star.setOnClickListener{

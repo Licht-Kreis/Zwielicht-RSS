@@ -1,0 +1,54 @@
+name: Bug report
+description: Report a bug in Zwielicht RSS
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** attach portable backups, private OPML files, or feed URLs containing personal query tokens.
+  - type: input
+    id: app_version
+    attributes:
+      label: App version
+      placeholder: 1.0.0-rc.2
+    validations:
+      required: true
+  - type: input
+    id: android_version
+    attributes:
+      label: Android version
+      placeholder: Android 15 (API 35)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device model
+      placeholder: e.g. Pixel 8 Pro
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options:
+        - Metro
+        - Fluent
+    validations:
+      required: true
+  - type: dropdown
+    id: screen_mode
+    attributes:
+      label: Screen mode
+      options:
+        - Compact (phone / cover)
+        - Wide (unfolded / tablet)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and steps to reproduce it.
+    validations:
+      required: true
