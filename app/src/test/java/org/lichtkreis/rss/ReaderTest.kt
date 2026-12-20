@@ -43,9 +43,9 @@ class ReaderTest {
         val items=List(60){i-> JSONObject().put("id","$i").put("text","Story $i")
             .put("media",JSONArray()).put("links",JSONArray()).put("metrics",JSONObject())
             .put("card",JSONObject().put("source","Archive").put("caption","Story $i ".repeat(i%7+1)))}
-        // Use APK resources as offline image fixtures for the viewer.
+        // The media decoder expects a bitmap stream, not a vector XML resource.
         val gallery=JSONArray()
-        for(name in listOf("tile","signal")){
+        for(name in listOf("preview_metro","preview_fluent")){
             gallery.put(JSONObject().put("type","image").put("url","android.resource://${activity.packageName}/drawable/$name"))
         }
         items.first().put("media",gallery)
@@ -63,7 +63,7 @@ class ReaderTest {
         val settings=root.walk().filterIsInstance<SettingsPanel>().first()
         tap("offline & storage  ›")
         assertTrue(root.walk().any{it is StoragePanel})
-        activity.onBackPressed()
+        assertTrue(activity.handleBack())
         main.idleFor(550,java.util.concurrent.TimeUnit.MILLISECONDS)
         assertFalse(root.walk().any{it is StoragePanel})
         settings.walk().first{it.contentDescription=="gold accent"}.performClick()
@@ -101,7 +101,7 @@ class ReaderTest {
         feed.getChildAt(0).performClick()
         assertTrue(root.walk().filterIsInstance<TextView>().any{it.text=="back to square grid" && it.compoundDrawablesRelative[0]!=null})
         tap("save")
-        activity.onBackPressed()
+        assertTrue(activity.handleBack())
         settle()
         assertEquals(59,feed.adapter!!.itemCount)
         switch(2)
@@ -148,7 +148,7 @@ class ReaderTest {
         assertTrue(stage.hasNext)
         tap("full screen")
         assertEquals(View.GONE,strip.visibility)
-        activity.onBackPressed()
+        assertTrue(activity.handleBack())
         assertEquals(View.VISIBLE,strip.visibility)
         stage.photo!!.performClick()
         assertEquals(View.GONE,strip.visibility)
@@ -157,7 +157,7 @@ class ReaderTest {
         tap("zoom")
         main.idleFor(550,java.util.concurrent.TimeUnit.MILLISECONDS)
         assertTrue(stage.photo!!.enlarged)
-        activity.onBackPressed()
+        assertTrue(activity.handleBack())
         main.idleFor(550,java.util.concurrent.TimeUnit.MILLISECONDS)
         assertFalse(stage.photo!!.enlarged)
         assertTrue(stage.isAttachedToWindow)
@@ -183,9 +183,10 @@ class ReaderTest {
         assertEquals(0,Subscriptions.interval(activity))
         tap("feeds")
         assertTrue(root.walk().any{it is FeedPanel})
-        activity.onBackPressed()
+        assertTrue(activity.handleBack())
         main.idleFor(550,java.util.concurrent.TimeUnit.MILLISECONDS)
         assertFalse(root.walk().any{it is FeedPanel})
+        assertFalse(activity.handleBack())
         controller.pause().stop().destroy()
     }
     @Test fun fluentNavigation()=navigation(true)

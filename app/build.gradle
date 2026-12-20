@@ -3,6 +3,9 @@ apply plugin:'org.jetbrains.kotlin.android'
 def signing = ['RSS_STORE_FILE','RSS_STORE_PASSWORD','RSS_KEY_ALIAS','RSS_KEY_PASSWORD'].collect { System.getenv(it) }
 if (signing.any() && !signing.every()) throw new GradleException('Incomplete RSS signing configuration')
 android {
+ // Both Android variants bundle Cargo's stripped release build (Cargo.toml).
+ // Do not run a second, NDK-dependent strip pass on this one library.
+ packaging { jniLibs { keepDebugSymbols += ['**/libzwielicht.so'] } }
  signingConfigs {
   if (signing.every()) {
    production {

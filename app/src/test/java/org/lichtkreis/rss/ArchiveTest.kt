@@ -117,7 +117,7 @@ class ArchiveTest {
         val output=Bitmap.createBitmap(1848,2048,Bitmap.Config.ARGB_8888)
         val canvas=Canvas(output)
         val report=File("build/reports/zwielicht/static-times.txt")
-        report.parentFile.mkdirs()
+        requireNotNull(report.parentFile).mkdirs()
         report.writeText("Robolectric software canvas, median redraw in microseconds, 1848 by 2048\n")
         for(i in 0..1){
             val scene=Ribbon(Metro(fluent=true,backdrop=i,waves=false))

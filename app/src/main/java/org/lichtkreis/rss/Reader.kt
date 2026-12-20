@@ -213,10 +213,7 @@ class Reader:Activity(){
             })
         }
         if(Build.VERSION.SDK_INT>=30){
-            window.setDecorFitsSystemWindows(false)
-            window.statusBarColor=Color.TRANSPARENT
-            window.navigationBarColor=Color.TRANSPARENT
-            window.isStatusBarContrastEnforced=false
+            WindowCompat.setDecorFitsSystemWindows(window,false)
             root.setOnApplyWindowInsetsListener { v,w->
                 val i=w.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 v.setPadding(i.left,i.top,i.right,i.bottom);w
@@ -466,6 +463,7 @@ class Reader:Activity(){
     }
     private var viewerLayer:View?=null
     private fun updateLayers(){
+        updateBackCallback()
         syncTiles()
         // All screens share one edge-to-edge canvas. Insets pad content only.
         // Keep the origin visible behind the media viewer for its shared transition.
@@ -1112,6 +1110,7 @@ class Reader:Activity(){
         }.let{android.graphics.drawable.InsetDrawable(it,if(view is Tile) view.paddingLeft else 0)}
     }
     private fun showSelection(){
+        updateBackCallback()
         batchBar.visibility=if(chosen.isEmpty())View.GONE else View.VISIBLE
         batchCount.text="${chosen.size} selected"
         for(i in 0 until feed.childCount){
@@ -1429,7 +1428,7 @@ class Reader:Activity(){
                 val tile=FrameLayout(this@Reader).apply{setBackgroundColor(0xff162329.toInt())}
                 val image=ImageView(this@Reader).apply{scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription="Attachment ${i+1} of ${media.size}"}
                 tile.addView(image,full,full)
-                if(m.cover().isNotEmpty())Glide.with(this@Reader).load(Offline.model(this@Reader,m.cover())).fitCenter().dontAnimate().coverInto(image,m)
+                if(m.cover().isNotEmpty())Glide.with(image).load(Offline.model(this@Reader,m.cover())).fitCenter().dontAnimate().coverInto(image,m)
                 else VideoCovers.inspect(image,m,null)
                 val badge=when{
                     i==2&&media.size>3->"+${media.size-2}"
@@ -1871,8 +1870,27 @@ class Reader:Activity(){
         viewerPost?.let{changeFlag(it,"read",true)}
         viewerPost=null
     }
-    @Deprecated("Back navigation")
+    // Leave back-to-home and task navigation to Android at the feed root.
+    private var unregisterBack:(()->Unit)?=null
+    private fun updateBackCallback(){
+        if(Build.VERSION.SDK_INT<33)return
+        val intercept=foreground && (root.childCount>1 || chosen.isNotEmpty())
+        if(!intercept){
+            unregisterBack?.invoke()
+            unregisterBack=null
+        }else if(unregisterBack==null){
+            val dispatcher=onBackInvokedDispatcher
+            val callback=android.window.OnBackInvokedCallback{handleBack()}
+            dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback)
+            unregisterBack={dispatcher.unregisterOnBackInvokedCallback(callback)}
+        }
+    }
+    @Deprecated("Legacy Android back dispatch")
     override fun onBackPressed(){
+        @Suppress("DEPRECATION")
+        if(!handleBack())super.onBackPressed()
+    }
+    internal fun handleBack():Boolean{
         val photo=activeStage?.photo
         when{
             photo?.enlarged==true->photo.reset()
@@ -1884,8 +1902,9 @@ class Reader:Activity(){
             settings!=null->closeSettings()
             detail!=null->closeDetail()
             chosen.isNotEmpty()->endSelection()
-            else->super.onBackPressed()
+            else->return false
         }
+        return true
     }
     override fun onResume(){
         super.onResume();foreground=true;saving=Schedule.saver(this)
@@ -1904,7 +1923,10 @@ class Reader:Activity(){
     }
     override fun onTrimMemory(level:Int){
         super.onTrimMemory(level)
-        if(level>=ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN || level==ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL){
+        // Android 14 stopped delivering the running-memory trim levels.
+        @Suppress("DEPRECATION")
+        val critical=Build.VERSION.SDK_INT<34 && level==ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+        if(level>=ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN || critical){
             VideoCovers.trim()
             if(::feed.isInitialized)feed.recycledViewPool.clear()
         }

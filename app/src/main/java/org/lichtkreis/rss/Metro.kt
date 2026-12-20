@@ -70,9 +70,10 @@ internal data class Metro(
 }
 
 internal fun TextView.metroType(){
-    val sp=textSize/resources.displayMetrics.scaledDensity
-    typeface=Typeface.create(if(sp>=29)"sans-serif-light" else "sans-serif",Typeface.NORMAL)
-    if(sp>=29){letterSpacing=-.043f;includeFontPadding=false}
+    val heading=textSize>=android.util.TypedValue.applyDimension(
+        android.util.TypedValue.COMPLEX_UNIT_SP,29f,resources.displayMetrics)
+    typeface=Typeface.create(if(heading)"sans-serif-light" else "sans-serif",Typeface.NORMAL)
+    if(heading){letterSpacing=-.043f;includeFontPadding=false}
 }
 
 internal class SettingsPanel(

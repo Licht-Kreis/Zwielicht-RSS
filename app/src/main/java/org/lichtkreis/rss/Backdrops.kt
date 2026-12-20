@@ -26,7 +26,12 @@ private class Plate {
     }
     fun verticalRange():RectF{
         val box=RectF();val out=RectF()
-        for((path,_) in layers){path.computeBounds(box,true);out.union(box)}
+        for((path,_) in layers){
+            // compileSdk 35 deprecates this overload but exposes no replacement.
+            @Suppress("DEPRECATION")
+            path.computeBounds(box,true)
+            out.union(box)
+        }
         return out
     }
     fun draw(c:Canvas){
