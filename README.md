@@ -2,7 +2,7 @@
 
 <p align="center">
   A visual RSS and Atom reader for Android, built with Rust and native Android views.<br>
-  <strong>Metro live tiles</strong> &nbsp;·&nbsp; <strong>Fluent acrylic</strong> &nbsp;·&nbsp; <strong>Offline galleries</strong>
+  <strong>Live gallery tiles</strong> &nbsp;·&nbsp; <strong>Fluent acrylic</strong> &nbsp;·&nbsp; <strong>Offline galleries</strong>
 </p>
 
 <p align="center">
@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/screens/metro-latest.jpg"><img src="docs/screens/metro-latest.jpg" width="31%" alt="Metro Latest feed with gold controls and MyriaSands and SilverPalace posts"></a>
-  <a href="docs/screens/fluent-ananta.jpg"><img src="docs/screens/fluent-ananta.jpg" width="31%" alt="Fluent Channels view with Ananta selected and two Nova City guides"></a>
+  <a href="docs/screens/metro-latest.jpg"><img src="docs/screens/metro-latest.jpg" width="31%" alt="Metro Latest feed with gold controls and Neverness to Everness and Miresi posts"></a>
+  <a href="docs/screens/fluent-ananta.jpg"><img src="docs/screens/fluent-ananta.jpg" width="31%" alt="Fluent Channels view with Ananta selected and two posts introducing Hendrick"></a>
   <a href="docs/screens/myriasands-gallery.jpg"><img src="docs/screens/myriasands-gallery.jpg" width="31%" alt="First of six MyriaSands portraits in the media viewer, with a thumbnail filmstrip"></a>
 </p>
 
@@ -22,9 +22,9 @@
 
 ## Start reading
 
-**1.0.0 stable** &nbsp;·&nbsp; Android 8.0 or newer &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; No account required
+**[Stable release](https://github.com/Licht-Kreis/Zwielicht-RSS/releases/latest)** &nbsp;·&nbsp; Android 8.0 or newer &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; No account required
 
-1. Get **Zwielicht-RSS-1.0.0-arm64.apk** from the [1.0.0 release](https://github.com/Licht-Kreis/Zwielicht-RSS/releases/tag/v1.0.0). Check the SHA-256 digest against the accompanying checksum before installing.
+1. Get the **ARM64 APK** from [Releases](https://github.com/Licht-Kreis/Zwielicht-RSS/releases/latest). Check the SHA-256 digest against the accompanying checksum before installing.
 2. Open **Latest** for a mix of posts from the [Licht Kreis Intelligence Archive](https://licht-kreis.github.io/archive/). In **Channels**, tap a publication to see just its posts. New publications appear automatically after sync.
 3. Make the library yours in **Feeds**. Add an HTTPS feed, discover feeds from a website, import an OPML file or remove the default archive.
 
@@ -35,12 +35,18 @@
 Choose **Masonry** for photos in their original proportions, **Square grid** for uniform tiles or **List** for a text-first view. The reader remembers separate column counts and spacing for compact and wide screens.
 
 <p align="center">
-  <a href="docs/screens/fluent-miresi-wide.jpg"><img src="docs/screens/fluent-miresi-wide.jpg" width="600" alt="Miresi selected in the archive on an unfolded layout, with three columns of event photos and videos"></a>
+  <a href="docs/screens/fluent-channels-wide.jpg"><img src="docs/screens/fluent-channels-wide.jpg" width="600" alt="Fluent Channels on an unfolded layout with three columns of posts from across the archive"></a>
 </p>
 
-<p align="center"><em>Fluent on a wide display · Miresi at Comic Market 109 and AGF 2026</em></p>
+<p align="center"><em>Fluent on a wide display · All channels in a three-column layout</em></p>
 
-These screenshots show the Android app rendered with Robolectric using the December 20, 2026 archive snapshot. The six publications supplied 211 posts. Images and posts belong to their respective creators. Select any screenshot to see it at full resolution.
+The feed screenshots show version 1.1.0 rendered with Robolectric using the December 22, 2026 archive snapshot of 250 posts across seven publications. The gallery shows version 1.0.0 with the December 20 snapshot. Images and posts belong to their respective creators. Select any screenshot to see it at full resolution.
+
+## Live tiles in Metro and Fluent
+
+In **Settings → Live tiles**, turn on **Rotate gallery covers** for masonry and square cards. Choose **Slide** for a continuous push, **Turnstile** for a hinged 3D turn, or **Shuffle** for a mix of both. Use **Random** to vary the direction or lock it to one of four edges. Page transitions have a separate setting.
+
+Gallery photos and video posters advance in order. Tap a card’s cover to open the visible item. Scrolling, Battery Saver and reduced motion pause rotation. You can turn it off to limit media requests.
 
 ## Make the feed yours
 

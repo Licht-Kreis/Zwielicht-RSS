@@ -60,7 +60,7 @@ internal class ProfilePanel(c:Context,val key:String,back:()->Unit,private val o
         val compact=resources.configuration.screenWidthDp<345*resources.configuration.fontScale
         val bar=LinearLayout(c)
         bar.addView(text("back",15,accent).apply{command("back",compact);setOnClickListener{back()}})
-        bar.addView(text("ACCOUNT",13,accent).apply{letterSpacing=.12f;gravity=Gravity.CENTER},LayoutParams(0,dp(48),1f))
+        bar.addView(text(if(look.fluent)"Account" else "ACCOUNT",13,accent).apply{wordmark(look.fluent);gravity=Gravity.CENTER},LayoutParams(0,dp(48),1f))
         bar.addView(star);addView(bar,-1,-2)
         fun refresh(){
             star.text=if(c.favorites().has(key))"unfavorite" else "favorite"

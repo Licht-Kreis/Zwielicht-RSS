@@ -84,7 +84,7 @@ private fun View.caption(size:Int,color:Int=Color.WHITE)=TextView(context).apply
     maxLines=1
 }
 
-// Keep gallery pages out of the recycled feed. Metro can stage one more cover.
+// Keep gallery pages out of the recycled feed. Both themes can stage one more cover.
 internal class Tile(context:Context,private val square:Boolean):FrameLayout(context){
     private val body=LinearLayout(context).apply{orientation=LinearLayout.VERTICAL}
     private val photo=ProportionalFrame(context)
@@ -112,7 +112,7 @@ internal class Tile(context:Context,private val square:Boolean):FrameLayout(cont
         setPadding(px(10),px(9),px(10),px(10))
     }
     private val portrait=Portrait(context)
-    private val source=caption(13).apply{setTypeface(null,android.graphics.Typeface.BOLD)}
+    private val source=caption(14).apply{typeface=android.graphics.Typeface.create("sans-serif-medium",0)}
     private val handle=caption(12,0xffd0dce8.toInt())
     private val date=caption(11,0xffc1d0df.toInt()).apply{maxLines=2;setPadding(0,px(5),0,px(3))}
     private val summary=caption(12,0xffb4bcc1.toInt())
@@ -178,6 +178,9 @@ internal class Tile(context:Context,private val square:Boolean):FrameLayout(cont
             val pad=px(7+look.density*3)
             info.setPadding(pad,pad,pad,pad)
         }
+        source.textSize=if(square)13f else 14f
+        source.typeface=android.graphics.Typeface.create(if(look.fluent)"sans-serif-medium" else "sans-serif",0)
+        date.textSize=if(square)10f else 12f
         text.textSize=(look.size.sp-1).toFloat()
         text.setLineSpacing(px(1).toFloat(),1.04f)
         portrait.bind(p)

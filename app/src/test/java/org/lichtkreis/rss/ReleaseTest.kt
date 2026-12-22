@@ -42,7 +42,7 @@ class ReleaseTest{
         assertEquals("image bytes",File(Offline.folder(app),Offline.key(photo)).readText())
     }
     @Test fun portableRoundTrip(){
-        Metro(fluent=true,size=ReadingSize.EXTRA,motion=Motion.REDUCED).save(app)
+        Metro(fluent=true,size=ReadingSize.EXTRA,motion=Motion.REDUCED,tileEffect=TileEffect.SHUFFLE,tileDirection=TileDirection.DOWN).save(app)
         Layout.MASONRY.save(app)
         val feed=Subscription("https://example.org/rss","Studio","Games",false,60)
         Subscriptions.save(app,listOf(feed))
@@ -74,6 +74,8 @@ class ReleaseTest{
         assertEquals(1,Journal.entries(app).size)
         assertTrue(Metro.load(app).reduced)
         assertEquals(ReadingSize.EXTRA,Metro.load(app).size)
+        assertEquals(TileEffect.SHUFFLE,Metro.load(app).tileEffect)
+        assertEquals(TileDirection.DOWN,Metro.load(app).tileDirection)
         assertTrue(app.prefs().getBoolean("asked",false))
         assertEquals(12345L,app.getSharedPreferences("positions",0).getLong(Offline.key(photo),0))
         assertEquals(1,Store.timeline(app,"saved","").getJSONArray("rows").length())

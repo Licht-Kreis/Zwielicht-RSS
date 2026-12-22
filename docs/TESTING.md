@@ -1,4 +1,15 @@
-# 1.0.0 release checks
+# Zwielicht RSS release checks
+
+## 1.1.0 visual checks
+
+1. Install the preview over the 1.0.0 preview. Check existing saved posts and the previous tile interval. Leave the production installation in place.
+2. In **Settings → Live tiles**, choose a 4-second interval. Open a gallery post in Masonry, then Square grid. Try both themes. Check Slide, Turnstile, Shuffle, all fixed directions and Random. Verify that two consecutive random changes use different edges.
+3. Tap the cover early and late in the turn. The opened attachment must match the visible face and number. Swipe away, scroll quickly, then return. Look for tilted cards, stale covers or an incorrect attachment counter.
+4. Check that still cards, the list layout, vertical video playback and the launcher widgets remain independent of tile rotation. Check that backgrounding the app, selecting posts, reduced motion and Battery Saver pause rotation.
+5. Test cover to unfolded and back on a Fold. Check the first and last pivot labels, the dock over bright images, dark backgrounds, TalkBack focus, and 200% text size. Confirm that the selected page, post position and layout are preserved.
+6. Export a portable backup with Shuffle and a fixed direction, change both and restore. Verify the two values and try importing a 1.0.0 backup.
+
+## 1.0.0 release checks
 
 Record device, Android build, launcher, app package and version, theme, font size, brightness and power mode with each result. The desktop tests simulate Android views. Hardware blur, launcher sizing, notification timing, screen-off work and battery drain still require phones.
 

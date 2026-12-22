@@ -10,7 +10,7 @@ import java.util.Date
 // portable snapshot. Only portable.xml is eligible for Android backup.
 internal object Backup {
     private val allowed=("contrast sources groups favorites collections mutes filter oldest deduplicate "+
-        "fluent cityMotion citySpeed liveTiles tileSeconds sideways metroArt color typeSize motion immersive autoplay waves backdrop speed strength opacity "+
+        "fluent cityMotion citySpeed liveTiles tileSeconds sideways tileEffect tileDirection metroArt color typeSize motion immersive autoplay waves backdrop speed strength opacity "+
         "columns density layout preview quality interval portable plugged battery metered launchSync syncWifi fx respectSaver "+
         "alertGroup alertStyle onlyAlerts noAlerts quiet quietStart quietEnd autoOffline offlineWifi publicWifi budget videoFiles imageCache videoCache").split(" ").toSet()
     private val profiles=setOf("density.wide","columns.wide","layout.wide","density.compact","columns.compact","layout.compact")

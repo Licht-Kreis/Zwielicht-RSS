@@ -13,7 +13,7 @@ internal object Portable{
     private val worker=Executors.newSingleThreadExecutor()
     private val hash=Regex("[0-9a-f]{64}")
     private val ints="citySpeed tileSeconds metroArt color backdrop speed strength opacity columns density quality interval portable plugged alertGroup alertStyle quietStart quietEnd budget imageCache videoCache".split(" ")
-    private val strings="groups favorites collections mutes filter typeSize motion layout journal onlyAlerts noAlerts".split(" ")
+    private val strings="tileEffect tileDirection groups favorites collections mutes filter typeSize motion layout journal onlyAlerts noAlerts".split(" ")
     private fun config(c:Context):JSONObject{
         val settings=JSONObject()
         for((k,v) in c.prefs().all)if(Backup.includes(k)||k=="journal")settings.put(k,if(v is Set<*>)JSONArray(v.toList()) else v)
@@ -42,6 +42,9 @@ internal object Portable{
                 else->require(v is Boolean)
             }
             when(key){
+                "tileDirection"->require(TileDirection.entries.any{it.name==v})
+                "tileEffect"->require(TileEffect.entries.any{it.name==v})
+                "tileSeconds"->require(v as Int in 4..30)
                 "groups"->JSONObject(v as String).let{g->g.keys().forEach{g.getJSONObject(it)}}
                 "favorites","filter","mutes"->JSONObject(v as String)
                 "collections"->JSONArray(v as String).objects().forEach{it.getString("name")}

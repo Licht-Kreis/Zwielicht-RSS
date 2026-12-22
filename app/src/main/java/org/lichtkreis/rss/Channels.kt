@@ -83,7 +83,7 @@ internal class ChannelShelf(c:Context,private val choose:(String)->Unit):LinearL
     private val chipHeight=dp(maxOf(52,(28*resources.configuration.fontScale).toInt()))
     val extent=labelHeight+chipHeight+dp(8)
     private val title=TextView(c).apply{
-        setTextColor(0xffced6df.toInt());textSize=13f;letterSpacing=.04f
+        setTextColor(0xffced6df.toInt());textSize=13f;letterSpacing=if(Metro.load(c).fluent)0f else .04f
         gravity=Gravity.CENTER_VERTICAL;isSingleLine=true;ellipsize=TextUtils.TruncateAt.END
     }
     private val row=LinearLayout(c)
@@ -129,7 +129,7 @@ internal class ChannelShelf(c:Context,private val choose:(String)->Unit):LinearL
                 gravity=Gravity.CENTER;minWidth=dp(21)
                 setPadding(dp(4),dp(2),dp(4),dp(2))
                 background=GradientDrawable().apply{
-                    cornerRadius=dp(10).toFloat()
+                    cornerRadius=if(look.fluent)dp(9).toFloat() else 0f
                     setColor(if(selected)0x1f000000 else 0x17ffffff)
                 }
             },LayoutParams(-2,-2).apply{marginStart=dp(5)})

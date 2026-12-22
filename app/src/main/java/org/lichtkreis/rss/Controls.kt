@@ -34,6 +34,8 @@ private fun glyph(label:String):String=when(label.lowercase().substringBefore(" 
     "skyline"->"M2 21V12H7V21M7 21V5H15V21M11 5V2M15 21V9H22V21ZM10 9H12M10 13H12"
     "transit"->"M2 18H8L18 8H22M2 5H6L18 17H22M7 18a2 2 0 1 0 0 .1M17 8a2 2 0 1 0 0 .1"
     "rotate gallery covers"->"M3 7H17V21H3ZM7 3H21V17M5 17L9 13L12 16L15 14"
+    "shuffle"->"M3 6H6Q9 6 12 12T18 18H21M18 15L21 18L18 21M3 18H6Q8 18 10 15M14 9Q16 6 18 6H21M18 3L21 6L18 9"
+    "direction"->"M12 2V22M2 12H22M9 5L12 2L15 5M9 19L12 22L15 19M5 9L2 12L5 15M19 9L22 12L19 15"
     "slide up"->"M12 20V4M5 11L12 4L19 11"
     "slide left"->"M20 12H4M11 5L4 12L11 19"
     "aurora"->"M2 18Q6 1 11 10T22 5M2 22Q8 6 13 15T22 11"
@@ -165,7 +167,7 @@ internal class ActionDialog(c:Context):AlertDialog.Builder(c){
                     "new collection","edit active filter","clear collection","mute words & authors") || label.startsWith("switch to ")->label
                     else->"folders"
                 }
-                item.acrylic(Metro.load(context),inset=true)
+                item.barFace(Metro.load(context))
                 item.text=label.removePrefix("◇   ");item.chrome()
                 val style=groups.optJSONObject(label.removePrefix("folder · "))
                 item.symbol(style?.optString("icon")?:role,style?.optInt("color",ink)?:ink)
@@ -185,14 +187,14 @@ internal class ActionDialog(c:Context):AlertDialog.Builder(c){
                 context.getSystemService(android.view.WindowManager::class.java).isCrossWindowBlurEnabled
             if(blur)dialog.window?.setBackgroundBlurRadius((dp*22).toInt())
             val base=GradientDrawable().apply{
-                cornerRadius=if(look.fluent)dp*20 else 0f
+                cornerRadius=if(look.fluent)dp*8 else 0f
                 setColor(if(blur)0x54000000 else 0xff090c14.toInt())
             }
             dialog.window?.setBackgroundDrawable(InsetDrawable(LayerDrawable(arrayOf(base,
-                Acrylic(null,if(look.fluent)dp*20 else 0f,accent,false,true,false,contrast))),(dp*10).toInt()))
+                Acrylic(null,if(look.fluent)dp*8 else 0f,accent,false,true,false,contrast))),(dp*10).toInt()))
             dialog.window?.decorView?.styleControls(look)
             dialog.listView?.apply{
-                fun decorate(v:View){if(v is CheckedTextView){v.acrylic(look,inset=true);v.chrome()}}
+                fun decorate(v:View){if(v is CheckedTextView){v.barFace(look);v.chrome()}}
                 for(i in 0 until childCount)decorate(getChildAt(i))
                 setOnHierarchyChangeListener(object:ViewGroup.OnHierarchyChangeListener{
                     override fun onChildViewAdded(parent:View,child:View){decorate(child)}
@@ -202,8 +204,10 @@ internal class ActionDialog(c:Context):AlertDialog.Builder(c){
             for(which in listOf(-1,-2,-3)){
                 val button=dialog.getButton(which)?:continue
                 if(button.visibility==View.VISIBLE){
-                    button.isAllCaps=false;button.chrome();button.setTextColor(accent)
-                    button.symbol(size=16);button.textSize=12f
+                    val primary=look.fluent && which==android.content.DialogInterface.BUTTON_POSITIVE
+                    button.acrylic(look,primary,inset=true)
+                    button.isAllCaps=false;button.chrome();button.setTextColor(if(primary)Color.BLACK else accent)
+                    button.symbol(size=16);button.textSize=14f
                     button.setPadding((10*dp).toInt(),0,(10*dp).toInt(),0)
                 }
             }

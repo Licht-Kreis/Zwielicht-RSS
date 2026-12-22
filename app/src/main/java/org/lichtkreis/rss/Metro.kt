@@ -24,7 +24,8 @@ internal data class Metro(
     val backdrop:Int=0, val speed:Int=100, val strength:Int=85, val opacity:Int=72,
     val columns:Int=0, val density:Int=1, val preview:Boolean=false, val quality:Int=0,
     val metroArt:Int=0,val cityMotion:Boolean=true,val citySpeed:Int=100,
-    val liveTiles:Boolean=true,val sideways:Boolean=false,val seconds:Int=8
+    val liveTiles:Boolean=true,val tileDirection:TileDirection=TileDirection.RANDOM,val seconds:Int=8,
+    val tileEffect:TileEffect=TileEffect.SLIDE
 ){
     fun save(context:Context){
         context.prefs().edit().putInt("color",accent).putString("typeSize",size.name)
@@ -33,10 +34,11 @@ internal data class Metro(
             .putInt("backdrop",backdrop).putInt("speed",speed).putInt("strength",strength).putInt("opacity",opacity)
             .putInt(context.screenKey("columns"),columns).putInt(context.screenKey("density"),density).putBoolean("preview",preview).putInt("quality",quality)
             .putInt("metroArt",metroArt).putBoolean("cityMotion",cityMotion).putInt("citySpeed",citySpeed)
-            .putBoolean("liveTiles",liveTiles).putBoolean("sideways",sideways).putInt("tileSeconds",seconds).apply()
+            .putBoolean("liveTiles",liveTiles).remove("sideways")
+            .putString("tileDirection",tileDirection.name).putString("tileEffect",tileEffect.name).putInt("tileSeconds",seconds).apply()
     }
     val animated get()=if(fluent)waves && backdrop<2 && opacity>0 && strength>0 else cityMotion && metroArt in 1..2
-    val cycle get()=!fluent && liveTiles && !reduced
+    val cycle get()=liveTiles && !reduced
     val reduced get()=motion==Motion.REDUCED || !android.animation.ValueAnimator.areAnimatorsEnabled()
     val tint get()=Color.rgb(Color.red(accent)/6+9,Color.green(accent)/6+9,Color.blue(accent)/6+9)
     companion object {
@@ -64,7 +66,11 @@ internal data class Metro(
                 p.getInt(context.screenKey("columns"),p.getInt("columns",0)).coerceIn(0,6),p.getInt(context.screenKey("density"),p.getInt("density",1)).coerceIn(0,2),
                 p.getBoolean("preview",false),p.getInt("quality",0).coerceIn(0,3),
                 p.getInt("metroArt",0).coerceIn(0,4),p.getBoolean("cityMotion",true),p.getInt("citySpeed",100).coerceIn(25,250),
-                p.getBoolean("liveTiles",true),p.getBoolean("sideways",false),p.getInt("tileSeconds",8).coerceIn(4,30))
+                p.getBoolean("liveTiles",true),
+                TileDirection.entries.find{it.name==p.getString("tileDirection",null)}
+                    ?:if(p.getBoolean("sideways",false))TileDirection.LEFT else TileDirection.RANDOM,
+                p.getInt("tileSeconds",8).coerceIn(4,30),
+                TileEffect.entries.find{it.name==p.getString("tileEffect",null)}?:TileEffect.SLIDE)
         }
     }
 }
@@ -72,8 +78,9 @@ internal data class Metro(
 internal fun TextView.metroType(){
     val heading=textSize>=android.util.TypedValue.applyDimension(
         android.util.TypedValue.COMPLEX_UNIT_SP,29f,resources.displayMetrics)
-    typeface=Typeface.create(if(heading)"sans-serif-light" else "sans-serif",Typeface.NORMAL)
-    if(heading){letterSpacing=-.043f;includeFontPadding=false}
+    val fluent=heading && context.prefs().getBoolean("fluent",false)
+    typeface=Typeface.create(if(fluent)"sans-serif-medium" else if(heading)"sans-serif-light" else "sans-serif",Typeface.NORMAL)
+    if(heading){letterSpacing=if(fluent)-.012f else -.035f;includeFontPadding=false}
 }
 
 internal class SettingsPanel(
@@ -118,7 +125,8 @@ internal class SettingsPanel(
         if(!look.fluent && groups.childCount>1)groups.addView(View(context).apply{setBackgroundColor(0xff292c31.toInt())},LayoutParams(-1,dp(1)).apply{topMargin=dp(20)})
         groups.addView(text(s,if(look.fluent)18 else 24).apply{
             androidx.core.view.ViewCompat.setAccessibilityHeading(this,true)
-            if(look.fluent)setTypeface(null,Typeface.BOLD)
+            if(look.fluent)typeface=Typeface.create("sans-serif-medium",0)
+            else {setTextColor(look.accent);accentViews.add(this)}
             setPadding(dp(2),dp(if(look.fluent)18 else 12),0,dp(9))
         },-1,-2)
         headings.add(s to (groups.getChildAt(groups.childCount-1) as TextView))
@@ -178,13 +186,14 @@ internal class SettingsPanel(
         val sliderTitle=row()
         sliderTitle.addView(text(label,14,0xffd5e1f5.toInt()),LayoutParams(0,-2,1f))
         val title=text(description(value),14,look.accent).apply{typeface=Typeface.DEFAULT_BOLD}
+        accentViews.add(title)
         sliderTitle.addView(title)
         sliderTitle.setPadding(dp(5),dp(6),dp(6),0)
         body.addView(sliderTitle,-1,-2)
         body.addView(SeekBar(context).apply{
             min=minValue;max=maxValue;progress=value;contentDescription=context.uiTitle(label)
             androidx.core.view.ViewCompat.setStateDescription(this,description(value))
-            progressTintList=ColorStateList.valueOf(look.accent);thumbTintList=progressTintList
+            refreshers.add{progressTintList=ColorStateList.valueOf(look.accent);thumbTintList=progressTintList}
             var tracking=false
             setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
                 override fun onStartTrackingTouch(bar:SeekBar){tracking=true}
@@ -200,15 +209,15 @@ internal class SettingsPanel(
     private fun toggle(s:String,value:()->Boolean,set:(Boolean)->Unit){
         val item=Switch(context).apply{
             text=context.uiTitle(s);textSize=15f;setTextColor(Color.WHITE);minHeight=dp(54)
-            acrylic(look,inset=true);setPadding(dp(12),dp(5),dp(12),dp(5))
+            if(look.fluent)barFace(look) else acrylic(look,inset=true)
+            setPadding(dp(10),dp(5),dp(10),dp(5))
             switchPadding=dp(14)
             setOnClickListener{set(isChecked)}
         }
         body.addView(item,-1,-2)
         refreshers.add{
             item.symbol(s,look.accent);item.isChecked=value()
-            item.thumbTintList=ColorStateList.valueOf(if(item.isChecked)look.accent else Color.LTGRAY)
-            item.trackTintList=ColorStateList.valueOf(if(item.isChecked)look.tint else Color.DKGRAY)
+            item.styleToggle(look)
         }
     }
     private fun hex()=String.format(Locale.ROOT,"#%06X",look.accent and 0xffffff)
@@ -232,7 +241,7 @@ internal class SettingsPanel(
         setPadding(margin,dp(6),margin,0)
         val title=row()
         title.addView(text(if(look.fluent)"Zwielicht RSS" else "ZWIELICHT   /   RSS",13).apply{
-            letterSpacing=.12f;accentViews.add(this)
+            wordmark(look.fluent);if(!look.fluent)accentViews.add(this)
             isSingleLine=true;ellipsize=android.text.TextUtils.TruncateAt.END
         },LayoutParams(0,-2,1f))
         title.addView(text("sections",14).apply{
@@ -244,7 +253,7 @@ internal class SettingsPanel(
         addView(title,-1,-2)
         scroll.addView(groups,-1,-2)
         addView(scroll,LayoutParams(-1,0,1f))
-        body.addView(text("settings",if(look.fluent)36 else 48).apply{if(look.fluent)typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)},-1,-2)
+        body.addView(text("settings",if(look.fluent)30 else 48).apply{if(look.fluent)typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)},-1,-2)
         section("theme")
         choices(listOf("Metro","Fluent"),{if(look.fluent)1 else 0}){update(look.copy(fluent=it==1))}
         if(look.fluent){
@@ -272,13 +281,30 @@ internal class SettingsPanel(
             toggle("Animate background",{look.cityMotion}){update(look.copy(cityMotion=it))}
             adjust("Speed",25,250,look.citySpeed){update(look.copy(citySpeed=it))}
             refreshers.add{for(i in first until panel.childCount)panel.getChildAt(i).visibility=if(look.metroArt in 1..2)VISIBLE else GONE}
-            section("live tiles")
-            val tiles=body
-            toggle("Rotate gallery covers",{look.liveTiles}){update(look.copy(liveTiles=it))}
-            choices(listOf("Slide up","Slide left"),{if(look.sideways)1 else 0}){update(look.copy(sideways=it==1))}
-            adjust("Change every",4,30,look.seconds," s"){update(look.copy(seconds=it))}
-            refreshers.add{for(i in 1 until tiles.childCount)tiles.getChildAt(i).visibility=if(look.liveTiles)VISIBLE else GONE}
-            body.addView(text("Masonry and square cards cycle photos and video posters. May use mobile data. Pauses during scrolling, reduced motion and Battery Saver.",13,Color.LTGRAY))
+        }
+        section("live tiles")
+        val tiles=body
+        toggle("Rotate gallery covers",{look.liveTiles}){update(look.copy(liveTiles=it))}
+        choices(TileEffect.entries.map{it.title},{look.tileEffect.ordinal}){update(look.copy(tileEffect=TileEffect.entries[it]))}
+        val direction=button("direction"){
+            ActionDialog(context).setTitle("direction")
+                .setSingleChoiceItems(TileDirection.entries.map{it.title}.toTypedArray(),look.tileDirection.ordinal){dialog,i->
+                    dialog.dismiss()
+                    update(look.copy(tileDirection=TileDirection.entries[i]))
+                }.show()
+        }
+        body.addView(direction,-1,-2)
+        adjust("Change every",4,30,look.seconds," s"){update(look.copy(seconds=it))}
+        val hint=text("",13,Color.LTGRAY).apply{setPadding(dp(6),dp(5),dp(6),dp(5))}
+        body.addView(hint,-1,-2)
+        refreshers.add{
+            direction.text="Direction  ·  "+look.tileDirection.title+"  ▾"
+            for(i in 1 until tiles.childCount)tiles.getChildAt(i).visibility=if(look.liveTiles)VISIBLE else GONE
+            hint.text=when{
+                look.reduced->"Live tiles are paused while motion is reduced."
+                look.tileEffect==TileEffect.SHUFFLE->"Shuffle mixes slides and 3D turns on each card. Loading photos and video posters may use mobile data."
+                else->"Masonry and square cards cycle photos and video posters. Pauses while scrolling or using Battery Saver. May use mobile data."
+            }
         }
         section("accent")
         for(group in (Metro.palette+Metro.dusk+Metro.fjord).chunked(4)){
@@ -354,7 +380,7 @@ internal class SettingsPanel(
         body.addView(button("notification history"){Journal.show(context)},-1,-2)
         body.addView(button("notification settings  ↗",notifications),-1,-2)
         body.addView(button("GitHub updates"){Updates.dialog(context as android.app.Activity)},-1,-2)
-        groups.addView(text("Zwielicht RSS   /   1.0.0",13,Color.LTGRAY).apply{
+        groups.addView(text("Zwielicht RSS   /   1.1.0",13,Color.LTGRAY).apply{
             setPadding(0,dp(22),0,dp(28))
         },-1,-2)
         redraw()

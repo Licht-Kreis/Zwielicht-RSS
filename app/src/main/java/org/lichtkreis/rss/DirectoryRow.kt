@@ -70,7 +70,7 @@ internal class DirectoryRow(c:Context):FrameLayout(c){
             badge.text=(if(active)"✓" else "")+(publication?.let{if(active)"  "+it.count else it.count.toString()}?:"")
             badge.setTextColor(if(active)Color.BLACK else ink)
             badge.background=GradientDrawable().apply{
-                cornerRadius=if(look.fluent)dp(12).toFloat() else 0f
+                cornerRadius=if(look.fluent)dp(9).toFloat() else 0f
                 setColor(if(active)0x19000000 else 0x18ffffff)
             }
         }

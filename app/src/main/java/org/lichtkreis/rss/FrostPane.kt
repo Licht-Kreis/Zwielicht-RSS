@@ -33,7 +33,7 @@ internal class FrostPane(context:Context):FrameLayout(context){
         val checkpoint=canvas.save()
         clip.rewind()
         clip.addRoundRect(dock.left.toFloat(),dock.top.toFloat(),dock.right.toFloat(),dock.bottom.toFloat(),
-            19*d,19*d,Path.Direction.CW)
+            8*d,8*d,Path.Direction.CW)
         canvas.clipPath(clip)
         canvas.translate(0f,y.toFloat())
         canvas.scale(2f,2f)

@@ -30,6 +30,7 @@ internal class Acrylic(private val owner:View?,private val radius:Float,private 
     private fun diffuse(c:Canvas){
         val host=owner?:return
         if(swatch || selected || contrast)return
+        if(radius==0f)return // Metro uses a flat translucent material.
         var parent:View?=host
         while(parent!=null && parent.background !is Ribbon)parent=parent.parent as? View
         val wall=(parent?.background as? Ribbon)?:return
@@ -49,19 +50,24 @@ internal class Acrylic(private val owner:View?,private val radius:Float,private 
     }
     override fun onBoundsChange(b:Rect){
         if(b.isEmpty)return
-        area.set(b);area.inset(.8f,.8f)
+        area.set(b)
+        val metro=radius==0f
+        val stroke=if(contrast)2f else 1f
+        rim.strokeWidth=stroke
+        area.inset(stroke*.5f,stroke*.5f)
         val base=when{
             selected->tone
-            panel->0xa20b0e18.toInt()
-            else->0x9b161c29.toInt()
+            metro->if(panel)0xd2111111.toInt() else 0xc52a2a2a.toInt()
+            panel->0xad17191f.toInt()
+            else->0x9e292c33.toInt()
         }
         val colors=when{
             contrast && !selected->intArrayOf(Color.BLACK,Color.BLACK,Color.BLACK)
-            swatch->intArrayOf(base,base,base)
-            selected->intArrayOf(ColorUtils.blendARGB(base,Color.WHITE,.32f),
+            swatch || metro->intArrayOf(base,base,base)
+            selected->intArrayOf(ColorUtils.blendARGB(base,Color.WHITE,.10f),
                 ColorUtils.setAlphaComponent(base,242),ColorUtils.setAlphaComponent(base,224))
-            else->intArrayOf(ColorUtils.blendARGB(base,Color.WHITE,if(panel).037f else .062f),
-                base,if(panel)0xbb090b13.toInt() else 0xb20c101b.toInt())
+            else->intArrayOf(ColorUtils.blendARGB(base,Color.WHITE,if(panel).024f else .044f),
+                base,if(panel)0xbb13151b.toInt() else 0xb3212328.toInt())
         }
         sheet.shader=LinearGradient(0f,area.top,0f,area.bottom,colors,floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
         rim.shader=LinearGradient(area.left,area.top,area.left+area.width()*.18f,area.bottom,
@@ -71,8 +77,8 @@ internal class Acrylic(private val owner:View?,private val radius:Float,private 
         if(bounds.isEmpty)return
         diffuse(c)
         c.drawRoundRect(area,radius,radius,sheet)
-        if(!swatch && !contrast)c.drawRoundRect(area,radius,radius,texture)
-        c.drawRoundRect(area,radius,radius,rim)
+        if(radius>0f && !swatch && !contrast)c.drawRoundRect(area,radius,radius,texture)
+        if(radius>0f || contrast)c.drawRoundRect(area,radius,radius,rim)
     }
     override fun getOutline(out:Outline){out.setRoundRect(bounds,radius)}
     override fun setAlpha(a:Int){opacity=a;sheet.alpha=a;texture.alpha=a;rim.alpha=a;invalidateSelf()}
@@ -83,11 +89,12 @@ internal class Acrylic(private val owner:View?,private val radius:Float,private 
 internal fun View.acrylic(look:Metro,active:Boolean=false,radius:Int=12,inset:Boolean=false,
                           panel:Boolean=false,tone:Int=look.accent,swatch:Boolean=false){
     val d=resources.displayMetrics.density
-    val glass=Acrylic(this,if(look.fluent)radius*d else 0f,tone,active,panel,swatch,context.prefs().getBoolean("contrast",false))
+    val corner=if(!look.fluent)0f else minOf(radius,if(panel)8 else 4)*d
+    val glass=Acrylic(this,corner,tone,active,panel,swatch,context.prefs().getBoolean("contrast",false))
     val effect=if(panel)glass else RippleDrawable(ColorStateList.valueOf(
         if(active)0x23000000 else ColorUtils.setAlphaComponent(look.accent,65)),glass,null)
     val horizontal=(2*d).toInt()
-    val vertical=(3*d).toInt()
+    val vertical=((if(look.fluent)5 else 4)*d).toInt()
     val l=paddingLeft;val t=paddingTop;val r=paddingRight;val b=paddingBottom
     background=if(inset)InsetDrawable(effect,horizontal,vertical,horizontal,vertical) else effect
     setPadding(l,t,r,b)

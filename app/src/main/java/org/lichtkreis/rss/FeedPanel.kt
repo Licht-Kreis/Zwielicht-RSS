@@ -88,7 +88,7 @@ internal class FeedPanel(
         orientation=VERTICAL;isClickable=true
         surface();val side=dp(maxOf(16,(resources.configuration.screenWidthDp-740)/2));setPadding(side,dp(6),side,0)
         val head=row()
-        head.addView(label(if(Metro.load(context).fluent)"Zwielicht RSS" else "ZWIELICHT RSS",14,color).apply{letterSpacing=.11f;isSingleLine=true;ellipsize=TextUtils.TruncateAt.END},LayoutParams(0,-2,1f))
+        head.addView(label(if(Metro.load(context).fluent)"Zwielicht RSS" else "ZWIELICHT RSS",14,color).apply{wordmark(Metro.load(context).fluent);isSingleLine=true;ellipsize=TextUtils.TruncateAt.END},LayoutParams(0,-2,1f))
         head.addView(button("done",done))
         addView(head,-1,-2)
         val title=row()

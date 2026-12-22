@@ -1,13 +1,13 @@
 # Zwielicht RSS privacy notice
 
-**Applies to 1.0.0** · 20 December 2026
+**Applies to 1.1.0** · 22 December 2026
 
 Zwielicht RSS runs without a user account. The app includes no advertising SDK, Firebase, analytics service or automatic crash reporting. Reading activity summaries are calculated locally.
 
 ## When the app connects
 
 - By default the reader requests the Licht Kreis Intelligence Archive from `raw.githubusercontent.com/Licht-Kreis/licht-kreis.github.io/main/archive/feeds.json`. You can remove the subscription in Feeds.
-- Subscriptions, discovery and manual or scheduled sync contact the sites you choose. Feed redirects, avatars, images, videos, thumbnail generation, notification pictures and downloads may contact additional hosts linked by a publisher, including Twitter media servers. Media can load while you scroll.
+- Subscriptions, discovery and manual or scheduled sync contact the sites you choose. Feed redirects, avatars, images, videos, thumbnail generation, notification pictures and downloads may contact additional hosts linked by a publisher, including Twitter media servers. Media can load while you scroll. Live tiles may request more photos or posters while a gallery card is visible. Disable **Rotate gallery covers** under **Settings → Live tiles** to prevent those extra requests.
 - If you enable enrichment for supported third-party feeds, the app may send a public account name and post ID to `api.fxtwitter.com`. The default archive is fetched separately.
 - A manual GitHub update check contacts `api.github.com` with the configured public repository name. Automatic checks are off by default. Enabling them permits an on-launch check at most once daily. Installing an update is manual.
 - Opening an original post or sharing content passes the link or selected text to the browser or app you choose.

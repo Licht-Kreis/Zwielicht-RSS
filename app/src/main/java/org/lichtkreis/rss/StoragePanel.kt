@@ -112,7 +112,7 @@ internal class StoragePanel(context:Context,private val io:Executor,done:()->Uni
         orientation=VERTICAL;isClickable=true;surface()
         val side=dp(maxOf(18,(resources.configuration.screenWidthDp-650)/2));setPadding(side,dp(6),side,0)
         val head=LinearLayout(context).apply{gravity=Gravity.CENTER_VERTICAL}
-        head.addView(text(if(Metro.load(context).fluent)"Zwielicht RSS" else "ZWIELICHT   /   RSS",13,accent).apply{letterSpacing=.11f;isSingleLine=true;ellipsize=android.text.TextUtils.TruncateAt.END},LayoutParams(0,-2,1f))
+        head.addView(text(if(Metro.load(context).fluent)"Zwielicht RSS" else "ZWIELICHT   /   RSS",13,accent).apply{wordmark(Metro.load(context).fluent);isSingleLine=true;ellipsize=android.text.TextUtils.TruncateAt.END},LayoutParams(0,-2,1f))
         head.addView(action("done",done))
         addView(head,-1,-2)
         addView(text("storage",if(Metro.load(context).fluent)36 else 44),-1,-2)

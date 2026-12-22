@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.1.0 · Live tiles in both themes
+
+- Choose Slide, Turnstile or Shuffle independently of page motion. Pick a fixed direction or let each card choose a different edge on every change.
+- Metro has a continuous text pivot and flat tiles. Fluent has a shared command surface and an accent indicator in the dock. The theme changes extend to settings, feeds, profiles, dialogs and widgets.
+- Portable backups include the new tile preferences. [Read the release notes](docs/1.1.0.md).
+
 ## 1.0.0 · 20 December 2026
 
 The first stable release promotes the tested RC4 reader with version code 23. It includes the Rust feed engine, automatic archive channel discovery, Metro and Fluent layouts, scheduled sync, manual refresh diagnostics, media galleries, offline reading, home-screen widgets and portable backups.

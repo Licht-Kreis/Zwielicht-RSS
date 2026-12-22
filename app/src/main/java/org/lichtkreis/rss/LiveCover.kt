@@ -11,6 +11,21 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.DrawableImageViewTarget
 import org.json.JSONArray
 
+internal enum class TileEffect(val title:String){
+    SLIDE("Slide"), TURNSTILE("Turnstile"), SHUFFLE("Shuffle")
+}
+internal enum class TileDirection(val title:String,val dx:Int,val dy:Int){
+    RANDOM("Random",0,0), LEFT("Left",-1,0), RIGHT("Right",1,0), UP("Up",0,-1), DOWN("Down",0,1);
+
+    // Randomize once per transition, without immediately repeating an edge.
+    fun choose(last:TileDirection,random:kotlin.random.Random):TileDirection{
+        if(this!=RANDOM)return this
+        if(last==RANDOM)return entries[random.nextInt(1,entries.size)]
+        val pick=random.nextInt(1,entries.size-1)
+        return entries[if(pick>=last.ordinal)pick+1 else pick]
+    }
+}
+
 // The card keeps its first measured cover ratio. Only the visible and incoming
 // images are held. A late decode can never replace a recycled card's artwork.
 internal class LiveCover(
@@ -30,13 +45,15 @@ internal class LiveCover(
     private var index=start
     private var pending=start
     private var fraction=0f
+    private var direction=TileDirection.RANDOM
+    private var turning=false
     private val cycle=Runnable{advance()}
     private val delay=settings.seconds*1000L
     private val offset=Math.floorMod(frame.tag.hashCode(),1800).toLong()
     private fun eligible():Boolean{
         val list=generateSequence(frame.parent){it.parent}.filterIsInstance<RecyclerView>().firstOrNull()
-        return active && settings.cycle && frame.isShown && frame.hasWindowFocus() &&
-            !frame.isPressed && frame.getGlobalVisibleRect(rect) &&
+        return active && settings.cycle && frame.isAttachedToWindow && frame.isShown && frame.hasWindowFocus() && frame.width>0 && frame.height>0 &&
+            !frame.isPressed && !frame.isAccessibilityFocused && !frame.isFocused && frame.getGlobalVisibleRect(rect) &&
             rect.height()>=minOf(list?.height?:frame.height,frame.height)*.45f
     }
     private fun schedule(wait:Long=delay){
@@ -67,7 +84,7 @@ internal class LiveCover(
                     if(resource!=null)frame.post{
                         if(incoming===view){
                             if(eligible()){
-                                slide(view)
+                                transition(view)
                                 VideoCovers.inspect(view,files.getJSONObject(candidate),resource)
                             }else {settle();schedule()}
                         }
@@ -80,16 +97,23 @@ internal class LiveCover(
             })
     }
     internal fun prepare(view:ImageView,to:Int){
+        val random=kotlin.random.Random.Default
+        direction=settings.tileDirection.choose(direction,random)
+        turning=when(settings.tileEffect){
+            TileEffect.TURNSTILE->true
+            TileEffect.SLIDE->false
+            TileEffect.SHUFFLE->random.nextBoolean()
+        }
         pending=to
         incoming=view
         frame.addView(view,1,FrameLayout.LayoutParams(-1,-1))
     }
-    private fun slide(view:ImageView){
+    private fun transition(view:ImageView){
         view.visibility=View.VISIBLE
         position(0f)
         animator=ValueAnimator.ofFloat(0f,1f).apply{
-            duration=510
-            interpolator=PathInterpolator(.22f,.75f,.23f,1f)
+            duration=if(turning)640L else 510L
+            interpolator=if(turning)PathInterpolator(.42f,0f,.28f,1f) else PathInterpolator(.22f,.75f,.23f,1f)
             addUpdateListener{position(it.animatedValue as Float)}
             addListener(object:AnimatorListenerAdapter(){
                 override fun onAnimationEnd(animation:Animator){
@@ -101,18 +125,44 @@ internal class LiveCover(
     }
     internal fun position(progress:Float){
         val view=incoming?:return
-        if(settings.sideways){
-            current.translationX=-frame.width*progress;view.translationX=current.translationX+frame.width
-        }else{
-            current.translationY=-frame.height*progress;view.translationY=current.translationY+frame.height
+        val dx=direction.dx
+        val dy=direction.dy
+        val w=frame.width.toFloat()
+        val h=frame.height.toFloat()
+        current.translationX=dx*w*progress
+        current.translationY=dy*h*progress
+        view.translationX=dx*w*(progress-1f)
+        view.translationY=dy*h*(progress-1f)
+        if(turning){
+            // Two faces share one moving hinge. Keep the badge and card geometry still.
+            val distance=maxOf(w,h)*6f
+            current.cameraDistance=distance
+            view.cameraDistance=distance
+            current.pivotX=w*(1-dx)*.5f
+            current.pivotY=h*(1-dy)*.5f
+            view.pivotX=w-current.pivotX
+            view.pivotY=h-current.pivotY
+            current.rotationY=dx*90f*progress
+            view.rotationY=dx*90f*(progress-1f)
+            current.rotationX=-dy*90f*progress
+            view.rotationX=-dy*90f*(progress-1f)
+            current.alpha=1f-.36f*progress
+            view.alpha=.64f+.36f*progress
         }
         if((fraction>=.5f)!=(progress>=.5f))display(if(progress>=.5f)pending else index)
         fraction=progress
     }
+    private fun flatten(v:ImageView){
+        v.translationX=0f;v.translationY=0f
+        v.rotationX=0f;v.rotationY=0f;v.alpha=1f
+        if(android.os.Build.VERSION.SDK_INT>=28)v.resetPivot()
+        else {v.pivotX=v.width*.5f;v.pivotY=v.height*.5f}
+    }
     private fun drop(v:ImageView){
+        v.setTag(R.id.cover_request,null)
         frame.removeView(v)
         Glide.with(frame.context.applicationContext).clear(v)
-        v.translationX=0f;v.translationY=0f
+        flatten(v)
     }
     private fun settle(){
         animator?.removeAllListeners();animator?.cancel();animator=null
@@ -122,7 +172,7 @@ internal class LiveCover(
             drop(current);current=view;index=pending
         }else drop(view)
         fraction=0f
-        current.translationX=0f;current.translationY=0f
+        flatten(current)
     }
     fun selected():Int{settle();schedule();return index}
     fun reset(){

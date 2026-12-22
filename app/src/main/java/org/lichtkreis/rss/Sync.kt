@@ -59,7 +59,7 @@ object Core {
             http.setRequestProperty("Cache-Control",if(etag.isEmpty())"no-cache, no-store, max-age=0" else "no-cache")
             http.connectTimeout=if(short) 3500 else 9000
             http.readTimeout=http.connectTimeout
-            http.setRequestProperty("User-Agent","ZwielichtRSS/1.0.0 Android")
+            http.setRequestProperty("User-Agent","ZwielichtRSS/1.1.0 Android")
             if(etag.isNotEmpty()) http.setRequestProperty("If-None-Match",etag)
             if(http.responseCode==304) return null
             check(http.responseCode==200){"HTTP ${http.responseCode}"}

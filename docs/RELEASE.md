@@ -1,22 +1,22 @@
 # Publish Zwielicht RSS on GitHub
 
-## 1.0.0 distribution files
+## 1.1.0 distribution files
 
-Publish only `Zwielicht-RSS-1.0.0-arm64.apk` signed by the production identity and its matching `.apk.sha256` file. The unsigned build is signing input. The separately signed preview exists for in-place testing. Both have version code 23.
+Publish only `Zwielicht-RSS-1.1.0-arm64.apk` signed by the production identity and its matching `.apk.sha256` file. The unsigned build is signing input. The separately signed preview exists for in-place testing. Both have version code 24.
 
-## Updating a repository that already contains RC4
+## Updating a repository that already contains 1.0.0
 
-Keep your signing identity, Git history and release configuration. With a clean working tree based on the supplied RC4 source, place the patch one directory above the repository. Check the patch before applying it. If you customized the same files, reconcile the differences with the complete source ZIP first.
+Keep your signing identity, Git history and release configuration. With a clean working tree based on the maintenance commit on main, place the patch one directory above the repository. Check the patch before applying it. If you customized the same files, reconcile the differences with the complete source ZIP first.
 
 ```powershell
 git status --short
-git apply --check ../Zwielicht-RSS-1.0.0.patch
-git apply --index ../Zwielicht-RSS-1.0.0.patch
+git apply --check ../Zwielicht-RSS-1.1.0.patch
+git apply --index ../Zwielicht-RSS-1.1.0.patch
 git diff --cached --check
 git diff --cached --stat
 ```
 
-Follow the README build and test steps. Commit the reviewed changes and push the branch when ready. Skip sections 1 and 2. The tag for this release is `v1.0.0`. Keep the earlier RC4 tag intact.
+Follow the README build and test steps. Commit the reviewed changes and push the branch when ready. Skip sections 1 and 2. The tag for this release is `v1.1.0`. Keep the earlier v1.0.0 tag intact.
 
 ## 1. Create an empty repository
 
@@ -44,7 +44,7 @@ git init -b main
 git add .
 git update-index --chmod=+x gradlew
 git status --short
-git commit -m "Prepare Zwielicht RSS 1.0.0"
+git commit -m "Prepare Zwielicht RSS 1.1.0"
 git remote add origin https://github.com/Licht-Kreis/Zwielicht-RSS.git
 git push -u origin main
 ```
@@ -81,23 +81,23 @@ The script sets `RSS_KEYSTORE_BASE64`, `RSS_KEY_ALIAS`, `RSS_STORE_PASSWORD` and
 The repository also supports keeping the private key exclusively on your machine. Install Android Build Tools 35.0.0. From the project root, pass the full path to the unsigned production APK or omit `--apk` after building an unsigned release locally.
 
 ```powershell
-python scripts/release.py sign --apk "C:\Releases\Zwielicht-RSS-1.0.0-arm64-unsigned.apk"
+python scripts/release.py sign --apk "C:\Releases\Zwielicht-RSS-1.1.0-arm64-unsigned.apk"
 ```
 
-The script validates the package and version, signs it and verifies the signing certificate and alignment. It writes the APK and its SHA-256 checksum next to the input. Check the certificate independently before distributing. For manual releases disable the automated publish job before pushing tags, for example by replacing its job-level `if` condition with `if: false`. Create a stable release for tag `v1.0.0`, use the text in [1.0.0.md](1.0.0.md), and attach only the signed APK and its matching checksum. Mark it as the latest release.
+The script validates the package and version, signs it and verifies the signing certificate and alignment. It writes the APK and its SHA-256 checksum next to the input. Check the certificate independently before distributing. For manual releases disable the automated publish job before pushing tags, for example by replacing its job-level `if` condition with `if: false`. Create a stable release for tag `v1.1.0`, use the text in [1.1.0.md](1.1.0.md), and attach only the signed APK and its matching checksum. Mark it as the latest release.
 
-## 4. Publish 1.0.0 when ready
+## 4. Publish 1.1.0 when ready
 
 With Option A configured and the reviewed commit checked out, run the following only when you intend to publish. A pushed tag starts the production workflow.
 
 ```powershell
-git tag -a v1.0.0 -m "Zwielicht RSS 1.0.0"
-git push origin v1.0.0
+git tag -a v1.1.0 -m "Zwielicht RSS 1.1.0"
+git push origin v1.1.0
 ```
 
 The workflow checks the Git tag against Gradle and Cargo, builds and tests without signing secrets, then signs in the production environment. It checks the certificate against the pinned fingerprint, verifies the application ID, version and alignment, and uploads the APK and checksum. RC tags are marked **Pre-release** with Latest disabled. Verify both assets and their hashes from the finished release. Use the migration guide for preview installations.
 
-For this release use version code 23. The workflow uses the [1.0.0 notes](1.0.0.md) and marks the stable release as Latest. After publishing, check the signed APK on a fresh device and restore a preview backup in the production app. The optional updater checks stable releases only. For the next release increase the version code, update Gradle, Cargo, the in-app version and network user agent, and add the matching release notes.
+For this release use version code 24. The workflow uses the [1.1.0 notes](1.1.0.md) and marks the stable release as Latest. After publishing, check the signed APK on a fresh device and restore a preview backup in the production app. The optional updater checks stable releases only. For the next release increase the version code, update Gradle, Cargo, the in-app version and network user agent, and add the matching release notes.
 
 ## References
 

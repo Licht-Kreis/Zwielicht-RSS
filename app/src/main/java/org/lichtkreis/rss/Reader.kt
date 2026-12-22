@@ -3,6 +3,8 @@ package org.lichtkreis.rss
 import android.app.*
 import android.content.*
 import android.graphics.*
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.*
 import android.text.TextUtils
@@ -140,7 +142,7 @@ class Reader:Activity(){
     }
     private fun turn(v:View,delay:Long=0){
         v.animate().cancel()
-        v.translationX=0f;v.rotationY=0f;v.alpha=1f
+        v.translationX=0f;v.translationY=0f;v.scaleX=1f;v.scaleY=1f;v.rotationY=0f;v.alpha=1f
         if(look.reduced)return
         if(look.fluent){
             v.translationY=dp(18).toFloat();v.scaleX=.975f;v.scaleY=.975f;v.alpha=0f
@@ -231,22 +233,24 @@ class Reader:Activity(){
         }
         val bar=line()
         bar.addView(label(if(look.fluent)"Zwielicht RSS" else "ZWIELICHT RSS",16,accent).apply {
-            letterSpacing=.11f;isSingleLine=true;ellipsize=TextUtils.TruncateAt.END
+            wordmark(look.fluent);isSingleLine=true;ellipsize=TextUtils.TruncateAt.END
             setAutoSizeTextTypeUniformWithConfiguration(10,16,1,android.util.TypedValue.COMPLEX_UNIT_SP)
         },LinearLayout.LayoutParams(0,wrap,1f))
         bar.addView(action("search"){searchDialog()})
         bar.addView(action("feeds"){sourcesDialog()})
         bar.addView(action("sync"){reload(true)})
-        for(i in 0 until bar.childCount)permanentAccent.add(bar.getChildAt(i) as TextView)
+        for(i in (if(look.fluent)1 else 0) until bar.childCount)permanentAccent.add(bar.getChildAt(i) as TextView)
         settingsButton=ImageButton(this).apply{
             setImageResource(R.drawable.tune);setColorFilter(accent);contentDescription=uiTitle("settings")
             tooltipText=contentDescription
-            acrylic(look,inset=true)
+            barFace(look)
             setOnClickListener{openSettings()}
         }
         bar.addView(settingsButton,dp(48),dp(48))
-        bar.acrylic(look,radius=14,panel=true)
-        if(look.fluent)bar.setPadding(dp(13),dp(2),dp(3),dp(2))
+        if(look.fluent){
+            bar.acrylic(look,panel=true)
+            bar.setPadding(dp(13),dp(2),dp(3),dp(2))
+        }else bar.setPadding(dp(4),0,0,0)
         main.addView(bar,LinearLayout.LayoutParams(full,wrap).apply{topMargin=dp(6);bottomMargin=dp(if(look.fluent)6 else 1)})
         val pivot=line()
         for(name in modes){
@@ -255,7 +259,10 @@ class Reader:Activity(){
                     gravity=Gravity.CENTER;compoundDrawablePadding=dp(2);isSingleLine=true
                     setPadding(0,dp(7),0,0)
                 }
-                else setPadding(dp(10),dp(4),dp(13),dp(5))
+                else {
+                    minHeight=dp(52)
+                    setPadding(dp(4),dp(1),dp(18),dp(7))
+                }
                 setOnClickListener { if(mode!=name){mode=name;reload(false,true)} }
             }
             tab.chrome()
@@ -333,6 +340,7 @@ class Reader:Activity(){
             for(i in 1..3){
                 val button=bar.getChildAt(i) as TextView
                 button.command(button.text.toString(),windowDp<600*resources.configuration.fontScale.coerceAtLeast(1f))
+                button.barFace(look)
             }
             if(!look.fluent)tabs.forEach{it.textSize=if(windowDp>=600)47f else 41f}
             val weights=floatArrayOf(1.15f,1.32f,1f,1.1f)
@@ -428,7 +436,13 @@ class Reader:Activity(){
         pane.addView(content,full,full)
         main.addView(pane,LinearLayout.LayoutParams(full,0,1f))
         if(look.fluent){
-            if(!prefs().getBoolean("contrast",false))pivots.background.alpha=213
+            if(!prefs().getBoolean("contrast",false)){
+                val scrim=GradientDrawable().apply{
+                    cornerRadius=dp(8).toFloat()
+                    setColor(if(pane is FrostPane)0x7014161d else 0xbb14161d.toInt())
+                }
+                pivots.background=LayerDrawable(arrayOf(scrim,pivots.background)).apply{alpha=232}
+            }
             pane.addView(pivots,FrameLayout.LayoutParams(full,dockHeight(),Gravity.BOTTOM).apply{bottomMargin=dp(8)})
         }
         root.addView(main,full,full);setContentView(root)
@@ -497,7 +511,7 @@ class Reader:Activity(){
             }
             val resize=next.columns!=look.columns || next.density!=look.density
             val restyle=next.size!=look.size || next.accent!=look.accent || next.metroArt!=look.metroArt ||
-                next.liveTiles!=look.liveTiles || next.sideways!=look.sideways || next.seconds!=look.seconds || next.motion!=look.motion
+                next.liveTiles!=look.liveTiles || next.tileDirection!=look.tileDirection || next.tileEffect!=look.tileEffect || next.seconds!=look.seconds || next.motion!=look.motion
             val previousAccent=look.accent
             look=next
             permanentAccent.forEach{
@@ -506,11 +520,9 @@ class Reader:Activity(){
                 androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(it,android.content.res.ColorStateList.valueOf(accent))
             }
             settingsButton.setColorFilter(accent)
+            settingsButton.barFace(look)
             if(next.accent!=previousAccent){
-                for(tab in tabs){
-                    tab.acrylic(next,next.fluent && tab.isSelected,radius=14,inset=true,panel=!next.fluent)
-                    if(next.fluent && !tab.isSelected && !prefs().getBoolean("contrast",false))tab.background.alpha=155
-                }
+                tabs.forEach{it.destination(look)}
                 if(mode=="channels")shelf.bind(lastPage)
             }
             searchChip.acrylic(look,inset=true)
@@ -905,18 +917,14 @@ class Reader:Activity(){
             if(tab.isSelected && look.fluent && resources.configuration.fontScale>1.25f)tab.post{
                 if(tab.isSelected)pivots.scrollTo((tab.left-(pivots.width-tab.width)/2).coerceAtLeast(0),0)
             }
-            if(!look.fluent){
-                tab.setCompoundDrawablesRelative(DockIcon(tab.text.toString(),if(tab.isSelected)accent else muted,dp(22)),null,null,null)
-                tab.compoundDrawablePadding=dp(7)
-            }
-            tab.setTextColor(if(look.fluent && tab.isSelected)Color.BLACK else if(tab.isSelected||look.fluent)white else muted)
-            if(look.fluent)tab.setCompoundDrawables(null,DockIcon(tab.text.toString(),tab.currentTextColor,dp(21)),null,null)
-            if(look.fluent)tab.typeface=if(tab.isSelected)Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            tab.acrylic(look,look.fluent && tab.isSelected,radius=14,inset=true,panel=!look.fluent)
-            if(look.fluent && !tab.isSelected && !prefs().getBoolean("contrast",false))tab.background.alpha=155
-            if(switching && !look.reduced && look.fluent && tab.isSelected){
-                tab.scaleX=.91f;tab.scaleY=.91f
-                tab.animate().scaleX(1f).scaleY(1f).setDuration(240).setInterpolator(android.view.animation.OvershootInterpolator(1.4f)).start()
+            tab.destination(look)
+            if(switching && look.fluent){
+                tab.animate().cancel()
+                tab.translationY=0f
+                if(!look.reduced && tab.isSelected){
+                    tab.translationY=dp(4).toFloat()
+                    tab.animate().translationY(0f).setDuration(180).setInterpolator(DecelerateInterpolator(1.5f)).start()
+                }
             }
             if(switching && !look.reduced && !look.fluent){
                 tab.animate().cancel()
@@ -1106,7 +1114,7 @@ class Reader:Activity(){
         view.foreground=if(!selected)null else android.graphics.drawable.GradientDrawable().apply{
             setColor((accent and 0xffffff) or 0x32000000)
             setStroke(dp(3),accent)
-            if(look.fluent)cornerRadius=dp(15).toFloat()
+            if(look.fluent)cornerRadius=dp(8).toFloat()
         }.let{android.graphics.drawable.InsetDrawable(it,if(view is Tile) view.paddingLeft else 0)}
     }
     private fun showSelection(){
@@ -1403,7 +1411,7 @@ class Reader:Activity(){
             box.addView(View(this@Reader).apply{setBackgroundColor(0xff25292c.toInt())},full,1)
         }
         fun bind(p:JSONObject){
-            author.typeface=Typeface.DEFAULT_BOLD
+            author.typeface=Typeface.create("sans-serif-medium",0)
             copy.textSize=look.size.sp.toFloat()
             author.setTextColor(if(p.optBoolean("read"))muted else accent)
             author.text=markers(p)+p.accountName()
@@ -1549,7 +1557,9 @@ class Reader:Activity(){
         val card=Card(line(true))
         card.bind(post)
         card.headline.maxLines=Int.MAX_VALUE
-        card.headline.textSize=look.size.sp+6f
+        card.headline.textSize=look.size.sp+if(look.fluent)6f else 10f
+        card.headline.typeface=Typeface.create(if(look.fluent)"sans-serif-medium" else "sans-serif-light",0)
+        card.copy.setTextColor(if(look.fluent)0xfff3f3f3.toInt() else Color.WHITE)
         card.copy.maxLines=Int.MAX_VALUE
         card.copy.textSize=look.size.sp+2f
         card.copy.setLineSpacing(dp(2).toFloat(),1.13f)
