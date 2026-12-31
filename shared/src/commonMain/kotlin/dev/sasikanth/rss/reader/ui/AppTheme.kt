@@ -69,7 +69,8 @@ internal fun AppTheme(
   content: @Composable () -> Unit,
 ) {
   val useAmoled = LocalAmoledSetting.current
-  val isAmoled = useDarkTheme && useAmoled
+  val isEInkMode = LocalEInkMode.current.enabled
+  val isAmoled = useDarkTheme && useAmoled && !isEInkMode
 
   val base = if (useDarkTheme) DarkMaterialColorScheme else LightMaterialColorScheme
   val material =
@@ -117,7 +118,7 @@ internal fun AppTheme(
   CompositionLocalProvider(LocalIsDarkTheme provides useDarkTheme, LocalPreset provides variant) {
     MaterialTheme(
       colorScheme = material,
-      motionScheme = TwineMotionScheme,
+      motionScheme = if (isEInkMode) EInkMotionScheme else TwineMotionScheme,
       shapes =
         when (variant) {
           ThemeVariant.Metro -> MetroShapes
@@ -128,9 +129,13 @@ internal fun AppTheme(
     ) {
       val dynamicColorState = LocalDynamicColorState.current
       val sourceColorScheme =
-        overriddenColorScheme
-          ?: if (useDarkTheme) dynamicColorState.darkAppColorScheme
-          else dynamicColorState.lightAppColorScheme
+        if (isEInkMode) {
+          eInkColorScheme(useDarkTheme)
+        } else {
+          overriddenColorScheme
+            ?: if (useDarkTheme) dynamicColorState.darkAppColorScheme
+            else dynamicColorState.lightAppColorScheme
+        }
 
       val colorScheme =
         if (!isAmoled) {
@@ -172,26 +177,43 @@ internal fun AppTheme(
         }
 
       val localTranslucentStyles =
-        remember(colorScheme) {
-          TranslucentStyles(
-            default =
-              TranslucentStyle(
-                backgroundGetter = { colorScheme.onSurface.copy(alpha = 0.08f) },
-                foregroundGetter = { colorScheme.onSurface },
-                outlineGetter = { colorScheme.onSurface.copy(alpha = 0.16f) },
-              ),
-            prominent =
-              TranslucentStyle(
-                backgroundGetter = { colorScheme.onSurface.copy(alpha = 0.16f) },
-                foregroundGetter = { colorScheme.onSurface },
-                outlineGetter = { colorScheme.onSurface.copy(alpha = 0.16f) },
-              ),
-          )
+        remember(colorScheme, isEInkMode) {
+          if (isEInkMode) {
+            TranslucentStyles(
+              default =
+                TranslucentStyle(
+                  backgroundGetter = { colorScheme.surface },
+                  foregroundGetter = { colorScheme.onSurface },
+                  outlineGetter = { colorScheme.outline },
+                ),
+              prominent =
+                TranslucentStyle(
+                  backgroundGetter = { colorScheme.surfaceContainerHigh },
+                  foregroundGetter = { colorScheme.onSurface },
+                  outlineGetter = { colorScheme.outline },
+                ),
+            )
+          } else {
+            TranslucentStyles(
+              default =
+                TranslucentStyle(
+                  backgroundGetter = { colorScheme.onSurface.copy(alpha = 0.08f) },
+                  foregroundGetter = { colorScheme.onSurface },
+                  outlineGetter = { colorScheme.onSurface.copy(alpha = 0.16f) },
+                ),
+              prominent =
+                TranslucentStyle(
+                  backgroundGetter = { colorScheme.onSurface.copy(alpha = 0.16f) },
+                  foregroundGetter = { colorScheme.onSurface },
+                  outlineGetter = { colorScheme.onSurface.copy(alpha = 0.16f) },
+                ),
+            )
+          }
         }
 
       val rippleConfiguration =
-        remember(colorScheme.settledSecondary) {
-          RippleConfiguration(color = colorScheme.settledSecondary)
+        remember(colorScheme.settledSecondary, isEInkMode) {
+          if (isEInkMode) null else RippleConfiguration(color = colorScheme.settledSecondary)
         }
 
       val statusBars = WindowInsets.statusBars
@@ -201,12 +223,18 @@ internal fun AppTheme(
           EdgeFadeWindowInsets(statusBars = statusBars, navigationBars = navigationBars)
         }
 
-      val softPressIndication =
-        remember(colorScheme) { twineSoftPressIndication(color = { colorScheme.secondary }) }
+      val indication =
+        remember(colorScheme, isEInkMode) {
+          if (isEInkMode) {
+            eInkPressIndication(color = { colorScheme.onSurface })
+          } else {
+            twineSoftPressIndication(color = { colorScheme.secondary })
+          }
+        }
 
       CompositionLocalProvider(
         LocalAppColorScheme provides colorScheme,
-        LocalIndication provides softPressIndication,
+        LocalIndication provides indication,
         LocalRippleConfiguration provides rippleConfiguration,
         LocalTranslucentStyles provides localTranslucentStyles,
         LocalEdgeFadeWindowInsets provides edgeFadeWindowInsets,

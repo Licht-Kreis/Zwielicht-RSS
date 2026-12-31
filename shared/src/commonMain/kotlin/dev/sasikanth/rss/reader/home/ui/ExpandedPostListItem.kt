@@ -77,12 +77,15 @@ import coil3.request.crossfade
 import dev.sasikanth.rss.reader.app.LocalIsFloatingPane
 import dev.sasikanth.rss.reader.components.image.FailedImageUrlCache
 import dev.sasikanth.rss.reader.components.image.resolveCachedImageMemoryKey
+import dev.sasikanth.rss.reader.components.shaders.eInkHalftone
+import dev.sasikanth.rss.reader.components.shaders.rememberEInkHalftoneEffect
 import dev.sasikanth.rss.reader.core.model.local.PostFlag
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
 import dev.sasikanth.rss.reader.media.LiveTile
 import dev.sasikanth.rss.reader.media.rememberTile
 import dev.sasikanth.rss.reader.reader.resolvePostListImageUrl
 import dev.sasikanth.rss.reader.ui.AppTheme
+import dev.sasikanth.rss.reader.ui.LocalEInkMode
 import dev.sasikanth.rss.reader.ui.PostItemHighlightAlphaSpec
 import dev.sasikanth.rss.reader.ui.PostItemReadAlphaSpec
 import dev.sasikanth.rss.reader.ui.PostSharedElementScope
@@ -249,6 +252,8 @@ internal fun ExpandedPostListItem(
             registerAsSource = true,
           )
         val context = LocalPlatformContext.current
+        val isEInkMode = LocalEInkMode.current.enabled
+        val halftoneEffect = rememberEInkHalftoneEffect()
         val memoryCacheKey =
           remember(url) { featuredImageMemoryCacheKey(url, unlockAspectRatio = false) }
         val fallbackPlaceholderKey =
@@ -259,7 +264,7 @@ internal fun ExpandedPostListItem(
             )
           }
         val model =
-          remember(context, url, memoryCacheKey, fallbackPlaceholderKey) {
+          remember(context, url, memoryCacheKey, fallbackPlaceholderKey, isEInkMode) {
             ImageRequest.Builder(context)
               .data(url)
               .size(FeaturedCardImageSize)
@@ -267,7 +272,7 @@ internal fun ExpandedPostListItem(
               .memoryCacheKey(memoryCacheKey)
               .disableAnimation()
               .apply { fallbackPlaceholderKey?.let { placeholderMemoryCacheKey(it) } }
-              .crossfade(fallbackPlaceholderKey == null)
+              .crossfade(!isEInkMode && fallbackPlaceholderKey == null)
               .build()
           }
 
@@ -279,9 +284,10 @@ internal fun ExpandedPostListItem(
           CoilAsyncImage(
             model = model,
             modifier =
-              Modifier.fillMaxSize().then(imageTransition.clipModifier).drawBehind {
-                drawRect(colorScheme.settledOnSurface.copy(alpha = 0.16f))
-              },
+              Modifier.fillMaxSize()
+                .then(imageTransition.clipModifier)
+                .drawBehind { drawRect(colorScheme.settledOnSurface.copy(alpha = 0.16f)) }
+                .eInkHalftone(halftoneEffect),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             onState = { state ->

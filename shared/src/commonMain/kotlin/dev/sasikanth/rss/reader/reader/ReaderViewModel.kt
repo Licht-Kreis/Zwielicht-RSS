@@ -224,6 +224,10 @@ class ReaderViewModel(
       is ReaderEvent.UpdateFontScaleFactor -> updateFontScaleFactor(event.fontScaleFactor)
       is ReaderEvent.UpdateFontLineHeightFactor ->
         updateFontLineHeightFactor(event.fontLineHeightFactor)
+      is ReaderEvent.ToggleFocusReading -> toggleFocusReading(event.enabled)
+      ReaderEvent.MarkOpenPaywallDone -> {
+        _state.update { it.copy(openPaywall = false) }
+      }
       ReaderEvent.OnInitialTransitionSettled -> sessionCoordinator.onInitialTransitionSettled()
       ReaderEvent.OnUserInteracted -> sessionCoordinator.onUserInteracted()
       is ReaderEvent.OnMarkAsUnread -> onMarkAsUnreadAndExit(postId = event.postId)
@@ -292,6 +296,10 @@ class ReaderViewModel(
 
   private fun updateReaderFont(font: AppFont?) {
     viewModelScope.launch { settingsRepository.updateReaderFont(font) }
+  }
+
+  private fun toggleFocusReading(enabled: Boolean) {
+    viewModelScope.launch { settingsRepository.toggleReaderFocusReading(enabled) }
   }
 
   private fun updateThemeVariant(themeVariant: ThemeVariant) {
@@ -397,19 +405,25 @@ class ReaderViewModel(
       }
 
       combine(
-          settingsRepository.readerFontStyle,
-          settingsRepository.appFontStyle,
-          settingsRepository.themeVariant,
-          settingsRepository.readerFontScaleFactor,
-          settingsRepository.readerLineHeightScaleFactor,
-        ) { fontStyle, appFont, themeVariant, fontScaleFactor, lineHeightScaleFactor ->
-          ReaderAppearanceSettings(
-            fontStyle = fontStyle,
-            appFont = appFont,
-            themeVariant = themeVariant,
-            fontScaleFactor = fontScaleFactor,
-            lineHeightScaleFactor = lineHeightScaleFactor,
-          )
+          combine(
+            settingsRepository.readerFontStyle,
+            settingsRepository.appFontStyle,
+            settingsRepository.themeVariant,
+            settingsRepository.readerFontScaleFactor,
+            settingsRepository.readerLineHeightScaleFactor,
+          ) { fontStyle, appFont, themeVariant, fontScaleFactor, lineHeightScaleFactor ->
+            ReaderAppearanceSettings(
+              fontStyle = fontStyle,
+              appFont = appFont,
+              themeVariant = themeVariant,
+              fontScaleFactor = fontScaleFactor,
+              lineHeightScaleFactor = lineHeightScaleFactor,
+              focusReadingEnabled = false,
+            )
+          },
+          settingsRepository.readerFocusReading,
+        ) { appearance, focusReadingEnabled ->
+          appearance.copy(focusReadingEnabled = focusReadingEnabled)
         }
         .onEach { result ->
           _state.update {
@@ -419,6 +433,7 @@ class ReaderViewModel(
               selectedThemeVariant = result.themeVariant,
               readerFontScaleFactor = result.fontScaleFactor,
               readerLineHeightScaleFactor = result.lineHeightScaleFactor,
+              readerFocusReadingEnabled = result.focusReadingEnabled,
               hasLoadedAppearanceSettings = true,
             )
           }
@@ -660,4 +675,5 @@ private data class ReaderAppearanceSettings(
   val themeVariant: ThemeVariant,
   val fontScaleFactor: Float,
   val lineHeightScaleFactor: Float,
+  val focusReadingEnabled: Boolean,
 )

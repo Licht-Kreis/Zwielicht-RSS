@@ -81,6 +81,7 @@ internal fun ReaderActionsPanelHost(
         onFontLineHeightFactorChange = { factor ->
           onEvent(ReaderEvent.UpdateFontLineHeightFactor(factor))
         },
+        onFocusReadingChange = { enabled -> onEvent(ReaderEvent.ToggleFocusReading(enabled)) },
       )
     }
 
@@ -279,6 +280,8 @@ internal data class ReaderCustomizationsState(
   val selectedThemeVariant: ThemeVariant,
   val fontScaleFactor: Float,
   val fontLineHeightFactor: Float,
+  val focusReadingEnabled: Boolean,
+  val isSubscribed: Boolean,
 )
 
 @Immutable
@@ -287,6 +290,7 @@ internal data class ReaderCustomizationsActions(
   val onThemeVariantChange: (ThemeVariant) -> Unit,
   val onFontScaleFactorChange: (Float) -> Unit,
   val onFontLineHeightFactorChange: (Float) -> Unit,
+  val onFocusReadingChange: (Boolean) -> Unit,
 )
 
 @Immutable

@@ -86,6 +86,8 @@ import dev.sasikanth.rss.reader.discovery.ui.ArchivePlannerScreen
 import dev.sasikanth.rss.reader.app.inlineNavContentPanePadding
 import dev.sasikanth.rss.reader.app.inlineNavigationPaneWidth
 import dev.sasikanth.rss.reader.app.inlineNavigationSwipeGesture
+import dev.sasikanth.rss.reader.app.instantCutPredictivePopTransitionSpec
+import dev.sasikanth.rss.reader.app.instantCutTransitionSpec
 import dev.sasikanth.rss.reader.app.matchesNavContentKey
 import dev.sasikanth.rss.reader.app.rememberContentWashNavDecorator
 import dev.sasikanth.rss.reader.app.twineWashPopTransitionSpec
@@ -99,7 +101,9 @@ import dev.sasikanth.rss.reader.resources.icons.Platform
 import dev.sasikanth.rss.reader.resources.icons.platform
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.ContentWashDimOverlay
+import dev.sasikanth.rss.reader.ui.EInkMotionScheme
 import dev.sasikanth.rss.reader.ui.LocalAppAmbientBackdropController
+import dev.sasikanth.rss.reader.ui.LocalEInkMode
 import dev.sasikanth.rss.reader.ui.TwineDrawerMotionScheme
 import dev.sasikanth.rss.reader.ui.TwineMotionScheme
 import dev.sasikanth.rss.reader.ui.rememberContentWashDimState
@@ -160,6 +164,7 @@ internal fun MainScreen(
   val hasFloatingDrawerDeck = foldablePaneHostState != null && !hasInlineNavigation
   val drawerState = rememberDrawerState(DrawerValue.Closed)
   val scope = rememberCoroutineScope()
+  val isEInkMode = LocalEInkMode.current.enabled
 
   val config = remember {
     SavedStateConfiguration {
@@ -592,7 +597,7 @@ internal fun MainScreen(
               (drawerState.targetValue == DrawerValue.Open ||
                 (selectedDestination == MainDestination.Home && !hasActiveSource)),
           drawerContent = {
-            MaterialTheme(motionScheme = TwineMotionScheme) {
+            MaterialTheme(motionScheme = if (isEInkMode) EInkMotionScheme else TwineMotionScheme) {
               val colorScheme = AppTheme.colorScheme
               ModalDrawerSheet(
                 // Full-width on phones; partial overlay (Gmail-style) on foldables/expanded.
@@ -613,7 +618,7 @@ internal fun MainScreen(
             }
           },
         ) {
-          MaterialTheme(motionScheme = TwineMotionScheme) {
+          MaterialTheme(motionScheme = if (isEInkMode) EInkMotionScheme else TwineMotionScheme) {
             Box(
               modifier =
                 Modifier.fillMaxSize().drawWithContent {
@@ -694,7 +699,9 @@ private fun MainScreenContent(
     }
 
   val ambientBackdropController = LocalAppAmbientBackdropController.current
+  val isEInkMode = LocalEInkMode.current.enabled
   val washDimState = rememberContentWashDimState()
+  washDimState.isEnabled = !isEInkMode
   val saveableStateHolderDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
   val contentWashDecorator =
     rememberContentWashNavDecorator(
@@ -715,12 +722,21 @@ private fun MainScreenContent(
       backStack = navigator.backStack,
       entryProvider = entryProvider,
       entryDecorators = entryDecorators,
-      transitionSpec = { twineWashTransitionSpec(washDimState) },
-      popTransitionSpec = { twineWashPopTransitionSpec(washDimState) },
-      predictivePopTransitionSpec = { twineWashPredictivePopTransitionSpec(washDimState) },
+      transitionSpec = {
+        if (isEInkMode) instantCutTransitionSpec() else twineWashTransitionSpec(washDimState)
+      },
+      popTransitionSpec = {
+        if (isEInkMode) instantCutTransitionSpec() else twineWashPopTransitionSpec(washDimState)
+      },
+      predictivePopTransitionSpec = {
+        if (isEInkMode) instantCutPredictivePopTransitionSpec()
+        else twineWashPredictivePopTransitionSpec(washDimState)
+      },
       onBack = onBack,
     )
 
-    ContentWashDimOverlay(state = washDimState, isDarkTheme = AppTheme.isDark)
+    if (!isEInkMode) {
+      ContentWashDimOverlay(state = washDimState, isDarkTheme = AppTheme.isDark)
+    }
   }
 }

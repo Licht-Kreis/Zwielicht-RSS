@@ -50,6 +50,7 @@ import dev.sasikanth.rss.reader.data.repository.BlockedWordsRepository
 import dev.sasikanth.rss.reader.data.repository.BrowserType
 import dev.sasikanth.rss.reader.data.repository.DatabaseMaintenanceRepository
 import dev.sasikanth.rss.reader.data.repository.DebugSettingsRepository
+import dev.sasikanth.rss.reader.data.repository.EInkHalftoneStyle
 import dev.sasikanth.rss.reader.data.repository.FeedRepository
 import dev.sasikanth.rss.reader.data.repository.FeedsOrderBy
 import dev.sasikanth.rss.reader.data.repository.HomeViewMode
@@ -308,6 +309,14 @@ class SettingsViewModel(
       .onEach { enabled -> _state.update { it.copy(showUnreadBadge = enabled) } }
       .launchIn(viewModelScope)
 
+    settingsRepository.eInkModeEnabled
+      .onEach { enabled -> _state.update { it.copy(eInkModeEnabled = enabled) } }
+      .launchIn(viewModelScope)
+
+    settingsRepository.eInkHalftoneStyle
+      .onEach { style -> _state.update { it.copy(eInkHalftoneStyle = style) } }
+      .launchIn(viewModelScope)
+
     settingsRepository.navigationDrawerConfig
       .onEach { config -> _state.update { it.copy(navigationDrawerConfig = config) } }
       .launchIn(viewModelScope)
@@ -353,6 +362,8 @@ class SettingsViewModel(
       is SettingsEvent.OnAppFontChanged -> onAppFontChanged(event.appFont)
       is SettingsEvent.OnAppFontScaleChanged -> onAppFontScaleChanged(event.scaleFactor)
       is SettingsEvent.ToggleAmoled -> toggleAmoled(event.value)
+      is SettingsEvent.ToggleEInkMode -> toggleEInkMode(event.value)
+      is SettingsEvent.OnEInkHalftoneStyleChanged -> updateEInkHalftoneStyle(event.style)
       is SettingsEvent.MarkAsReadOnChanged -> markAsReadOnChanged(event.newMarkAsReadOn)
       is SettingsEvent.ToggleConfirmMarkAllAsRead -> toggleConfirmMarkAllAsRead(event.value)
       is SettingsEvent.AudioMarkAsReadThresholdChanged ->
@@ -597,6 +608,14 @@ class SettingsViewModel(
 
   private fun toggleAmoled(value: Boolean) {
     viewModelScope.launch { settingsRepository.toggleAmoled(value) }
+  }
+
+  private fun toggleEInkMode(value: Boolean) {
+    viewModelScope.launch { settingsRepository.toggleEInkMode(value) }
+  }
+
+  private fun updateEInkHalftoneStyle(style: EInkHalftoneStyle) {
+    viewModelScope.launch { settingsRepository.updateEInkHalftoneStyle(style) }
   }
 
   private fun toggleShowReaderView(value: Boolean) {

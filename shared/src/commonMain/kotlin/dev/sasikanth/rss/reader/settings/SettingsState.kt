@@ -31,6 +31,7 @@ import dev.sasikanth.rss.reader.data.repository.AppFont
 import dev.sasikanth.rss.reader.data.repository.AppThemeMode
 import dev.sasikanth.rss.reader.data.repository.AudioMarkAsReadThreshold
 import dev.sasikanth.rss.reader.data.repository.BrowserType
+import dev.sasikanth.rss.reader.data.repository.EInkHalftoneStyle
 import dev.sasikanth.rss.reader.data.repository.HomeViewMode
 import dev.sasikanth.rss.reader.data.repository.MarkAsReadOn
 import dev.sasikanth.rss.reader.data.repository.Period
@@ -86,6 +87,8 @@ data class SettingsState(
   val canCloseToTray: Boolean = false,
   val showUnreadBadge: Boolean = true,
   val canShowUnreadBadge: Boolean = false,
+  val eInkModeEnabled: Boolean = false,
+  val eInkHalftoneStyle: EInkHalftoneStyle = EInkHalftoneStyle.Monochrome,
 ) {
 
   sealed interface SyncProgress {
