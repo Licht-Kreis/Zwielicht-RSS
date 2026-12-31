@@ -279,25 +279,7 @@ internal fun PostsList(
     )
   }
 
-  val archiveToolbarContent: @Composable () -> Unit = {
-    ArchiveFeedToolbar(
-      layoutMode = feedLayoutMode,
-      mediaFilter = mediaFilter,
-      savedOnly = savedOnly,
-      inlineAutoplay = inlineAutoplay,
-      counts = archiveFilterCounts,
-      onLayoutModeChange = onFeedLayoutModeChange,
-      onMediaFilterChange = onMediaFilterChange,
-      onToggleSavedOnly = onToggleSavedOnly,
-      onToggleInlineAutoplay = onToggleInlineAutoplay,
-      onOpenActivity = onOpenActivity,
-      contentPadding =
-        PaddingValues(
-          start = 12.dp + startInset,
-          end = 12.dp + endInset,
-        ),
-    )
-  }
+  val archiveToolbarContent: @Composable () -> Unit = {}
 
   if (feedLayoutMode == FeedLayoutMode.Masonry) {
     PostsMasonryGrid(
@@ -388,9 +370,7 @@ internal fun PostsList(
       )
     }
 
-    item(key = ARCHIVE_TOOLBAR_KEY, contentType = ARCHIVE_TOOLBAR_KEY) {
-      archiveToolbarContent()
-    }
+
 
     val posts = posts.invoke()
     val itemCount = posts.itemCount

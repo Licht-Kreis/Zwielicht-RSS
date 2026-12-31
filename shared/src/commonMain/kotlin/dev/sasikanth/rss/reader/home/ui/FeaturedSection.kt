@@ -275,7 +275,7 @@ internal fun FeaturedSection(
               PaddingValues(
                 start = 8.dp,
                 end = 8.dp,
-                bottom = if (featuredPosts.isNotEmpty()) 24.dp else 0.dp,
+                bottom = if (featuredPosts.isNotEmpty()) 18.dp else 0.dp,
               )
             }
 
@@ -387,7 +387,7 @@ internal fun FeaturedSection(
                 Modifier.padding(
                   start = systemBarsStartPadding + 8.dp,
                   end = systemBarsEndPadding + 8.dp,
-                  bottom = 24.dp,
+                  bottom = 18.dp,
                 )
             ) {
               FeaturedPostItem(
@@ -423,9 +423,9 @@ internal fun FeaturedSection(
           modifier =
             Modifier.padding(
                 start = systemBarsStartPadding,
-                top = 8.dp,
+                top = 4.dp,
                 end = systemBarsEndPadding,
-                bottom = 8.dp,
+                bottom = 4.dp,
               )
               .align(Alignment.BottomCenter),
         ) {

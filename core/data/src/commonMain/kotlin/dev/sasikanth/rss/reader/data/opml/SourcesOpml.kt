@@ -20,19 +20,25 @@ package dev.sasikanth.rss.reader.data.opml
 import dev.sasikanth.rss.reader.logging.CrashReporter
 import kotlinx.serialization.serializer
 import me.tatarka.inject.annotations.Inject
+import nl.adaptivity.xmlutil.XmlDeclMode
+import nl.adaptivity.xmlutil.core.XmlVersion
 import nl.adaptivity.xmlutil.serialization.XML
 
 @Inject
 class SourcesOpml {
 
-  private val xml = XML {
-    autoPolymorphic = true
-    indentString = "  "
-    defaultPolicy {
-      pedantic = false
-      ignoreUnknownChildren()
+  private val xml =
+    XML.v1 {
+      // encode() supplies the OPML declaration. Keep a single XML 1.0 prolog.
+      xmlVersion = XmlVersion.XML10
+      xmlDeclMode = XmlDeclMode.None
+      indentString = "  "
+      policy {
+        autoPolymorphic = true
+        pedantic = false
+        ignoreUnknownChildren()
+      }
     }
-  }
 
   fun encode(sources: List<OpmlSource>): String {
     try {

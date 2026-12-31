@@ -36,6 +36,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed as staggeredItemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +58,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onVisibilityChanged
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import dev.sasikanth.rss.reader.media.GalleryPages
 import dev.sasikanth.rss.reader.media.LiveTile
 import dev.sasikanth.rss.reader.media.LocalInlineAutoplay
 import dev.sasikanth.rss.reader.media.LocalInlineAutoplayEnabled
@@ -238,18 +246,21 @@ private fun MasonryPostCard(
     remember(post.imageUrl, post.audioUrl, post.feedCoverArtUrl) { post.resolvePostListImageUrl() }
   val attachments = rememberAttachments(post)
   val firstVideo = remember(attachments) { attachments.firstOrNull { it.video } }
+  val firstPhoto = remember(attachments) { attachments.firstOrNull { !it.video } }
   val mediaCountText = remember(attachments) { formatMediaCounts(attachments) }
   val mediaBadgeLabel = remember(attachments) { formatMediaBadgeLabel(attachments) }
-  val showImage = !blockImages && (!imageUrl.isNullOrBlank() || firstVideo != null)
+  val showImage = !blockImages && (!imageUrl.isNullOrBlank() || firstVideo != null || firstPhoto != null)
+  val channelHandle = remember(post.feedName, post.link, post.feedHomepageLink) { resolveChannelHandle(post.feedName, post.link, post.feedHomepageLink) }
   val isVideo =
     firstVideo != null ||
       remember(post.link, post.description, post.imageUrl) { post.hasVideoHint() }
   val isAudio = remember(post.audioUrl) { post.hasAudioMedia() }
   val snippet = remember(post.description) { truncateSnippet(post.description, maxChars = 140) }
   val ratio = remember(post.id) { masonryImageAspectRatio(post) }
-  val relativeTime = post.date.formatRelativeTime()
+  val relativeTime = "${post.date.formatRelativeTime()} · ${formatCompactDateTime(post.date)}"
   val cardAlpha = if (post.read) 0.72f else 1f
   val tile = rememberTile(post)
+  var showLightbox by remember(post.id) { mutableStateOf(false) }
   val autoplayCoordinator = LocalInlineAutoplay.current
   val autoplayEnabled = LocalInlineAutoplayEnabled.current
   val shouldPlayInlineVideo =
@@ -280,11 +291,7 @@ private fun MasonryPostCard(
           }
         )
         .graphicsLayer { alpha = cardAlpha }
-        .clip(shape)
-        .clickable {
-          tile.open()
-          onClick()
-        },
+        .clip(shape),
     shape = shape,
     color = if (highlighted) colors.surfaceContainerHighest else colors.surfaceContainer,
     border =
@@ -296,8 +303,20 @@ private fun MasonryPostCard(
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
       if (showImage) {
-        Box(modifier = Modifier.fillMaxWidth().aspectRatio(ratio)) {
-          val previewUrl = imageUrl ?: firstVideo?.preview
+        Box(
+          modifier =
+            Modifier.fillMaxWidth()
+              .aspectRatio(ratio)
+              .clickable {
+                tile.open()
+                if (attachments.isNotEmpty()) {
+                  showLightbox = true
+                } else {
+                  onClick()
+                }
+              }
+        ) {
+          val previewUrl = imageUrl ?: firstVideo?.preview ?: firstPhoto?.url
           if (!previewUrl.isNullOrBlank()) {
             AsyncImage(
               url = previewUrl,
@@ -339,31 +358,49 @@ private fun MasonryPostCard(
       }
 
       Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier =
+          Modifier.fillMaxWidth()
+            .clickable {
+              tile.open()
+              onClick()
+            }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
       ) {
-        Row(
+        Column(
           modifier = Modifier.fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
-          if (!showImage && !post.read) {
-            UnreadDot()
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            if (!showImage && !post.read) {
+              UnreadDot()
+            }
+            FeedCardIcon(
+              iconUrl = post.feedIcon,
+              feedName = post.feedName,
+              sizeDp = 15,
+            )
+            Text(
+              text = post.feedName.ifBlank { "RSS" },
+              style = MaterialTheme.typography.labelSmall,
+              fontWeight = FontWeight.SemiBold,
+              color = colors.primary,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.weight(1f),
+            )
           }
+          val metaLine = if (channelHandle != null) "$channelHandle · $relativeTime" else relativeTime
           Text(
-            text = post.feedName.ifBlank { "RSS" },
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-          )
-          Text(
-            text = relativeTime,
+            text = metaLine,
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
 
@@ -413,6 +450,21 @@ private fun MasonryPostCard(
       }
     }
   }
+
+  if (showLightbox && attachments.isNotEmpty()) {
+    Dialog(
+      onDismissRequest = { showLightbox = false },
+      properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+      GalleryPages(
+        media = attachments,
+        initial = 0,
+        select = {},
+        close = { showLightbox = false },
+        play = { video -> scope.launch { linkHandler.openLink(video.src) } },
+      )
+    }
+  }
 }
 
 @Composable
@@ -437,15 +489,18 @@ private fun SquarePostCard(
     remember(post.imageUrl, post.audioUrl, post.feedCoverArtUrl) { post.resolvePostListImageUrl() }
   val attachments = rememberAttachments(post)
   val firstVideo = remember(attachments) { attachments.firstOrNull { it.video } }
+  val firstPhoto = remember(attachments) { attachments.firstOrNull { !it.video } }
   val mediaBadgeLabel = remember(attachments) { formatMediaBadgeLabel(attachments) }
-  val showImage = !blockImages && (!imageUrl.isNullOrBlank() || firstVideo != null)
+  val showImage = !blockImages && (!imageUrl.isNullOrBlank() || firstVideo != null || firstPhoto != null)
+  val channelHandle = remember(post.feedName, post.link, post.feedHomepageLink) { resolveChannelHandle(post.feedName, post.link, post.feedHomepageLink) }
   val isVideo =
     firstVideo != null ||
       remember(post.link, post.description, post.imageUrl) { post.hasVideoHint() }
   val isAudio = remember(post.audioUrl) { post.hasAudioMedia() }
-  val relativeTime = post.date.formatRelativeTime()
+  val relativeTime = "${post.date.formatRelativeTime()} · ${formatCompactDateTime(post.date)}"
   val cardAlpha = if (post.read) 0.72f else 1f
   val tile = rememberTile(post)
+  var showLightbox by remember(post.id) { mutableStateOf(false) }
   val autoplayCoordinator = LocalInlineAutoplay.current
   val autoplayEnabled = LocalInlineAutoplayEnabled.current
   val shouldPlayInlineVideo =
@@ -476,11 +531,7 @@ private fun SquarePostCard(
           }
         )
         .graphicsLayer { alpha = cardAlpha }
-        .clip(shape)
-        .clickable {
-          tile.open()
-          onClick()
-        },
+        .clip(shape),
     shape = shape,
     color = if (highlighted) colors.surfaceContainerHighest else colors.surfaceContainer,
     border =
@@ -491,9 +542,21 @@ private fun SquarePostCard(
       ),
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-      Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
+      Box(
+        modifier =
+          Modifier.fillMaxWidth()
+            .aspectRatio(1f)
+            .clickable {
+              tile.open()
+              if (showImage && attachments.isNotEmpty()) {
+                showLightbox = true
+              } else {
+                onClick()
+              }
+            }
+      ) {
         if (showImage) {
-          val previewUrl = imageUrl ?: firstVideo?.preview
+          val previewUrl = imageUrl ?: firstVideo?.preview ?: firstPhoto?.url
           if (!previewUrl.isNullOrBlank()) {
             AsyncImage(
               url = previewUrl,
@@ -528,17 +591,30 @@ private fun SquarePostCard(
                 )
           )
           Column(
-            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+            modifier =
+              Modifier.align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .clickable {
+                  tile.open()
+                  onClick()
+                }
+                .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
           ) {
-            Text(
-              text = post.feedName.ifBlank { "RSS" },
-              style = MaterialTheme.typography.labelSmall,
-              fontWeight = FontWeight.SemiBold,
-              color = Color.White.copy(alpha = 0.88f),
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              FeedCardIcon(iconUrl = post.feedIcon, feedName = post.feedName, sizeDp = 14)
+              Text(
+                text = post.feedName.ifBlank { "RSS" },
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.88f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
             Text(
               text = post.title,
               style = MaterialTheme.typography.labelLarge,
@@ -553,14 +629,20 @@ private fun SquarePostCard(
             modifier = Modifier.fillMaxSize().padding(12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
           ) {
-            Text(
-              text = post.feedName.ifBlank { "RSS" },
-              style = MaterialTheme.typography.labelSmall,
-              fontWeight = FontWeight.SemiBold,
-              color = colors.primary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+              FeedCardIcon(iconUrl = post.feedIcon, feedName = post.feedName, sizeDp = 15)
+              Text(
+                text = post.feedName.ifBlank { "RSS" },
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
             Text(
               text = post.title.ifBlank { truncateSnippet(post.description, 80) },
               style = MaterialTheme.typography.titleSmall,
@@ -570,10 +652,11 @@ private fun SquarePostCard(
               overflow = TextOverflow.Ellipsis,
             )
             Text(
-              text = relativeTime,
+              text = if (channelHandle != null) "$channelHandle · $relativeTime" else relativeTime,
               style = MaterialTheme.typography.labelSmall,
               color = colors.onSurfaceVariant,
               maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
             )
           }
         }
@@ -598,7 +681,13 @@ private fun SquarePostCard(
       }
 
       Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier =
+          Modifier.fillMaxWidth()
+            .clickable {
+              tile.open()
+              onClick()
+            }
+            .padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
@@ -623,6 +712,21 @@ private fun SquarePostCard(
           onOpenOriginal = { scope.launch { linkHandler.openLink(post.link) } },
         )
       }
+    }
+  }
+
+  if (showLightbox && attachments.isNotEmpty()) {
+    Dialog(
+      onDismissRequest = { showLightbox = false },
+      properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+      GalleryPages(
+        media = attachments,
+        initial = 0,
+        select = {},
+        close = { showLightbox = false },
+        play = { video -> scope.launch { linkHandler.openLink(video.src) } },
+      )
     }
   }
 }
@@ -831,5 +935,64 @@ private fun Modifier.subtleCardEntrance(index: Int): Modifier {
   return this.graphicsLayer {
     alpha = 0.25f + (0.75f * progress.value)
     translationY = (1f - progress.value) * 14f
+  }
+}
+
+
+@Composable
+private fun FeedCardIcon(iconUrl: String, feedName: String, sizeDp: Int = 15) {
+  val isMetro = LocalVisuals.current.variant == ThemeVariant.Metro
+  val shape = if (isMetro) RoundedCornerShape(0.dp) else RoundedCornerShape(4.dp)
+  if (iconUrl.isNotBlank() && !LocalBlockImage.current) {
+    AsyncImage(
+      url = iconUrl,
+      contentDescription = feedName,
+      modifier = Modifier.size(sizeDp.dp).clip(shape),
+      contentScale = ContentScale.Crop,
+      size = Size(64, 64),
+    )
+  } else {
+    Box(
+      modifier = Modifier.size(sizeDp.dp).clip(shape).background(AppTheme.colorScheme.primaryContainer),
+      contentAlignment = Alignment.Center,
+    ) {
+      Text(
+        text = feedName.take(1).uppercase().ifBlank { "R" },
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = AppTheme.colorScheme.onPrimaryContainer,
+        maxLines = 1,
+      )
+    }
+  }
+}
+
+
+internal fun resolveChannelHandle(
+  feedName: String,
+  postLink: String? = null,
+  feedHomepageLink: String? = null,
+): String? {
+  val xRegex = Regex("""(?:x\.com|twitter\.com|xitter\.cf)/([A-Za-z0-9_]{2,30})""", RegexOption.IGNORE_CASE)
+  for (candidate in listOf(feedHomepageLink, postLink)) {
+    val url = candidate?.trim().orEmpty()
+    if (url.isNotEmpty()) {
+      val match = xRegex.find(url)
+      val handle = match?.groupValues?.getOrNull(1)
+      if (!handle.isNullOrBlank() && handle.lowercase() !in setOf("i", "home", "intent", "search", "share")) {
+        return "@$handle"
+      }
+    }
+  }
+  val name = feedName.trim().lowercase()
+  return when {
+    name.contains("neverness") || name == "nte" -> "@NTE_GL"
+    name.contains("ananta") -> "@Ananta_EN"
+    name.contains("silver palace") || name.contains("silverpalace") -> "@SilverPalace_EN"
+    name.contains("myriasands") || name.contains("myria sands") -> "@MyriaSands"
+    name.contains("miresi") -> "@MIRESI_EN"
+    name.contains("burnnorblaze") || name.contains("burn nor blaze") || name.contains("burn nor") -> "@BurnNorBlaze"
+    name.contains("rewinding cadence") || name.contains("recadence") -> "@ReCadence"
+    else -> null
   }
 }

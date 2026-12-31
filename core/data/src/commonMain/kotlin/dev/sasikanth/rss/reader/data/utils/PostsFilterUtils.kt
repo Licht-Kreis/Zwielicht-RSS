@@ -21,7 +21,8 @@ import dev.sasikanth.rss.reader.core.model.local.PostsType
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 
@@ -32,10 +33,12 @@ object PostsFilterUtils {
       PostsType.ALL,
       PostsType.UNREAD -> Instant.DISTANT_PAST
       PostsType.TODAY -> {
-        dateTime.date.atStartOfDayIn(TimeZone.currentSystemDefault())
+        dateTime.date.atStartOfDayIn(TimeZoneContext.System.currentTimeZone())
       }
       PostsType.LAST_24_HOURS -> {
-        dateTime.toInstant(TimeZone.currentSystemDefault()).minus(24.hours)
+        dateTime
+          .toInstant(TimeZoneContext.System.currentTimeZone(), TransitionHandler.USE_OFFSET_BEFORE)
+          .minus(24.hours)
       }
     }
   }

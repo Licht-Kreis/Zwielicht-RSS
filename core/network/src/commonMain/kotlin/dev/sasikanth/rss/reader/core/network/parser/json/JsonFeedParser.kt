@@ -44,13 +44,21 @@ class JsonFeedParser(
   private val articleHtmlParser: ArticleHtmlParser,
 ) {
 
-  private val json = Json { ignoreUnknownKeys = true }
+  private val json = Json {
+    ignoreUnknownKeys = true
+    coerceInputValues = true
+  }
 
   @OptIn(ExperimentalSerializationApi::class)
   suspend fun parse(content: Source, feedUrl: String): FeedPayload {
     return try {
       withContext(dispatchersProvider.io) {
         val jsonFeedPayload = json.decodeFromSource<JsonFeedPayload>(content)
+
+        // Native support for Licht-Kreis Intelligence Archive snapshot format (`posts` + `channels`)
+        if (jsonFeedPayload.items.isEmpty() && jsonFeedPayload.posts.isNotEmpty()) {
+          return@withContext buildArchiveFeedPayload(jsonFeedPayload, feedUrl)
+        }
 
         val host =
           UrlUtils.extractHost(
@@ -145,9 +153,12 @@ class JsonFeedParser(
         }
 
         val coverArtUrl = jsonFeedPayload.icon?.trim()?.ifBlank { null }
+        val resolvedTitle =
+          jsonFeedPayload.title?.trim()?.ifBlank { null }
+            ?: host.ifBlank { "RSS Feed" }
         val feedPayload =
           FeedPayload(
-            name = jsonFeedPayload.title,
+            name = resolvedTitle,
             icon =
               coverArtUrl
                 ?: jsonFeedPayload.favIcon?.trim()?.ifBlank { null }
@@ -172,7 +183,7 @@ class JsonFeedParser(
 
 @Serializable
 private data class JsonFeedPayload(
-  val title: String,
+  val title: String? = null,
   val description: String? = null,
   @SerialName("home_page_url") val homePageUrl: String? = null,
   @SerialName("feed_url") val url: String? = null,
@@ -181,14 +192,39 @@ private data class JsonFeedPayload(
   val authors: List<Author> = emptyList(),
   val author: Author? = null,
   val items: List<Post> = emptyList(),
+  val posts: List<ArchivePost> = emptyList(),
+  val channels: Map<String, ArchiveChannel> = emptyMap(),
 ) {
+
+  @Serializable
+  data class ArchiveChannel(val avatar: String? = null)
+
+  @Serializable
+  data class ArchiveMedia(
+    val url: String = "",
+    val type: String = "image",
+    val poster: String? = null,
+  )
+
+  @Serializable
+  data class ArchivePost(
+    val id: String = "",
+    val channel: String = "",
+    val title: String? = null,
+    val link: String? = null,
+    val date: String? = null,
+    val author: String? = null,
+    val text: String? = null,
+    val media: List<ArchiveMedia> = emptyList(),
+    val avatar: String? = null,
+  )
 
   @Serializable
   data class Author(val name: String? = null, val url: String? = null, val avatar: String? = null)
 
   @Serializable
   data class Post(
-    val id: String,
+    val id: String = "",
     val title: String? = null,
     @SerialName("content_text") val contentText: String? = null,
     @SerialName("content_html") val contentHtml: String? = null,
@@ -204,8 +240,149 @@ private data class JsonFeedPayload(
 
   @Serializable
   data class Attachment(
-    val url: String,
-    @SerialName("mime_type") val mimeType: String,
+    val url: String = "",
+    @SerialName("mime_type") val mimeType: String = "",
     @SerialName("duration_in_seconds") val durationInSeconds: Double? = null,
   )
 }
+
+
+private fun buildArchiveFeedPayload(
+  payload: JsonFeedPayload,
+  feedUrl: String,
+): FeedPayload {
+  val requestedChannel = extractQueryParam(feedUrl, "channel")
+  val filteredPosts =
+    if (!requestedChannel.isNullOrBlank()) {
+      payload.posts.filter { it.channel.equals(requestedChannel, ignoreCase = true) }
+    } else {
+      payload.posts
+    }
+
+  val canonicalKey =
+    if (!requestedChannel.isNullOrBlank()) {
+      payload.channels.keys.firstOrNull { it.equals(requestedChannel, ignoreCase = true) }
+        ?: requestedChannel
+    } else {
+      null
+    }
+
+  val feedName =
+    canonicalKey?.let { archiveChannelDisplayName(it) }
+      ?: "Licht-Kreis Intelligence Archive"
+
+  val channelAvatar =
+    canonicalKey?.let { payload.channels[it]?.avatar?.trim()?.ifBlank { null } }
+      ?: filteredPosts.firstNotNullOfOrNull { it.avatar?.trim()?.ifBlank { null } }
+      ?: "https://licht-kreis.github.io/branding/licht-kreis-mark.svg"
+
+  val postsFlow = flow {
+    filteredPosts.forEach { post ->
+      val postLink = post.link?.trim().orEmpty()
+      val cleanGuid = post.id.trim().ifBlank { null }
+      if (postLink.isBlank() && cleanGuid == null) return@forEach
+
+      val publishedAt = post.date?.dateStringToEpochMillis()
+      val bodyText = post.text?.trim().orEmpty()
+      val cleanTitle =
+        post.title?.trim()?.ifBlank { null }
+          ?: bodyText.lineSequence().firstOrNull { it.isNotBlank() }?.take(120)
+          ?: post.channel
+
+      val firstImage =
+        post.media.firstOrNull {
+          it.type.equals("image", ignoreCase = true) && it.url.isNotBlank()
+        }?.url
+      val firstVideoPoster =
+        post.media.firstOrNull {
+          it.type.equals("video", ignoreCase = true) && !it.poster.isNullOrBlank()
+        }?.poster
+      val firstAnyMedia = post.media.firstOrNull { it.url.isNotBlank() }?.url
+      val heroImage = firstImage ?: firstVideoPoster ?: firstAnyMedia
+
+      val html = buildString {
+        if (bodyText.isNotEmpty()) {
+          bodyText.split("\n\n").forEach { para ->
+            val trimmed = para.trim()
+            if (trimmed.isNotEmpty()) {
+              append("<p>")
+              append(escapeHtmlBasic(trimmed).replace("\n", "<br/>"))
+              append("</p>")
+            }
+          }
+        }
+        post.media.forEach { m ->
+          val u = m.url.trim()
+          if (u.isEmpty()) return@forEach
+          if (m.type.equals("video", ignoreCase = true)) {
+            val posterAttr = m.poster?.trim()?.ifBlank { null }?.let { " poster=\"${escapeHtmlBasic(it)}\"" }.orEmpty()
+            append("<p><video controls src=\"${escapeHtmlBasic(u)}\"$posterAttr></video></p>")
+          } else {
+            append("<p><img src=\"${escapeHtmlBasic(u)}\" alt=\"\"/></p>")
+          }
+        }
+      }
+
+      emit(
+        PostPayload(
+          title = cleanTitle,
+          link = postLink,
+          description = bodyText.ifBlank { cleanTitle },
+          rawContent = html.ifBlank { null },
+          fullContent = null,
+          imageUrl = heroImage,
+          audioUrl = null,
+          audioDuration = 0L,
+          date = publishedAt ?: Clock.System.now().toEpochMilliseconds(),
+          commentsLink = null,
+          isDateParsedCorrectly = publishedAt != null,
+          chaptersUrl = null,
+          authors = listOfNotNull(post.author?.trim()?.ifBlank { null }),
+          guid = cleanGuid,
+        )
+      )
+    }
+  }
+
+  return FeedPayload(
+    name = feedName,
+    icon = channelAvatar,
+    description = "Licht-Kreis Intelligence Archive",
+    homepageLink = "https://licht-kreis.github.io/archive/",
+    link = feedUrl,
+    posts = postsFlow,
+    coverArtUrl = channelAvatar,
+  )
+}
+
+private fun extractQueryParam(url: String, name: String): String? {
+  val query = url.substringAfter('?', missingDelimiterValue = "")
+  if (query.isEmpty()) return null
+  val prefix = "$name="
+  for (part in query.substringBefore('#').split('&')) {
+    if (part.startsWith(prefix, ignoreCase = true)) {
+      val raw = part.substring(prefix.length).trim()
+      if (raw.isNotEmpty()) return raw.replace("+", " ")
+    }
+  }
+  return null
+}
+
+private fun archiveChannelDisplayName(key: String): String =
+  when (key.lowercase()) {
+    "ananta" -> "Ananta"
+    "burnnorblaze" -> "Burn Nor Blaze"
+    "miresi" -> "Miresi: Invisible Future"
+    "myriasands" -> "MyriaSands"
+    "nte" -> "Neverness to Everness"
+    "recadence" -> "Rewinding Cadence"
+    "silverpalace" -> "Silver Palace"
+    else -> key
+  }
+
+private fun escapeHtmlBasic(value: String): String =
+  value
+    .replace("&", "&amp;")
+    .replace("<", "&lt;")
+    .replace(">", "&gt;")
+    .replace("\"", "&quot;")

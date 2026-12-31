@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontFamily
@@ -74,11 +76,13 @@ internal fun PlannerEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * Full-screen Planner section reachable directly from the main navigation bar.
- * Ports the full feature set from `planner.js` (Events calendar grid, Redeem codes with
- * search/status/redeemed state, Banners with live regional daily reset countdowns).
+ * Ports the full feature set from `planner.js` and `banners/boards.js` (Events calendar grid,
+ * Redeem codes with search/status/redeemed state, native Banners with artwork, regional windows,
+ * Character/Equipment split, and exact per-game daily reset countdowns).
  */
 @Composable
 internal fun ArchivePlannerScreen(
+  onBack: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val load: () -> Flow<String> = remember {
@@ -91,18 +95,19 @@ internal fun ArchivePlannerScreen(
   val colors = AppTheme.colorScheme
   Surface(
     modifier = modifier.fillMaxSize(),
-    color = colors.surface,
+    color = Color.Transparent,
     contentColor = colors.onSurface,
   ) {
     ArchivePlannerContent(
       load = load,
       showDoneButton = false,
       onDismiss = {},
+      onBack = onBack,
       modifier =
         Modifier.fillMaxSize()
           .statusBarsPadding()
           .padding(horizontal = 16.dp)
-          .padding(bottom = PINNED_SOURCES_BOTTOM_BAR_HEIGHT + 16.dp),
+          .navigationBarsPadding(),
     )
   }
 }
@@ -135,6 +140,7 @@ private fun ArchivePlannerContent(
   load: () -> Flow<String>,
   showDoneButton: Boolean,
   onDismiss: () -> Unit,
+  onBack: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val colors = AppTheme.colorScheme
@@ -147,22 +153,39 @@ private fun ArchivePlannerContent(
   var selectedGame by rememberSaveable { mutableStateOf("") }
   var codeQuery by rememberSaveable { mutableStateOf("") }
   var codeFilter by rememberSaveable { mutableStateOf("all") }
+  var bannerKind by rememberSaveable { mutableStateOf("character") }
   var showPast by rememberSaveable { mutableStateOf(false) }
   var data by remember { mutableStateOf("") }
+  var bannersRaw by remember { mutableStateOf("") }
   var retry by remember { mutableIntStateOf(0) }
   var failed by remember { mutableStateOf(false) }
+  var bannersFailed by remember { mutableStateOf(false) }
   var loading by remember { mutableStateOf(true) }
   val redeemed = remember { mutableStateMapOf<String, Boolean>() }
 
   LaunchedEffect(retry) {
     loading = true
     failed = false
+    bannersFailed = false
     try {
-      load().collect { data = it }
-    } catch (e: CancellationException) {
-      throw e
-    } catch (_: Exception) {
-      failed = true
+      launch {
+        try {
+          load().collect { data = it }
+        } catch (e: CancellationException) {
+          throw e
+        } catch (_: Throwable) {
+          failed = true
+        }
+      }
+      launch {
+        try {
+          bannersRaw = fetchBannersDataDefault()
+        } catch (e: CancellationException) {
+          throw e
+        } catch (_: Throwable) {
+          bannersFailed = true
+        }
+      }
     } finally {
       loading = false
     }
@@ -175,11 +198,26 @@ private fun ArchivePlannerContent(
   var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
 
   val entries =
-    remember(data, region) { if (data.isEmpty()) emptyList() else plannerItems(data, region) }
-  val updated = remember(data) { if (data.isEmpty()) "" else plannerUpdatedDate(data) }
+    remember(data, region) {
+      if (data.isEmpty()) emptyList()
+      else runCatching { plannerItems(data, region) }.getOrDefault(emptyList())
+    }
+  val updated =
+    remember(data) {
+      if (data.isEmpty()) ""
+      else runCatching { plannerUpdatedDate(data) }.getOrDefault("")
+    }
+  val bannerSchedule =
+    remember(bannersRaw) {
+      runCatching { parseBannerSchedule(bannersRaw) }.getOrDefault(BannerSchedule())
+    }
   val games =
-    remember(entries, tab) {
-      entries.filter { it.tab == tab }.map { it.game }.distinct().sorted()
+    remember(entries, bannerSchedule, tab) {
+      if (tab == PlannerTab.Banners && bannerSchedule.banners.isNotEmpty()) {
+        bannerSchedule.banners.map { it.game }.distinct().sorted()
+      } else {
+        entries.filter { it.tab == tab }.map { it.game }.distinct().sorted()
+      }
     }
 
   Column(modifier = modifier) {
@@ -188,6 +226,11 @@ private fun ArchivePlannerContent(
       modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
+      if (onBack != null) {
+        IconButton(onClick = onBack, modifier = Modifier.padding(end = 4.dp)) {
+          Icon(TwineIcons.ArrowBack, "Back")
+        }
+      }
       Column(modifier = Modifier.weight(1f)) {
         Text(
           text = "Archive Planner",
@@ -197,7 +240,7 @@ private fun ArchivePlannerContent(
         Text(
           text =
             if (updated.isNotBlank()) "Updated $updated · Local time"
-            else "Events, redeem codes & regional resets",
+            else "Events, redeem codes & native banners",
           style = MaterialTheme.typography.bodySmall,
           color = colors.onSurfaceVariant,
         )
@@ -265,6 +308,7 @@ private fun ArchivePlannerContent(
           FilterChip(
             selected = selectedGame == label,
             onClick = { selectedGame = if (selectedGame == label) "" else label },
+            leadingIcon = { GameIconBadge(label, sizeDp = 18) },
             label = { Text(label) },
           )
         }
@@ -277,10 +321,11 @@ private fun ArchivePlannerContent(
         color = colors.primary,
       )
     }
-    if (failed) {
+    if ((tab != PlannerTab.Banners && failed) || (tab == PlannerTab.Banners && bannersFailed)) {
       Text(
         text =
-          if (data.isBlank()) "Unable to load planner data. Tap refresh to retry."
+          if ((tab != PlannerTab.Banners && data.isBlank()) || (tab == PlannerTab.Banners && bannersRaw.isBlank()))
+            "Unable to load live schedule. Tap refresh to retry."
           else "Offline · showing last loaded schedule",
         style = MaterialTheme.typography.bodySmall,
         color = colors.onSurfaceVariant,
@@ -288,12 +333,19 @@ private fun ArchivePlannerContent(
       )
     }
 
-    // Animated tab body
+    // Animated tab body (responsive multi-column on foldables & tablets)
+    BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+      val gridColumns =
+        when {
+          maxWidth >= 960.dp -> 3
+          maxWidth >= 560.dp -> 2
+          else -> 1
+        }
     AnimatedContent(
       targetState = tab,
       transitionSpec = { fadeIn() togetherWith fadeOut() },
       label = "plannerTabContent",
-      modifier = Modifier.weight(1f),
+      modifier = Modifier.fillMaxSize(),
     ) { activeTab ->
       when (activeTab) {
         PlannerTab.Events -> {
@@ -320,7 +372,7 @@ private fun ArchivePlannerContent(
             }
           LazyColumn(
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(vertical = 8.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
           ) {
             item(key = "calendar_grid") {
               PlannerMonthGrid(
@@ -382,8 +434,24 @@ private fun ArchivePlannerContent(
                   cardShape = cardShape,
                 )
               }
-            } else {
+            } else if (gridColumns == 1) {
               items(filtered) { item -> PlannerEventCard(item, cardShape) }
+            } else {
+              items(filtered.chunked(gridColumns)) { rowItems ->
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                  rowItems.forEach { item ->
+                    Box(modifier = Modifier.weight(1f)) {
+                      PlannerEventCard(item, cardShape)
+                    }
+                  }
+                  repeat(gridColumns - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                  }
+                }
+              }
             }
           }
         }
@@ -420,7 +488,7 @@ private fun ArchivePlannerContent(
             }
           LazyColumn(
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(vertical = 8.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
           ) {
             item(key = "code_search") {
               OutlinedTextField(
@@ -458,8 +526,8 @@ private fun ArchivePlannerContent(
                   cardShape = cardShape,
                 )
               }
-            } else {
-              items(filteredCodes, key = { it.key }) { item ->
+            } else if (gridColumns == 1) {
+              itemsIndexed(filteredCodes, key = { idx, it -> "code_${idx}_${it.key}" }) { _, item ->
                 PlannerCodeCard(
                   entry = item,
                   cardShape = cardShape,
@@ -471,6 +539,31 @@ private fun ArchivePlannerContent(
                   },
                 )
               }
+            } else {
+              itemsIndexed(filteredCodes.chunked(gridColumns), key = { idx, _ -> "code_row_$idx" }) { _, rowItems ->
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                  rowItems.forEach { item ->
+                    Box(modifier = Modifier.weight(1f)) {
+                      PlannerCodeCard(
+                        entry = item,
+                        cardShape = cardShape,
+                        isRedeemed = redeemed[item.key] == true,
+                        isExpired = item.ended(now),
+                        onToggleRedeemed = {
+                          if (redeemed[item.key] == true) redeemed.remove(item.key)
+                          else redeemed[item.key] = true
+                        },
+                      )
+                    }
+                  }
+                  repeat(gridColumns - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                  }
+                }
+              }
             }
           }
         }
@@ -478,64 +571,400 @@ private fun ArchivePlannerContent(
         PlannerTab.Banners -> {
           val links = LocalLinkHandler.current
           val scope = rememberCoroutineScope()
-          val bannerRows =
-            remember(entries, selectedGame) {
-              entries.filter {
-                it.tab == PlannerTab.Banners && (selectedGame.isEmpty() || it.game == selectedGame)
-              }
+          var nowEpochSec by remember { mutableStateOf(Clock.System.now().epochSeconds) }
+          LaunchedEffect(Unit) {
+            while (true) {
+              delay(1000L)
+              nowEpochSec = Clock.System.now().epochSeconds
+            }
+          }
+          val nowInstant = remember(nowEpochSec / 60L) { Clock.System.now() }
+          val filteredBanners =
+            remember(bannerSchedule.banners, selectedGame, bannerKind, showPast, region, nowInstant) {
+              bannerSchedule.banners
+                .filter { b ->
+                  val matchesGame = selectedGame.isEmpty() || b.game == selectedGame
+                  val matchesKind =
+                    when (bannerKind) {
+                      "equipment" -> b.isEquipment
+                      else -> !b.isEquipment
+                    }
+                  val matchesTime = b.isEnded(nowInstant, region) == showPast
+                  matchesGame && matchesKind && matchesTime
+                }
+                .sortedWith(
+                  compareBy<BannerEntry> { it.isEnded(nowInstant, region) }
+                    .thenBy { it.isUpcoming(nowInstant, region) }
+                    .thenBy { it.endInstant(region)?.toEpochMilliseconds() ?: Long.MAX_VALUE }
+                )
             }
           LazyColumn(
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(vertical = 8.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
           ) {
             item(key = "reset_strip") {
               ServerResetStrip(
+                servers = bannerSchedule.servers,
+                selectedGame = selectedGame,
                 selectedRegion = region,
+                nowEpochSec = nowEpochSec,
                 cardShape = cardShape,
                 onSelectRegion = { region = it },
               )
             }
-            item(key = "banners_open_web") {
-              Surface(
-                shape = cardShape,
-                color = colors.primaryContainer.copy(alpha = 0.72f),
-                contentColor = colors.onPrimaryContainer,
-                border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.4f)),
+            item(key = "banner_filters") {
+              Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
               ) {
+                FilterChip(
+                  selected = bannerKind == "character",
+                  onClick = { bannerKind = "character" },
+                  label = { Text("Characters") },
+                )
+                FilterChip(
+                  selected = bannerKind == "equipment",
+                  onClick = { bannerKind = "equipment" },
+                  label = { Text("Equipment") },
+                )
+                Spacer(Modifier.weight(1f))
+                FilterChip(
+                  selected = showPast,
+                  onClick = { showPast = !showPast },
+                  label = { Text(if (showPast) "Past" else "Live") },
+                )
+              }
+            }
+            if (filteredBanners.isEmpty() && !loading) {
+              item(key = "banners_empty") {
+                PlannerEmptyCard(
+                  message =
+                    if (bannerSchedule.banners.isEmpty())
+                      "Unable to load live banner schedule yet."
+                    else "No matching ${bannerKind} banners in this window.",
+                  cardShape = cardShape,
+                )
+              }
+            } else if (gridColumns == 1) {
+              itemsIndexed(filteredBanners, key = { idx, it -> "banner_${idx}_${it.id}" }) { _, banner ->
+                NativeBannerCard(
+                  banner = banner,
+                  region = region,
+                  nowEpochSec = nowEpochSec,
+                  cardShape = cardShape,
+                  chipShape = chipShape,
+                )
+              }
+            } else {
+              itemsIndexed(filteredBanners.chunked(gridColumns), key = { idx, _ -> "banner_row_$idx" }) { _, rowItems ->
                 Row(
-                  modifier = Modifier.fillMaxWidth().padding(14.dp),
-                  verticalAlignment = Alignment.CenterVertically,
+                  modifier = Modifier.fillMaxWidth(),
                   horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                      text = "Live Banners tracker",
-                      style = MaterialTheme.typography.titleSmall,
-                      fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                      text =
-                        if (bannerRows.isEmpty())
-                          "Regional countdowns are live above. Open the full Banners page for all artwork & pity info."
-                        else "${bannerRows.size} banner entries found for ${region.replaceFirstChar { it.uppercase() }}.",
-                      style = MaterialTheme.typography.bodySmall,
-                    )
+                  rowItems.forEach { banner ->
+                    Box(modifier = Modifier.weight(1f)) {
+                      NativeBannerCard(
+                        banner = banner,
+                        region = region,
+                        nowEpochSec = nowEpochSec,
+                        cardShape = cardShape,
+                        chipShape = chipShape,
+                      )
+                    }
                   }
-                  Button(
-                    onClick = { scope.launch { links.openLink(FULL_BANNERS_URL) } },
-                    shape = chipShape,
-                  ) {
-                    Text("Open ↗")
+                  repeat(gridColumns - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                   }
                 }
               }
             }
-            items(bannerRows) { item -> PlannerEventCard(item, cardShape) }
+            item(key = "banners_web_link") {
+              Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Text(
+                  text =
+                    if (bannerSchedule.checked.isNotBlank())
+                      "Synced ${localTime(bannerSchedule.checked)}"
+                    else "Schema v${bannerSchedule.schema}",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = colors.onSurfaceVariant,
+                )
+                TextButton(onClick = { scope.launch { links.openLink(FULL_BANNERS_URL) } }) {
+                  Text("Open web tracker ↗")
+                }
+              }
+            }
           }
         }
       }
     }
+    }
+  }
+}
+
+@Composable
+private fun NativeBannerCard(
+  banner: BannerEntry,
+  region: String,
+  nowEpochSec: Long,
+  cardShape: RoundedCornerShape,
+  chipShape: RoundedCornerShape,
+) {
+  val colors = AppTheme.colorScheme
+  val links = LocalLinkHandler.current
+  val scope = rememberCoroutineScope()
+  val now = Instant.fromEpochSeconds(nowEpochSec)
+  val isEnded = banner.isEnded(now, region)
+  val isUpcoming = banner.isUpcoming(now, region)
+  val window = remember(banner, region) { banner.windowFor(region) }
+  val countdownText =
+    remember(banner, region, nowEpochSec / 60L) {
+      when {
+        isEnded -> "Ended"
+        isUpcoming -> {
+          val start = banner.startInstant(region)
+          if (start != null) "Starts in ${formatDurationShort(start.epochSeconds - nowEpochSec)}"
+          else "Upcoming"
+        }
+        else -> {
+          val end = banner.endInstant(region)
+          if (end != null) "Ends in ${formatDurationShort(end.epochSeconds - nowEpochSec)}"
+          else "Active"
+        }
+      }
+    }
+  val certaintyLabel =
+    when (banner.certainty.lowercase()) {
+      "confirmed" -> "Confirmed"
+      "approx" -> "Approx"
+      "estimate" -> "Estimate"
+      else -> banner.certainty.replaceFirstChar { it.uppercase() }
+    }
+
+  Surface(
+    shape = cardShape,
+    color = colors.surfaceContainer,
+    contentColor = colors.onSurface,
+    border =
+      BorderStroke(
+        width = 1.dp,
+        color =
+          if (!isEnded && !isUpcoming) colors.primary.copy(alpha = 0.45f)
+          else colors.outlineVariant.copy(alpha = 0.45f),
+      ),
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+      val art = banner.displayArt
+      if (art != null && !LocalBlockImage.current) {
+        Box(
+          modifier =
+            Modifier.fillMaxWidth()
+              .height(if (banner.poster != null) 168.dp else 188.dp)
+              .clip(cardShape),
+        ) {
+          AsyncImage(
+            url = art,
+            contentDescription = banner.name,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            size = Size(720, 420),
+          )
+          // Status pill top-right
+          Surface(
+            shape = chipShape,
+            color =
+              when {
+                isEnded -> Color.Black.copy(alpha = 0.72f)
+                isUpcoming -> Color(0xFF1A4B6E).copy(alpha = 0.90f)
+                else -> Color(0xFF1B5E20).copy(alpha = 0.90f)
+              },
+            contentColor = Color.White,
+            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+          ) {
+            Text(
+              text = countdownText,
+              style = MaterialTheme.typography.labelSmall,
+              fontWeight = FontWeight.SemiBold,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+          }
+          // Game + Rerun pills top-left
+          Row(
+            modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
+            Surface(
+              shape = chipShape,
+              color = Color.Black.copy(alpha = 0.72f),
+              contentColor = Color.White,
+            ) {
+              Row(
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                GameIconBadge(banner.game, sizeDp = 14)
+                Text(
+                  text = banner.game,
+                  style = MaterialTheme.typography.labelSmall,
+                  fontWeight = FontWeight.SemiBold,
+                )
+              }
+            }
+            if (banner.rerun) {
+              Surface(
+                shape = chipShape,
+                color = Color(0xFFEF6C00).copy(alpha = 0.92f),
+                contentColor = Color.White,
+              ) {
+                Text(
+                  text = "Rerun",
+                  style = MaterialTheme.typography.labelSmall,
+                  fontWeight = FontWeight.SemiBold,
+                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+              }
+            }
+          }
+        }
+      }
+
+      Column(
+        modifier = Modifier.fillMaxWidth().padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Text(
+            text = banner.name,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+          )
+          val verPhase =
+            listOfNotNull(
+                banner.version.takeIf { it.isNotBlank() }?.let { "v$it" },
+                banner.phase.takeIf { it.isNotBlank() }?.let { "P$it" },
+              )
+              .joinToString(" ")
+          if (verPhase.isNotBlank()) {
+            Surface(shape = chipShape, color = colors.surfaceContainerHighest) {
+              Text(
+                text = verPhase,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+              )
+            }
+          }
+        }
+
+        if (banner.title.isNotBlank()) {
+          Text(
+            text = banner.title,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+          )
+        }
+
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          if (banner.isEquipment) {
+            BannerMetaChip("Equipment", chipShape, colors.primaryContainer, colors.onPrimaryContainer)
+            if (banner.character.isNotBlank()) {
+              BannerMetaChip("For ${banner.character}", chipShape, colors.surfaceContainerHighest, colors.onSurface)
+            }
+          }
+          if (banner.element.isNotBlank()) {
+            BannerMetaChip(banner.element, chipShape, colors.primaryContainer, colors.onPrimaryContainer)
+          }
+          if (certaintyLabel.isNotBlank()) {
+            BannerMetaChip(certaintyLabel, chipShape, colors.surfaceContainerHighest, colors.onSurfaceVariant)
+          }
+          if (banner.gear.isNotBlank()) {
+            BannerMetaChip("Gear: ${banner.gear}", chipShape, colors.surfaceContainerHighest, colors.onSurface)
+          }
+        }
+
+        if (banner.lineup.isNotBlank()) {
+          Text(
+            text = "Rate-up: ${banner.lineup}",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
+          )
+        }
+
+        val dates =
+          listOf(window.start, window.end)
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(" – ") { localTime(it) }
+        if (dates.isNotBlank()) {
+          Text(
+            text = dates,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+          )
+        }
+
+        if (banner.url != null || banner.post != null) {
+          Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            banner.url?.let { url ->
+              TextButton(onClick = { scope.launch { links.openLink(url) } }) {
+                Text("Details ↗")
+              }
+            }
+            banner.post?.let { postUrl ->
+              if (postUrl != banner.url) {
+                TextButton(onClick = { scope.launch { links.openLink(postUrl) } }) {
+                  Text("Post ↗")
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun BannerMetaChip(
+  label: String,
+  shape: RoundedCornerShape,
+  containerColor: Color,
+  contentColor: Color,
+) {
+  Surface(shape = shape, color = containerColor, contentColor = contentColor) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelSmall,
+      modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+    )
+  }
+}
+
+private fun formatDurationShort(totalSeconds: Long): String {
+  val clamped = maxOf(0L, totalSeconds)
+  val days = clamped / 86_400L
+  val hours = (clamped % 86_400L) / 3_600L
+  val minutes = (clamped % 3_600L) / 60L
+  return when {
+    days > 0 -> "${days}d ${hours}h"
+    hours > 0 -> "${hours}h ${minutes}m"
+    else -> "${minutes}m"
   }
 }
 
@@ -591,8 +1020,12 @@ private fun PlannerMonthGrid(
           textAlign = TextAlign.Center,
           modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onNextMonth, modifier = Modifier.height(34.dp)) {
-          Text("›", style = MaterialTheme.typography.titleMedium)
+        IconButton(onClick = onNextMonth, modifier = Modifier.size(34.dp)) {
+          Icon(
+            TwineIcons.ArrowBack,
+            "Next month",
+            modifier = Modifier.size(18.dp).graphicsLayer { scaleX = -1f },
+          )
         }
       }
 
@@ -614,7 +1047,7 @@ private fun PlannerMonthGrid(
             val cellIndex = row * 7 + col
             val dayNum = cellIndex - startOffset + 1
             if (dayNum < 1 || dayNum > daysInMonth) {
-              Spacer(modifier = Modifier.weight(1f).height(36.dp))
+              Spacer(modifier = Modifier.weight(1f).height(32.dp))
             } else {
               val date = LocalDate(displayedMonth.year, displayedMonth.month, dayNum)
               val key = date.toString()
@@ -625,7 +1058,7 @@ private fun PlannerMonthGrid(
               Column(
                 modifier =
                   Modifier.weight(1f)
-                    .height(36.dp)
+                    .height(32.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(
                       when {
@@ -712,7 +1145,13 @@ private fun PlannerEventCard(entry: PlannerItem, cardShape: RoundedCornerShape) 
           size = Size(720, 420),
         )
       }
-      Text(entry.game, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        GameIconBadge(entry.game, sizeDp = 20)
+        Text(entry.game, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+      }
       Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
       val dates =
         listOf(entry.start, entry.end)
@@ -731,8 +1170,7 @@ private fun PlannerEventCard(entry: PlannerItem, cardShape: RoundedCornerShape) 
             onClick = {
               links.createCalendarEvent(
                 "${entry.game} · ${entry.title}",
-                listOfNotNull(entry.detail, entry.link).joinToString("
-").trim(),
+                listOfNotNull(entry.detail, entry.link).joinToString("\n").trim(),
                 calendar.startMillis,
                 calendar.endMillis,
                 calendar.allDay,
@@ -796,7 +1234,14 @@ private fun PlannerCodeCard(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(entry.game, style = MaterialTheme.typography.labelMedium, color = colors.primary, modifier = Modifier.weight(1f))
+        Row(
+          modifier = Modifier.weight(1f),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          GameIconBadge(entry.game, sizeDp = 18)
+          Text(entry.game, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+        }
         Text(
           text = statusLabel,
           style = MaterialTheme.typography.labelSmall,
@@ -887,54 +1332,80 @@ private fun PlannerEmptyCard(message: String, cardShape: RoundedCornerShape) {
 
 @Composable
 private fun ServerResetStrip(
+  servers: Map<String, ServerResetConfig>,
+  selectedGame: String,
   selectedRegion: String,
+  nowEpochSec: Long,
   cardShape: RoundedCornerShape,
   onSelectRegion: (String) -> Unit,
 ) {
   val colors = AppTheme.colorScheme
-  var nowEpochSec by remember { mutableStateOf(Clock.System.now().epochSeconds) }
-  LaunchedEffect(Unit) {
-    while (true) {
-      delay(1000L)
-      nowEpochSec = Clock.System.now().epochSeconds
+  val activeConfig =
+    servers[selectedGame]
+      ?: servers["NTE"]
+      ?: DEFAULT_SERVER_RESETS.getValue("NTE")
+  val regionIds =
+    remember(selectedGame) {
+      if (selectedGame == "SilverPalace") {
+        listOf("america" to "America", "europe" to "Europe", "asia" to "Asia")
+      } else {
+        listOf("america" to "America", "europe" to "Europe", "asia" to "Asia")
+      }
     }
-  }
-  val servers =
-    listOf(
-      Triple("america", "America (UTC-5)", 9),
-      Triple("europe", "Europe (UTC+1)", 3),
-      Triple("asia", "Asia (UTC+8)", 20),
+
+  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val resetLabel =
+      if (selectedGame.isNotBlank()) "${selectedGame} daily reset (${activeConfig.hour.toString().padStart(2, '0')}:00 server)"
+      else "Daily reset · NTE 05:00 · Silver Palace 04:00 server time"
+    Text(
+      text = resetLabel,
+      style = MaterialTheme.typography.labelSmall,
+      color = colors.onSurfaceVariant,
     )
-  Row(
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    modifier = Modifier.fillMaxWidth(),
-  ) {
-    servers.forEach { (id, label, resetUtcHour) ->
-      val daySec = 86_400L
-      val secOfDay = ((nowEpochSec % daySec) + daySec) % daySec
-      val targetSec = resetUtcHour * 3_600L
-      val remaining = if (targetSec > secOfDay) targetSec - secOfDay else daySec - secOfDay + targetSec
-      val hh = remaining / 3_600L
-      val mm = (remaining % 3_600L) / 60L
-      val ss = remaining % 60L
-      val formatted =
-        "${hh.toString().padStart(2, '0')}:${mm.toString().padStart(2, '0')}:${ss.toString().padStart(2, '0')}"
-      val isSelected = selectedRegion == id
-      Surface(
-        shape = cardShape,
-        color = if (isSelected) colors.primaryContainer else colors.surfaceContainer,
-        contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant,
-        border = BorderStroke(1.dp, if (isSelected) colors.primary else colors.outlineVariant.copy(alpha = 0.5f)),
-        modifier = Modifier.weight(1f).clickable { onSelectRegion(id) },
-      ) {
-        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
-          Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-          Text(
-            formatted,
-            style = MaterialTheme.typography.titleSmall,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-          )
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      regionIds.forEach { (id, title) ->
+        val utcHour = activeConfig.resetUtcHour(id)
+        val daySec = 86_400L
+        val secOfDay = ((nowEpochSec % daySec) + daySec) % daySec
+        val targetSec = utcHour * 3_600L
+        val remaining =
+          if (targetSec > secOfDay) targetSec - secOfDay else daySec - secOfDay + targetSec
+        val hh = remaining / 3_600L
+        val mm = (remaining % 3_600L) / 60L
+        val ss = remaining % 60L
+        val formatted =
+          "${hh.toString().padStart(2, '0')}:${mm.toString().padStart(2, '0')}:${ss.toString().padStart(2, '0')}"
+        val offset = activeConfig.offsetFor(id)
+        val offsetStr = if (offset >= 0) "UTC+$offset" else "UTC$offset"
+        val isSelected = selectedRegion == id
+        Surface(
+          shape = cardShape,
+          color = if (isSelected) colors.primaryContainer else colors.surfaceContainer,
+          contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+          border =
+            BorderStroke(
+              1.dp,
+              if (isSelected) colors.primary else colors.outlineVariant.copy(alpha = 0.5f),
+            ),
+          modifier = Modifier.weight(1f).clickable { onSelectRegion(id) },
+        ) {
+          Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+            Text(
+              text = "$title ($offsetStr)",
+              style = MaterialTheme.typography.labelSmall,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = formatted,
+              style = MaterialTheme.typography.titleSmall,
+              fontFamily = FontFamily.Monospace,
+              fontWeight = FontWeight.Bold,
+            )
+          }
         }
       }
     }
@@ -950,3 +1421,61 @@ private fun localTime(date: String): String =
         .replace('T', ' ')
     }
     .getOrDefault(date)
+
+
+private const val ARCHIVE_ICONS_BASE = "https://licht-kreis.github.io/archive/icons/"
+
+private fun gameIconUrl(game: String): String? {
+  val key = game.lowercase().filter { it.isLetterOrDigit() }
+  return when {
+    key.contains("nte") || key.contains("neverness") -> "${ARCHIVE_ICONS_BASE}NTE.jpg"
+    key.contains("silverpalace") || key.contains("silver") -> "${ARCHIVE_ICONS_BASE}SilverPalace.jpg"
+    key.contains("ananta") -> "${ARCHIVE_ICONS_BASE}Ananta.jpg"
+    key.contains("miresi") -> "${ARCHIVE_ICONS_BASE}Miresi.jpg"
+    key.contains("myria") -> "${ARCHIVE_ICONS_BASE}MyriaSands.png"
+    key.contains("burn") -> "${ARCHIVE_ICONS_BASE}BurnNorBlaze.jpg"
+    key.contains("recadence") || key.contains("rewinding") -> "${ARCHIVE_ICONS_BASE}ReCadence.jpg"
+    else -> null
+  }
+}
+
+@Composable
+private fun GameIconBadge(game: String, sizeDp: Int = 18) {
+  val key = game.lowercase().filter { it.isLetterOrDigit() }
+  val isMetro = LocalVisuals.current.variant == ThemeVariant.Metro
+  val shape = if (isMetro) RoundedCornerShape(0.dp) else RoundedCornerShape(4.dp)
+  val iconUrl = remember(game) { gameIconUrl(game) }
+  if (iconUrl != null && !LocalBlockImage.current) {
+    AsyncImage(
+      url = iconUrl,
+      contentDescription = game,
+      modifier = Modifier.size(sizeDp.dp).clip(shape),
+      contentScale = ContentScale.Crop,
+      size = Size(64, 64),
+    )
+    return
+  }
+  val (bg, monogram) =
+    when {
+      key.contains("nte") || key.contains("neverness") -> Color(0xFF00A8E8) to "NT"
+      key.contains("silverpalace") || key.contains("silver") -> Color(0xFF8E7CC3) to "SP"
+      key.contains("ananta") -> Color(0xFF2B6CB0) to "AN"
+      key.contains("miresi") -> Color(0xFF6B46C1) to "MI"
+      key.contains("myria") -> Color(0xFF2C7A7B) to "MS"
+      key.contains("burn") -> Color(0xFFDD6B20) to "BB"
+      key.contains("recadence") || key.contains("rewinding") -> Color(0xFF3182CE) to "RC"
+      else -> AppTheme.colorScheme.primary to game.take(2).uppercase()
+    }
+  Box(
+    modifier = Modifier.size(sizeDp.dp).clip(shape).background(bg),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(
+      text = monogram,
+      style = MaterialTheme.typography.labelSmall,
+      fontWeight = FontWeight.Bold,
+      color = Color.White,
+      maxLines = 1,
+    )
+  }
+}

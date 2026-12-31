@@ -275,11 +275,16 @@ class GoogleDriveCloudServiceProvider(
         }
 
       if (response.status.isSuccess() && existingFileId == null) {
-        runCatching {
+        try {
           val createdId = response.body<JsonObject>()["id"]?.jsonPrimitive?.content
           if (createdId != null) {
             fileIdCacheMutex.withLock { fileIdCache[driveFileName(fileName)] = createdId }
           }
+        } catch (e: CancellationException) {
+          throw e
+        } catch (_: Exception) {
+          // The upload succeeded. The next lookup can recover a missing file ID.
+          Logger.w { "Drive upload returned no usable file metadata" }
         }
       }
 

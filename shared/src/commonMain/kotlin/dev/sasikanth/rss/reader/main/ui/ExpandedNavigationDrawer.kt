@@ -668,6 +668,13 @@ internal fun ExpandedDrawerContent(
               ReorderableItem(state = reorderableLazyListState, key = slot.lazyKey) { _ ->
                 Column(modifier = Modifier.fillMaxWidth()) {
                   NavigationDrawerDestinationItem(
+                    destination = MainDestination.Planner,
+                    selected = selectedDestination == MainDestination.Planner,
+                    onClick = { onDestinationClick(MainDestination.Planner) },
+                    badge = null,
+                  )
+
+                  NavigationDrawerDestinationItem(
                     destination = MainDestination.Settings,
                     selected = selectedDestination == MainDestination.Settings,
                     onClick = { onDestinationClick(MainDestination.Settings) },

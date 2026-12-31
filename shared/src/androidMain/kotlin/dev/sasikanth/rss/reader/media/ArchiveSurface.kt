@@ -52,9 +52,9 @@ internal actual fun ArchiveSurface(metro: Boolean, motion: Boolean, modifier: Mo
     BackdropImpulseBus.impulses.collect { impulse ->
       val js =
         if (impulse.isTap) {
-          """(function(){var w=window.innerWidth||1,h=window.innerHeight||1,x=${impulse.normalizedX}*w,y=${impulse.normalizedY}*h,t=document.querySelector('.ambient')||document.body;var o={bubbles:true,clientX:x,clientY:y,pointerId:1,pointerType:'mouse',button:0,buttons:0};t.dispatchEvent(new PointerEvent('pointerdown',Object.assign({},o,{buttons:1})));t.dispatchEvent(new PointerEvent('pointerup',o));})();"""
+          """(function(){var w=window.innerWidth||1,h=window.innerHeight||1,x=${impulse.normalizedX}*w,y=${impulse.normalizedY}*h,t=document.body;var o={bubbles:true,cancelable:true,isPrimary:true,clientX:x,clientY:y,pointerId:1,pointerType:'mouse',button:0,buttons:0};t.dispatchEvent(new PointerEvent('pointerdown',Object.assign({},o,{buttons:1})));t.dispatchEvent(new PointerEvent('pointerup',o));})();"""
         } else {
-          """(function(){var w=window.innerWidth||1,h=window.innerHeight||1,x=${impulse.normalizedX}*w,y=${impulse.normalizedY}*h,t=document.querySelector('.ambient')||document.body;t.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:x,clientY:y,pointerId:1,pointerType:'mouse',buttons:0}));})();"""
+          """(function(){var w=window.innerWidth||1,h=window.innerHeight||1,x=${impulse.normalizedX}*w,y=${impulse.normalizedY}*h,t=document.body;t.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:x,clientY:y,isPrimary:true,pointerId:1,pointerType:'mouse',buttons:0}));})();"""
         }
       wv.evaluateJavascript(js, null)
     }
@@ -63,7 +63,7 @@ internal actual fun ArchiveSurface(metro: Boolean, motion: Boolean, modifier: Mo
     AndroidView(
       modifier = modifier,
       factory = { context ->
-        WebView(context).apply { webViewRef = this
+        WebView(context.applicationContext).apply { webViewRef = this
           isFocusable = false
           isFocusableInTouchMode = false
           importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -96,7 +96,15 @@ internal actual fun ArchiveSurface(metro: Boolean, motion: Boolean, modifier: Mo
       },
       update = { it.setMotion(active) },
       onReset = null,
-      onRelease = { if (webViewRef === it) webViewRef = null; it.destroy() },
+      onRelease = {
+        if (webViewRef === it) webViewRef = null
+        it.stopLoading()
+        it.webViewClient = android.webkit.WebViewClient()
+        it.clearHistory()
+        it.removeAllViews()
+        (it.parent as? android.view.ViewGroup)?.removeView(it)
+        it.destroy()
+      },
     )
   }
 }

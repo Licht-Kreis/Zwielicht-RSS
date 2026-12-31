@@ -35,11 +35,30 @@ internal class InlineAutoplayCoordinator {
     }
   }
 
+  fun advanceToNext(currentId: String? = activePostId) {
+    val keys = visibleCandidates.keys.toList()
+    if (keys.isEmpty()) {
+      activePostId = null
+      return
+    }
+    if (keys.size == 1) {
+      activePostId = keys.first()
+      return
+    }
+    val idx = if (currentId != null) keys.indexOf(currentId) else -1
+    activePostId = keys[(idx + 1) % keys.size]
+  }
+
+  val candidateCount: Int
+    get() = visibleCandidates.size
+
   fun clear() {
     visibleCandidates.clear()
     activePostId = null
   }
 }
+
+internal const val INLINE_AUTOPLAY_LIMIT_MS = 15_000L
 
 internal val LocalInlineAutoplay =
   staticCompositionLocalOf<InlineAutoplayCoordinator?> { null }

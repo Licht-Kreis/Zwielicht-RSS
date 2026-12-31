@@ -55,6 +55,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import dev.sasikanth.rss.reader.components.ModalSheet
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Switch
+import dev.sasikanth.rss.reader.app.DualPanePreference
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
+import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
+import dev.sasikanth.rss.reader.media.LocalVisuals
 import dev.sasikanth.rss.reader.core.model.local.PostsSortOrder
 import dev.sasikanth.rss.reader.core.model.local.PostsType
 import dev.sasikanth.rss.reader.resources.icons.All
@@ -89,6 +100,15 @@ internal fun PostsPreferencesSheet(
   postsSortOrder: PostsSortOrder,
   onApply: (PostsType, PostsSortOrder) -> Unit,
   onDismiss: () -> Unit,
+  feedLayoutMode: FeedLayoutMode = FeedLayoutMode.List,
+  mediaFilter: FeedMediaFilter = FeedMediaFilter.All,
+  savedOnly: Boolean = false,
+  inlineAutoplay: Boolean = false,
+  onFeedLayoutModeChange: (FeedLayoutMode) -> Unit = {},
+  onMediaFilterChange: (FeedMediaFilter) -> Unit = {},
+  onToggleSavedOnly: () -> Unit = {},
+  onToggleInlineAutoplay: () -> Unit = {},
+  onOpenActivity: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   ModalSheet(
@@ -109,6 +129,18 @@ internal fun PostsPreferencesSheet(
         postsType = postsType,
         postsSortOrder = postsSortOrder,
         onApply = onApply,
+        feedLayoutMode = feedLayoutMode,
+        mediaFilter = mediaFilter,
+        savedOnly = savedOnly,
+        inlineAutoplay = inlineAutoplay,
+        onFeedLayoutModeChange = onFeedLayoutModeChange,
+        onMediaFilterChange = onMediaFilterChange,
+        onToggleSavedOnly = onToggleSavedOnly,
+        onToggleInlineAutoplay = onToggleInlineAutoplay,
+        onOpenActivity = {
+          onDismiss()
+          onOpenActivity()
+        },
       )
     }
   }
@@ -121,6 +153,15 @@ internal fun PostsPreferencesPopover(
   postsSortOrder: PostsSortOrder,
   onApply: (PostsType, PostsSortOrder) -> Unit,
   onDismiss: () -> Unit,
+  feedLayoutMode: FeedLayoutMode = FeedLayoutMode.List,
+  mediaFilter: FeedMediaFilter = FeedMediaFilter.All,
+  savedOnly: Boolean = false,
+  inlineAutoplay: Boolean = false,
+  onFeedLayoutModeChange: (FeedLayoutMode) -> Unit = {},
+  onMediaFilterChange: (FeedMediaFilter) -> Unit = {},
+  onToggleSavedOnly: () -> Unit = {},
+  onToggleInlineAutoplay: () -> Unit = {},
+  onOpenActivity: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   SuppressShortcuts(enabled = expanded)
@@ -130,25 +171,53 @@ internal fun PostsPreferencesPopover(
     onDismissRequest = onDismiss,
     modifier = modifier,
     offset = DpOffset(x = 0.dp, y = 8.dp),
-    shape = PopoverShape,
+    shape = if (LocalVisuals.current.variant == ThemeVariant.Metro) RoundedCornerShape(0.dp) else PopoverShape,
     containerColor = AppTheme.colorScheme.surfaceContainerLow,
     border = BorderStroke(width = 1.dp, color = AppTheme.colorScheme.outlineVariant),
   ) {
-    Column(modifier = Modifier.width(340.dp).padding(20.dp)) {
+    Column(
+      modifier =
+        Modifier.width(340.dp)
+          .heightIn(max = 560.dp)
+          .verticalScroll(rememberScrollState())
+          .padding(20.dp)
+    ) {
       PostsPreferencesContent(
         postsType = postsType,
         postsSortOrder = postsSortOrder,
         onApply = onApply,
+        feedLayoutMode = feedLayoutMode,
+        mediaFilter = mediaFilter,
+        savedOnly = savedOnly,
+        inlineAutoplay = inlineAutoplay,
+        onFeedLayoutModeChange = onFeedLayoutModeChange,
+        onMediaFilterChange = onMediaFilterChange,
+        onToggleSavedOnly = onToggleSavedOnly,
+        onToggleInlineAutoplay = onToggleInlineAutoplay,
+        onOpenActivity = {
+          onDismiss()
+          onOpenActivity()
+        },
       )
     }
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PostsPreferencesContent(
   postsType: PostsType,
   postsSortOrder: PostsSortOrder,
   onApply: (PostsType, PostsSortOrder) -> Unit,
+  feedLayoutMode: FeedLayoutMode = FeedLayoutMode.List,
+  mediaFilter: FeedMediaFilter = FeedMediaFilter.All,
+  savedOnly: Boolean = false,
+  inlineAutoplay: Boolean = false,
+  onFeedLayoutModeChange: (FeedLayoutMode) -> Unit = {},
+  onMediaFilterChange: (FeedMediaFilter) -> Unit = {},
+  onToggleSavedOnly: () -> Unit = {},
+  onToggleInlineAutoplay: () -> Unit = {},
+  onOpenActivity: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   var selectedPostsType by remember(postsType) { mutableStateOf(postsType) }
@@ -288,6 +357,113 @@ private fun PostsPreferencesContent(
         )
       }
     }
+
+    HorizontalDivider(
+      modifier = Modifier.padding(vertical = 20.dp),
+      color = AppTheme.colorScheme.outlineVariant,
+    )
+
+    Text(
+      text = "Layout",
+      style = MaterialTheme.typography.titleSmall,
+      color = AppTheme.colorScheme.onSurfaceVariant,
+    )
+
+    Spacer(Modifier.height(10.dp))
+
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      listOf(
+        FeedLayoutMode.List to "List",
+        FeedLayoutMode.Masonry to "Masonry",
+        FeedLayoutMode.Square to "Square",
+      ).forEach { (mode, label) ->
+        SortOptionTile(
+          label = label,
+          isSelected = feedLayoutMode == mode,
+          onClick = { onFeedLayoutModeChange(mode) },
+          modifier = Modifier.weight(1f),
+        )
+      }
+    }
+
+    Spacer(Modifier.height(16.dp))
+
+    Text(
+      text = "Media type",
+      style = MaterialTheme.typography.titleSmall,
+      color = AppTheme.colorScheme.onSurfaceVariant,
+    )
+
+    Spacer(Modifier.height(8.dp))
+
+    FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      FeedMediaFilter.entries.forEach { filter ->
+        FilterChip(
+          selected = mediaFilter == filter,
+          onClick = { onMediaFilterChange(filter) },
+          label = { Text(filter.name) },
+        )
+      }
+    }
+
+    HorizontalDivider(
+      modifier = Modifier.padding(vertical = 16.dp),
+      color = AppTheme.colorScheme.outlineVariant,
+    )
+
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text(
+        text = "Saved only",
+        style = MaterialTheme.typography.bodyMedium,
+        color = AppTheme.colorScheme.onSurface,
+      )
+      Switch(checked = savedOnly, onCheckedChange = { onToggleSavedOnly() })
+    }
+
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text(
+        text = "Inline video autoplay",
+        style = MaterialTheme.typography.bodyMedium,
+        color = AppTheme.colorScheme.onSurface,
+      )
+      Switch(checked = inlineAutoplay, onCheckedChange = { onToggleInlineAutoplay() })
+    }
+
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text(
+        text = "Dual-pane layout",
+        style = MaterialTheme.typography.bodyMedium,
+        color = AppTheme.colorScheme.onSurface,
+      )
+      Switch(
+        checked = DualPanePreference.enabled.value,
+        onCheckedChange = { DualPanePreference.enabled.value = it },
+      )
+    }
+
+    Spacer(Modifier.height(4.dp))
+
+    TextButton(
+      onClick = onOpenActivity,
+      modifier = Modifier.align(Alignment.End),
+    ) {
+      Text("Activity & Health", color = AppTheme.colorScheme.primary)
+    }
   }
 }
 
@@ -322,7 +498,7 @@ private fun FilterOptionTile(
     modifier =
       modifier
         .requiredHeightIn(min = 52.dp)
-        .clip(FilterTileShape)
+        .clip(if (LocalVisuals.current.variant == ThemeVariant.Metro) RoundedCornerShape(0.dp) else FilterTileShape)
         .drawBehind { drawRect(backgroundColor) }
         .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
         .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -371,7 +547,7 @@ private fun SortOptionTile(
     modifier =
       modifier
         .requiredHeightIn(min = 44.dp)
-        .clip(FilterTileShape)
+        .clip(if (LocalVisuals.current.variant == ThemeVariant.Metro) RoundedCornerShape(0.dp) else FilterTileShape)
         .drawBehind { drawRect(backgroundColor) }
         .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
         .padding(horizontal = 16.dp, vertical = 10.dp),

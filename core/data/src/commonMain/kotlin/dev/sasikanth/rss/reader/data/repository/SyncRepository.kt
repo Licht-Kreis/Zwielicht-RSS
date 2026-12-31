@@ -139,7 +139,7 @@ class SyncRepository(
     return withContext(dispatchersProvider.databaseRead) {
       postQueries
         .recentReadPostsBlocking(limit = limit) { id, updatedAt ->
-          ReadPostSyncEntity(id, updatedAt?.toEpochMilliseconds() ?: 0L)
+          ReadPostSyncEntity(id, updatedAt.toEpochMilliseconds())
         }
         .executeAsList()
     }

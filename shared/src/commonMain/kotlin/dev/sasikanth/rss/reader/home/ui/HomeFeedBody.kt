@@ -31,6 +31,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import dev.sasikanth.rss.reader.media.InlineAutoplayCoordinator
 import dev.sasikanth.rss.reader.media.LocalInlineAutoplay
 import dev.sasikanth.rss.reader.media.LocalInlineAutoplayEnabled
@@ -66,6 +67,8 @@ import dev.sasikanth.rss.reader.ui.FloatingExitEffectSpec
 import dev.sasikanth.rss.reader.ui.lightEnterVertical
 import dev.sasikanth.rss.reader.ui.verticalAlphaEdgeFade
 import kotlinx.collections.immutable.ImmutableList
+import dev.sasikanth.rss.reader.media.INLINE_AUTOPLAY_LIMIT_MS
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.Res
@@ -88,6 +91,12 @@ internal fun HomeFeedBody(
   dispatch: (HomeEvent) -> Unit,
   onAddFeedClick: () -> Unit,
   onMenuClick: (() -> Unit)?,
+  mediaFilter: FeedMediaFilter = FeedMediaFilter.All,
+  savedOnly: Boolean = false,
+  showActivityDialog: Boolean = false,
+  onMediaFilterChange: (FeedMediaFilter) -> Unit = {},
+  onToggleSavedOnly: () -> Unit = {},
+  onShowActivityDialogChange: (Boolean) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val pullToRefreshState = rememberPullToRefreshState()
@@ -109,20 +118,22 @@ internal fun HomeFeedBody(
   if (hasFeeds == null || posts == null) return
 
   val scrollbarHoverState = rememberScrollbarHoverState()
-  var mediaFilterName by rememberSaveable { mutableStateOf(FeedMediaFilter.All.name) }
-  var savedOnly by rememberSaveable { mutableStateOf(false) }
-  var showActivityDialog by rememberSaveable { mutableStateOf(false) }
   val feedLayoutMode = state.feedLayoutMode
-  val mediaFilter =
-    remember(mediaFilterName) {
-      FeedMediaFilter.entries.firstOrNull { it.name == mediaFilterName } ?: FeedMediaFilter.All
-    }
   val recordPostOpen: (ResolvedPost) -> Unit = { opened ->
     dispatch(HomeEvent.RecordArchiveOpen(opened.id))
   }
   val inlineAutoplayCoordinator = remember { InlineAutoplayCoordinator() }
   DisposableEffect(inlineAutoplayCoordinator) {
     onDispose { inlineAutoplayCoordinator.clear() }
+  }
+  LaunchedEffect(state.inlineVideoAutoplay, inlineAutoplayCoordinator.activePostId) {
+    val currentId = inlineAutoplayCoordinator.activePostId
+    if (state.inlineVideoAutoplay && currentId != null) {
+      delay(INLINE_AUTOPLAY_LIMIT_MS)
+      if (inlineAutoplayCoordinator.activePostId == currentId && inlineAutoplayCoordinator.candidateCount > 1) {
+        inlineAutoplayCoordinator.advanceToNext(currentId)
+      }
+    }
   }
   PullToRefreshContent(
     pullToRefreshState = pullToRefreshState,
@@ -242,15 +253,15 @@ internal fun HomeFeedBody(
           savedOnly = savedOnly,
           inlineAutoplay = state.inlineVideoAutoplay,
           onFeedLayoutModeChange = { dispatch(HomeEvent.ChangeFeedLayoutMode(it)) },
-          onMediaFilterChange = { mediaFilterName = it.name },
-          onToggleSavedOnly = { savedOnly = !savedOnly },
+          onMediaFilterChange = onMediaFilterChange,
+          onToggleSavedOnly = onToggleSavedOnly,
           onToggleInlineAutoplay = {
             dispatch(HomeEvent.UpdateInlineVideoAutoplay(!state.inlineVideoAutoplay))
           },
-          onOpenActivity = { showActivityDialog = true },
+          onOpenActivity = { onShowActivityDialogChange(true) },
           onClearArchiveFilters = {
-            mediaFilterName = FeedMediaFilter.All.name
-            savedOnly = false
+            onMediaFilterChange(FeedMediaFilter.All)
+            if (savedOnly) onToggleSavedOnly()
           },
           modifier = listScrimModifier,
         )
@@ -291,9 +302,9 @@ internal fun HomeFeedBody(
       visits = state.archiveActivity.visits,
       opens = state.archiveActivity.opens,
       distinctOpenedCount = state.archiveActivity.openedIds.size,
-      onSelectMediaFilter = { mediaFilterName = it.name },
+      onSelectMediaFilter = onMediaFilterChange,
       onResetActivity = { dispatch(HomeEvent.ResetArchiveActivity) },
-      onDismiss = { showActivityDialog = false },
+      onDismiss = { onShowActivityDialogChange(false) },
     )
   }
 }

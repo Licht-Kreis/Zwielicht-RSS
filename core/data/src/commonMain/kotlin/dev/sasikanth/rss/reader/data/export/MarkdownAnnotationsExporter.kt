@@ -31,6 +31,7 @@ import io.github.vinceglb.filekit.write
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import me.tatarka.inject.annotations.Inject
 
@@ -109,7 +110,7 @@ class MarkdownAnnotationsExporter(
       annotatedPost: AnnotatedPost,
       authors: List<String> = emptyList(),
       format: MarkdownExportFormat = MarkdownExportFormat.Obsidian,
-      timeZone: TimeZone = TimeZone.currentSystemDefault(),
+      timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     ): String {
       return when (format) {
         MarkdownExportFormat.Obsidian -> formatObsidian(annotatedPost, authors, timeZone)
@@ -120,7 +121,7 @@ class MarkdownAnnotationsExporter(
     fun formatCombined(
       posts: List<Pair<AnnotatedPost, List<String>>>,
       format: MarkdownExportFormat,
-      timeZone: TimeZone = TimeZone.currentSystemDefault(),
+      timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     ): String {
       val separator =
         when (format) {
@@ -152,7 +153,7 @@ class MarkdownAnnotationsExporter(
     fun buildZipBytes(
       posts: List<Pair<AnnotatedPost, List<String>>>,
       format: MarkdownExportFormat,
-      timeZone: TimeZone = TimeZone.currentSystemDefault(),
+      timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     ): ByteArray {
       val usedNames = mutableSetOf<String>()
       val entries =

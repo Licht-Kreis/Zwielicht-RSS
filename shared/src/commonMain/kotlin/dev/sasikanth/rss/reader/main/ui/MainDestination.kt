@@ -50,9 +50,6 @@ internal enum class MainDestination(
   val label: StringResource,
   val customLabel: String? = null,
 ) {
-  @androidx.compose.runtime.Composable
-  fun displayName(): String = customLabel ?: org.jetbrains.compose.resources.stringResource(label)
-
   Home(icon = TwineIcons.Home, selectedIcon = TwineIcons.HomeFilled, label = Res.string.screenHome),
   Search(
     icon = TwineIcons.Search,
@@ -95,6 +92,10 @@ internal enum class MainDestination(
     selectedIcon = TwineIcons.SettingsFilled,
     label = Res.string.settings,
   ),
+  ;
+
+  @androidx.compose.runtime.Composable
+  fun displayName(): String = customLabel ?: org.jetbrains.compose.resources.stringResource(label)
 }
 
 internal fun DrawerNavigationItem.toMainDestination(): MainDestination =

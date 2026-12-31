@@ -60,6 +60,7 @@ import dev.sasikanth.rss.reader.feeds.FeedsEvent
 import dev.sasikanth.rss.reader.main.ui.MainDestination
 import dev.sasikanth.rss.reader.main.ui.NavigationDrawerContent
 import dev.sasikanth.rss.reader.media.SiteBackdrop
+import dev.sasikanth.rss.reader.media.forwardBackdropImpulses
 import dev.sasikanth.rss.reader.media.siteSceneActive
 import dev.sasikanth.rss.reader.resources.icons.Platform
 import dev.sasikanth.rss.reader.resources.icons.platform
@@ -172,6 +173,7 @@ internal fun AppNavigationHost(
       Box(
         modifier =
           Modifier.fillMaxSize()
+            .forwardBackdropImpulses()
             .then(
               if (!hasPointer) {
                 Modifier.detectPointerInput(onDetectPointer)

@@ -56,6 +56,7 @@ import dev.sasikanth.rss.reader.components.TranslucentButton
 import dev.sasikanth.rss.reader.core.model.local.Feed
 import dev.sasikanth.rss.reader.core.model.local.FeedGroup
 import dev.sasikanth.rss.reader.core.model.local.PostsSortOrder
+import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
 import dev.sasikanth.rss.reader.core.model.local.PostsType
 import dev.sasikanth.rss.reader.core.model.local.Source
 import dev.sasikanth.rss.reader.resources.icons.ArrowBack
@@ -98,6 +99,15 @@ internal fun HomeTopAppBar(
   onShowPostsSortFilter: () -> Unit,
   onApplyPostsSortFilter: (PostsType, PostsSortOrder) -> Unit,
   onDismissPostsSortFilter: () -> Unit,
+  feedLayoutMode: FeedLayoutMode = FeedLayoutMode.List,
+  mediaFilter: FeedMediaFilter = FeedMediaFilter.All,
+  savedOnly: Boolean = false,
+  inlineAutoplay: Boolean = false,
+  onFeedLayoutModeChange: (FeedLayoutMode) -> Unit = {},
+  onMediaFilterChange: (FeedMediaFilter) -> Unit = {},
+  onToggleSavedOnly: () -> Unit = {},
+  onToggleInlineAutoplay: () -> Unit = {},
+  onOpenActivity: () -> Unit = {},
   modifier: Modifier = Modifier,
   showBackButton: Boolean = false,
   isDrawerOpen: Boolean = false,
@@ -164,6 +174,15 @@ internal fun HomeTopAppBar(
               postsSortOrder = postsSortOrder,
               onApply = onApplyPostsSortFilter,
               onDismiss = onDismissPostsSortFilter,
+              feedLayoutMode = feedLayoutMode,
+              mediaFilter = mediaFilter,
+              savedOnly = savedOnly,
+              inlineAutoplay = inlineAutoplay,
+              onFeedLayoutModeChange = onFeedLayoutModeChange,
+              onMediaFilterChange = onMediaFilterChange,
+              onToggleSavedOnly = onToggleSavedOnly,
+              onToggleInlineAutoplay = onToggleInlineAutoplay,
+              onOpenActivity = onOpenActivity,
             )
           }
         }

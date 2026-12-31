@@ -150,15 +150,89 @@ internal fun SiteBackdrop(modifier: Modifier = Modifier) {
                 center = Offset(px, py),
               )
               if (age < 2.2f) {
-                val t = (age / 2.2f).coerceIn(0f, 1f)
-                val ringRadius = max(size.width, size.height) * (0.04f + t * 0.55f)
-                val alpha = (1f - t) * 0.55f
-                drawCircle(
-                  color = (if (metro) Color(0xff20d5ff) else Color(0xffffd68d)).copy(alpha = alpha),
-                  radius = ringRadius,
-                  center = Offset(px, py),
-                  style = Stroke(width = (3f * (1f - t) + 1f).dp.toPx()),
-                )
+                val w = size.width
+                val h = size.height
+                if (metro) {
+                  // Website ambient.js cascade('burst'): Manhattan diamond of flipping tiles
+                  val side = max(56.dp.toPx(), min(w, h) * 0.145f)
+                  val cx = floor(px / side).toInt()
+                  val cy = floor(py / side).toInt()
+                  val cols = ceil(w / side).toInt()
+                  val rows = ceil(h / side).toInt()
+                  val elapsedMs = age * 1000f
+                  // Center .tile-pulse flash matching ambient.js tap()
+                  if (elapsedMs < 560f && cx in 0 until cols && cy in 0 until rows) {
+                    val ct = (elapsedMs / 560f).coerceIn(0f, 1f)
+                    val ca = (1f - ct).pow(1.6f) * 0.65f
+                    val gap = 2.dp.toPx()
+                    drawRect(
+                      color = Color(0xff20d5ff).copy(alpha = ca * 0.45f),
+                      topLeft = Offset(cx * side, cy * side),
+                      size = Size(side - gap, side - gap),
+                    )
+                    drawRect(
+                      color = Color(0xffb8f2ff).copy(alpha = ca),
+                      topLeft = Offset(cx * side, cy * side),
+                      size = Size(side - gap, side - gap),
+                      style = Stroke(width = 1.5.dp.toPx()),
+                    )
+                  }
+                  for (i in -3..3) {
+                    for (j in -3..3) {
+                      val dist = abs(i) + abs(j)
+                      if (dist == 0 || dist > 3) continue
+                      val tx = cx + i
+                      val ty = cy + j
+                      if (tx < 0 || tx >= cols || ty < 0 || ty >= rows) continue
+                      val startMs = (dist - 1) * 128f
+                      val local = ((elapsedMs - startMs) / 940f).coerceIn(0f, 1f)
+                      if (local <= 0f || local >= 1f) continue
+                      val horizontal = abs(i) > abs(j)
+                      val angle = local * PI.toFloat()
+                      val scale = abs(cos(angle)).coerceAtLeast(0.06f)
+                      val strength = (0.60f - dist * 0.11f) * sin(local * PI).toFloat()
+                      val gap = 2.dp.toPx()
+                      val tw = if (horizontal) (side - gap) * scale else (side - gap)
+                      val th = if (horizontal) (side - gap) else (side - gap) * scale
+                      val left = tx * side + ((side - gap) - tw) * 0.5f
+                      val top = ty * side + ((side - gap) - th) * 0.5f
+                      drawRect(
+                        color = Color(0xff20d5ff).copy(alpha = strength * 0.45f),
+                        topLeft = Offset(left, top),
+                        size = Size(tw, th),
+                      )
+                      drawRect(
+                        color = Color(0xffb8f2ff).copy(alpha = strength * 0.72f),
+                        topLeft = Offset(left, top),
+                        size = Size(tw, th),
+                        style = Stroke(width = 1.dp.toPx()),
+                      )
+                    }
+                  }
+                } else {
+                  // Fluent dual concentric luminous silk ripples
+                  val t = (age / 2.2f).coerceIn(0f, 1f)
+                  val maxR = max(w, h) * 0.56f
+                  val r1 = max(w, h) * 0.03f + maxR * t
+                  val a1 = (1f - t).pow(1.4f) * 0.55f
+                  drawCircle(
+                    color = Color(0xffffd68d).copy(alpha = a1),
+                    radius = r1,
+                    center = Offset(px, py),
+                    style = Stroke(width = (3.2f * (1f - t) + 1f).dp.toPx()),
+                  )
+                  val t2 = ((age - 0.18f) / 2.02f).coerceIn(0f, 1f)
+                  if (t2 > 0f) {
+                    val r2 = max(w, h) * 0.02f + maxR * 0.85f * t2
+                    val a2 = (1f - t2).pow(1.3f) * 0.48f
+                    drawCircle(
+                      color = Color(0xffc7a8ff).copy(alpha = a2),
+                      radius = r2,
+                      center = Offset(px, py),
+                      style = Stroke(width = (2.2f * (1f - t2) + 0.8f).dp.toPx()),
+                    )
+                  }
+                }
               }
             }
           }

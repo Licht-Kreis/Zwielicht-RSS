@@ -44,6 +44,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import me.tatarka.inject.annotations.Inject
 
 @Inject
@@ -829,7 +830,7 @@ class PostRepository(
     filters: SearchFilters = SearchFilters.DEFAULT,
     sessionPostIds: List<String> = emptyList(),
     now: Instant = Clock.System.now(),
-    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     limit: Long = 50L,
   ): List<SearchAuthor> =
     postSearchStore.searchAuthors(
@@ -856,7 +857,7 @@ class PostRepository(
       ),
     sessionPostIds: List<String> = emptyList(),
     now: Instant = Clock.System.now(),
-    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
   ): PagingSource<Int, ResolvedPost> =
     postSearchStore.search(
       searchQuery,

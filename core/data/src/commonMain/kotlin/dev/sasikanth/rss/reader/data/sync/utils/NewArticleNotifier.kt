@@ -29,7 +29,8 @@ import kotlin.time.Instant
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import me.tatarka.inject.annotations.Inject
 
@@ -84,7 +85,9 @@ class NewArticleNotifier(
 
     val lastRefreshedAtInstant =
       lastRefreshedAt
-        ?: refreshPolicy.lastRefreshedAtFlow.first().toInstant(TimeZone.currentSystemDefault())
+        ?: refreshPolicy.lastRefreshedAtFlow
+          .first()
+          .toInstant(TimeZoneContext.System.currentTimeZone(), TransitionHandler.USE_OFFSET_BEFORE)
     val now = Clock.System.now()
 
     val postsAfter = now.minus(24.hours)

@@ -100,10 +100,13 @@ internal fun rememberAppAdaptivePaneLayoutState(
   val containerSize = LocalWindowInfo.current.containerSize
   val windowWidth = with(density) { containerSize.width.toDp() }
   val windowHeight = with(density) { containerSize.height.toDp() }
+  val userDualPaneEnabled = DualPanePreference.enabled.value
   val isSplitCapableWindow =
-    windowInfo.windowSizeClass.isWidthAtLeastBreakpoint(
-      WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
-    )
+    userDualPaneEnabled &&
+      (windowWidth >= 700.dp ||
+        windowInfo.windowSizeClass.isWidthAtLeastBreakpoint(
+          WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
+        ))
   val isFloatingPaneLayout = isSplitCapableWindow
   val collapsedNavigationWidth =
     inlineNavigationPaneWidth(
@@ -134,6 +137,8 @@ internal fun rememberAppAdaptivePaneLayoutState(
     calculateDefaultListPaneContentWidth(
       usableWindowWidth = usableWindowWidth,
       hasInlineNavigation = hasInlineNavigation,
+      navigationWidth = navigationWidth,
+      partitionSpacerSize = if (isFloatingPaneLayout) FoldablePaneCenterGutter else 0.dp,
     )
   val listPaneWidth =
     if (hasInlineNavigation) {
@@ -155,7 +160,8 @@ internal fun rememberAppAdaptivePaneLayoutState(
     remember(backStack) { derivedStateOf { backStack.any { it.isSettingsDetailRoute() } } }
   val isReaderExpanded = isSplitCapableWindow && isReaderPaneExpanded && hasReaderOnBackStack
   val forceSinglePane =
-    isFloatingPaneLayout &&
+    !userDualPaneEnabled ||
+      isFloatingPaneLayout &&
       shouldForceSinglePaneOnFoldable(
         selectedDestination = foldablePaneHostState.selectedDestination,
         showReaderView = showReaderView,
@@ -592,5 +598,5 @@ internal class AppAdaptivePaneLayoutState(
 
 private class FloatRef(var value: Float)
 
-private val MinReaderPaneWidth = 360.dp
-private val MinListPaneContentWidth = 320.dp
+private val MinReaderPaneWidth = 320.dp
+private val MinListPaneContentWidth = 290.dp

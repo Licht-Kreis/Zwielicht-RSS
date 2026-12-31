@@ -20,6 +20,7 @@ package dev.sasikanth.rss.reader.app
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
@@ -43,7 +44,11 @@ internal fun calculateReaderPaneScaffoldDirective(
         excludedBounds = emptyList(),
       )
     windowWidth < requiredTwoPaneWidth -> baseDirective.copy(maxHorizontalPartitions = 1)
-    else -> baseDirective.copy(horizontalPartitionSpacerSize = partitionSpacerSize)
+    else ->
+      baseDirective.copy(
+        maxHorizontalPartitions = 2,
+        horizontalPartitionSpacerSize = partitionSpacerSize,
+      )
   }
 }
 
@@ -73,9 +78,15 @@ internal fun shouldUseListDetailForSinglePane(
 internal fun calculateDefaultListPaneContentWidth(
   usableWindowWidth: Dp,
   hasInlineNavigation: Boolean,
+  navigationWidth: Dp = 0.dp,
+  partitionSpacerSize: Dp = 0.dp,
 ): Dp {
-  if (hasInlineNavigation) return 420.dp
-  return (usableWindowWidth * 0.43f).coerceIn(360.dp, 420.dp)
+  val halfWidth = ((usableWindowWidth - partitionSpacerSize) * 0.5f).coerceAtLeast(290.dp)
+  return if (hasInlineNavigation) {
+    (halfWidth - navigationWidth).coerceAtLeast(290.dp)
+  } else {
+    halfWidth
+  }
 }
 
 internal fun calculateListPaneWidthRange(
@@ -110,4 +121,10 @@ internal fun calculateAnimatedFirstPaneWidthPx(
 ): Int {
   val clampedMax = maxFirstPaneWidthPx.coerceAtLeast(minFirstPaneWidthPx)
   return (drawerSlotWidthPx + listPaneContentWidthPx).coerceIn(minFirstPaneWidthPx, clampedMax)
+}
+
+
+/** Shared reactive toggle allowing users to freely enable or disable dual-pane layout. */
+internal object DualPanePreference {
+  val enabled = mutableStateOf(true)
 }

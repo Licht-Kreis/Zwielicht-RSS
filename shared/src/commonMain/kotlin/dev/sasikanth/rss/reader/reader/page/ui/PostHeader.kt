@@ -177,8 +177,7 @@ internal fun PostHeader(
     }
 
     if (
-      media.size <= 1 &&
-        media.firstOrNull()?.video != true &&
+      media.isEmpty() &&
         postImage?.startsWith("https://") == true &&
         !dev.sasikanth.rss.reader.utils.LocalBlockImage.current
     ) {

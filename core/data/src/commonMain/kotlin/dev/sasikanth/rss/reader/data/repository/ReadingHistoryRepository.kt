@@ -36,7 +36,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import me.tatarka.inject.annotations.Inject
 
 @Inject
@@ -60,7 +60,7 @@ class ReadingHistoryRepository(
       .throttleLeading(STATS_DEBOUNCE)
       .map {
         withContext(dispatchersProvider.databaseRead) {
-          val timeZone = TimeZone.currentSystemDefault()
+          val timeZone = TimeZoneContext.System.currentTimeZone()
           val now = Clock.System.now()
           val startInstant = ReadingStatisticsCalculator.periodStartInstant(period, now, timeZone)
 
@@ -95,16 +95,16 @@ class ReadingHistoryRepository(
             LongArray(24).also { arr ->
               if (startInstant == null) {
                 readingHistoryQueries.hourlyReadCountsAll().executeAsList().forEach { row ->
-                  val hour = row.readHour?.toInt()
-                  if (hour != null && hour in 0..23) arr[hour] = row.readCount
+                  val hour = row.readHour
+                  if (hour in 0L..23L) arr[hour.toInt()] = row.readCount
                 }
               } else {
                 readingHistoryQueries
                   .hourlyReadCountsInRange(startDate = startInstant)
                   .executeAsList()
                   .forEach { row ->
-                    val hour = row.readHour?.toInt()
-                    if (hour != null && hour in 0..23) arr[hour] = row.readCount
+                    val hour = row.readHour
+                    if (hour in 0L..23L) arr[hour.toInt()] = row.readCount
                   }
               }
             }
@@ -156,7 +156,7 @@ class ReadingHistoryRepository(
       .throttleLeading(STATS_DEBOUNCE)
       .map {
         withContext(dispatchersProvider.databaseRead) {
-          val timeZone = TimeZone.currentSystemDefault()
+          val timeZone = TimeZoneContext.System.currentTimeZone()
           val now = Clock.System.now()
           val distinctDates =
             readingHistoryQueries.distinctReadLocalDatesAsc().executeAsList().mapNotNull {

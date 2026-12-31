@@ -52,18 +52,39 @@ internal fun Modifier.forwardBackdropImpulses(): Modifier =
   pointerInput(Unit) {
     awaitPointerEventScope {
       var lastEmitMs = 0L
+      var downX = 0f
+      var downY = 0f
+      var downAtMs = 0L
+      var downValid = false
       while (true) {
-        val event = awaitPointerEvent(PointerEventPass.Initial)
+        val event = awaitPointerEvent(PointerEventPass.Final)
         val change = event.changes.firstOrNull() ?: continue
+        if (change.isConsumed) {
+          downValid = false
+          continue
+        }
         val w = size.width.coerceAtLeast(1).toFloat()
         val h = size.height.coerceAtLeast(1).toFloat()
-        val nx = change.position.x / w
-        val ny = change.position.y / h
+        val x = change.position.x
+        val y = change.position.y
+        val nx = x / w
+        val ny = y / h
         val now = change.uptimeMillis
-        if (!change.pressed && change.previousPressed) {
-          BackdropImpulseBus.emitTap(nx, ny)
-          lastEmitMs = now
-        } else if (now - lastEmitMs >= 36L) {
+        if (change.pressed && !change.previousPressed) {
+          downX = x
+          downY = y
+          downAtMs = now
+          downValid = true
+        } else if (!change.pressed && change.previousPressed) {
+          val dx = x - downX
+          val dy = y - downY
+          val isTap = downValid && (now - downAtMs) <= 600L && (dx * dx + dy * dy) <= 144f
+          downValid = false
+          if (isTap) {
+            BackdropImpulseBus.emitTap(nx, ny)
+            lastEmitMs = now
+          }
+        } else if (now - lastEmitMs >= 36L && !change.pressed) {
           BackdropImpulseBus.emitMove(nx, ny)
           lastEmitMs = now
         }

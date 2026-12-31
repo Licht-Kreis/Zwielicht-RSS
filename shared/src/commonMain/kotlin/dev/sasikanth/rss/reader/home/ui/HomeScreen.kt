@@ -31,6 +31,7 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -412,6 +413,14 @@ private fun HomeContent(
     }
   val showNowPlayingTrack = showNowPlaying && hasActiveTrack
   var playerPanelMode by remember { mutableStateOf(HomePlayerPanelMode.Collapsed) }
+  var archiveMediaFilterName by rememberSaveable { mutableStateOf(FeedMediaFilter.All.name) }
+  var archiveSavedOnly by rememberSaveable { mutableStateOf(false) }
+  var showArchiveActivityDialog by rememberSaveable { mutableStateOf(false) }
+  val archiveMediaFilter =
+    remember(archiveMediaFilterName) {
+      FeedMediaFilter.entries.firstOrNull { it.name == archiveMediaFilterName } ?: FeedMediaFilter.All
+    }
+
   val isPlayerPanelExpanded = playerPanelMode != HomePlayerPanelMode.Collapsed
 
   LaunchedEffect(showNowPlayingTrack) {
@@ -485,6 +494,17 @@ private fun HomeContent(
         dispatch(HomeEvent.OnPostsSortFilterApplied(postsType, postsSortOrder))
       },
       onDismiss = { dispatch(HomeEvent.ShowPostsSortFilter(show = false)) },
+      feedLayoutMode = state.feedLayoutMode,
+      mediaFilter = archiveMediaFilter,
+      savedOnly = archiveSavedOnly,
+      inlineAutoplay = state.inlineVideoAutoplay,
+      onFeedLayoutModeChange = { dispatch(HomeEvent.ChangeFeedLayoutMode(it)) },
+      onMediaFilterChange = { archiveMediaFilterName = it.name },
+      onToggleSavedOnly = { archiveSavedOnly = !archiveSavedOnly },
+      onToggleInlineAutoplay = {
+        dispatch(HomeEvent.UpdateInlineVideoAutoplay(!state.inlineVideoAutoplay))
+      },
+      onOpenActivity = { showArchiveActivityDialog = true },
     )
   }
 
@@ -614,6 +634,17 @@ private fun HomeContent(
               dispatch(HomeEvent.OnPostsSortFilterApplied(postsType, postsSortOrder))
             },
             onDismissPostsSortFilter = { dispatch(HomeEvent.ShowPostsSortFilter(show = false)) },
+            feedLayoutMode = latestState.feedLayoutMode,
+            mediaFilter = archiveMediaFilter,
+            savedOnly = archiveSavedOnly,
+            inlineAutoplay = latestState.inlineVideoAutoplay,
+            onFeedLayoutModeChange = { dispatch(HomeEvent.ChangeFeedLayoutMode(it)) },
+            onMediaFilterChange = { archiveMediaFilterName = it.name },
+            onToggleSavedOnly = { archiveSavedOnly = !archiveSavedOnly },
+            onToggleInlineAutoplay = {
+              dispatch(HomeEvent.UpdateInlineVideoAutoplay(!latestState.inlineVideoAutoplay))
+            },
+            onOpenActivity = { showArchiveActivityDialog = true },
             onMarkPostsAsRead = { dispatch(HomeEvent.MarkPostsAsRead(it)) },
           )
         },
@@ -677,6 +708,12 @@ private fun HomeContent(
             dispatch = dispatch,
             onAddFeedClick = { feedsDispatch(FeedsEvent.OnNewFeedClicked) },
             onMenuClick = onMenuClick,
+            mediaFilter = archiveMediaFilter,
+            savedOnly = archiveSavedOnly,
+            showActivityDialog = showArchiveActivityDialog,
+            onMediaFilterChange = { archiveMediaFilterName = it.name },
+            onToggleSavedOnly = { archiveSavedOnly = !archiveSavedOnly },
+            onShowActivityDialogChange = { showArchiveActivityDialog = it },
           )
         },
       )

@@ -48,7 +48,18 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.runtime.rememberCoroutineScope
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
+import dev.sasikanth.rss.reader.media.GalleryPages
+import dev.sasikanth.rss.reader.media.rememberAttachments
+import dev.sasikanth.rss.reader.platform.LocalLinkHandler
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.PostItemReadAlphaSpec
 import dev.sasikanth.rss.reader.ui.PostSharedElementScope
@@ -80,6 +91,10 @@ internal fun FeaturedPostItem(
   featuredImage: @Composable (cornerRadiusProvider: (() -> Dp)?) -> Unit,
 ) {
   var readStatus by remember(item.id, item.read) { mutableStateOf(item.read) }
+  var showLightbox by remember(item.id) { mutableStateOf(false) }
+  val attachments = rememberAttachments(item)
+  val scope = rememberCoroutineScope()
+  val linkHandler = LocalLinkHandler.current
   val readAlpha =
     rememberLazyAnimatedFloat(
       key = item.id,
@@ -135,12 +150,12 @@ internal fun FeaturedPostItem(
             start = FeaturedItemHighlightPadding,
             top = FeaturedItemHighlightPadding,
             end = FeaturedItemHighlightPadding,
-            bottom = 16.dp,
+            bottom = 8.dp,
           )
     ) {
       val density = LocalDensity.current
       val titleTextStyle = MaterialTheme.typography.headlineMedium
-      val titleMaxLines = 3
+      val titleMaxLines = 2
       val titleFiller = remember(item.link) { TitleFiller() }
 
       Box(modifier = Modifier) {
@@ -157,12 +172,21 @@ internal fun FeaturedPostItem(
           } else {
             null
           }
-        Box(modifier = imageTransition?.modifier ?: Modifier) {
+        Box(
+          modifier =
+            (imageTransition?.modifier ?: Modifier).clickable {
+              if (attachments.isNotEmpty()) {
+                showLightbox = true
+              } else {
+                onClick()
+              }
+            }
+        ) {
           featuredImage(imageTransition?.cornerRadiusProvider)
         }
       }
 
-      Spacer(Modifier.height(16.dp))
+      Spacer(Modifier.height(10.dp))
 
       val isDarkTheme = AppTheme.isDark
       val displayTitle =
@@ -196,27 +220,34 @@ internal fun FeaturedPostItem(
         },
       )
 
-      Spacer(Modifier.height(8.dp))
+      Spacer(Modifier.height(4.dp))
 
       Text(
         text = displayDescription,
         style = MaterialTheme.typography.bodyMedium,
         color = { colorScheme.outline },
-        minLines = 3,
-        maxLines = 3,
+        minLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-      )
-
-      Spacer(
-        Modifier.layout { measurable, _ ->
-          val height = titleFiller.heightPx.roundToInt()
-          val placeable = measurable.measure(Constraints.fixed(width = 0, height = height))
-          layout(0, height) { placeable.place(0, 0) }
-        }
       )
 
       Spacer(modifier = Modifier.requiredHeight(4.dp))
 
+      val channelHandle = remember(item.feedName, item.link, item.feedHomepageLink) { resolveChannelHandle(item.feedName, item.link, item.feedHomepageLink) }
+      val compactDate = remember(item.date) { formatCompactDateTime(item.date) }
+      val metaParts = buildList {
+        if (channelHandle != null) add(channelHandle)
+        if (compactDate.isNotEmpty()) add(compactDate)
+      }
+      if (metaParts.isNotEmpty()) {
+        Text(
+          text = metaParts.joinToString(" · "),
+          style = MaterialTheme.typography.labelSmall,
+          color = { colorScheme.outline },
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
       val relativeTimestamp = item.date.formatRelativeTime()
       val durationMetadata =
         remember(item.audioUrl, item.audioDuration, item.link, item.feedContentReadingTime) {
@@ -261,6 +292,21 @@ internal fun FeaturedPostItem(
       )
     }
   }
+
+  if (showLightbox && attachments.isNotEmpty()) {
+    Dialog(
+      onDismissRequest = { showLightbox = false },
+      properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+      GalleryPages(
+        media = attachments,
+        initial = 0,
+        select = {},
+        close = { showLightbox = false },
+        play = { video -> scope.launch { linkHandler.openLink(video.src) } },
+      )
+    }
+  }
 }
 
 /**
@@ -289,3 +335,15 @@ private val featuredItemPadding: PaddingValues
       else -> FeaturedItemCompactPadding
     }
   }
+
+
+internal fun formatCompactDateTime(instant: kotlin.time.Instant): String =
+  runCatching {
+      val dt = instant.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+      val mm = dt.month.number.toString().padStart(2, '0')
+      val dd = dt.day.toString().padStart(2, '0')
+      val hh = dt.hour.toString().padStart(2, '0')
+      val min = dt.minute.toString().padStart(2, '0')
+      "$mm/$dd $hh:$min"
+    }
+    .getOrDefault("")

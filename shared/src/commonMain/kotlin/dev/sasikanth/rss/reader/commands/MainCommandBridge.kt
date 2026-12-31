@@ -88,5 +88,6 @@ internal fun MainDestination.toMenuDestination(): AppMenuDestination =
     MainDestination.Highlights -> AppMenuDestination.Highlights
     MainDestination.Downloads -> AppMenuDestination.Downloads
     MainDestination.Insights -> AppMenuDestination.Insights
+    MainDestination.Planner -> AppMenuDestination.Discovery
     MainDestination.Settings -> AppMenuDestination.Settings
   }

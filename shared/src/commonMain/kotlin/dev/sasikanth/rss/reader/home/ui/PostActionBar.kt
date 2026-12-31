@@ -197,7 +197,7 @@ internal fun PostActionBar(
       SourceInfo(
         modifier =
           Modifier.weight(1f, fill = false)
-            .widthIn(max = 120.dp)
+            .widthIn(max = 180.dp)
             .heightIn(min = IconButtonSize.Small.containerSize)
             .clearAndSetSemantics {},
         postId = sourceSummary.postId.ifBlank { sourceSummary.postLink },

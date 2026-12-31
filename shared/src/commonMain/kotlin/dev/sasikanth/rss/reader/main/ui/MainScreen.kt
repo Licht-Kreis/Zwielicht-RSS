@@ -688,7 +688,7 @@ private fun MainScreenContent(
         entry<Screen.MainDownloads> { currentDownloadsContent() }
         entry<Screen.MainSettings> { currentSettingsContent() }
         entry<Screen.MainDiscovery> { currentDiscoveryContent() }
-        entry<Screen.MainPlanner> { ArchivePlannerScreen() }
+        entry<Screen.MainPlanner> { ArchivePlannerScreen(onBack = onBack) }
         entry<Screen.MainInsights> { currentInsightsContent() }
       }
     }

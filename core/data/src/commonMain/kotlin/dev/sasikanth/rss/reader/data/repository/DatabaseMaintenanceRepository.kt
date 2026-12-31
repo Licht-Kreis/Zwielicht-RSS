@@ -17,6 +17,7 @@
 package dev.sasikanth.rss.reader.data.repository
 
 import app.cash.sqldelight.db.SqlDriver
+import co.touchlab.kermit.Logger
 import dev.sasikanth.rss.reader.core.base.widget.WidgetUpdater
 import dev.sasikanth.rss.reader.data.database.AppConfigQueries
 import dev.sasikanth.rss.reader.data.database.BlockedWordsQueries
@@ -32,6 +33,7 @@ import dev.sasikanth.rss.reader.data.database.TransactionRunner
 import dev.sasikanth.rss.reader.di.scopes.AppScope
 import dev.sasikanth.rss.reader.util.DispatchersProvider
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import me.tatarka.inject.annotations.Inject
 
@@ -80,8 +82,8 @@ class DatabaseMaintenanceRepository(
           postQueries.transactionWithResult {
             postQueries.deleteReadPosts(before = before).executeAsList()
           }
-        runCatching { sqlDriver.execute(null, "PRAGMA optimize;", 0) }
-        runCatching { sqlDriver.execute(null, "PRAGMA incremental_vacuum(1000);", 0) }
+        runMaintenance("PRAGMA optimize;")
+        runMaintenance("PRAGMA incremental_vacuum(1000);")
         deleted
       }
 
@@ -95,10 +97,19 @@ class DatabaseMaintenanceRepository(
     }
   }
 
-  suspend fun optimizeDatabase() {
-    withContext(dispatchersProvider.databaseWrite) {
-      runCatching { sqlDriver.execute(null, "PRAGMA optimize;", 0) }
+  // Maintenance must not turn an already committed deletion into a failed operation.
+  private fun runMaintenance(statement: String) {
+    try {
+      sqlDriver.execute(null, statement, 0).value
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Logger.w(e) { "SQLite maintenance could not run" }
     }
+  }
+
+  suspend fun optimizeDatabase() {
+    withContext(dispatchersProvider.databaseWrite) { runMaintenance("PRAGMA optimize;") }
   }
 
   suspend fun databaseStats(): DatabaseStats {

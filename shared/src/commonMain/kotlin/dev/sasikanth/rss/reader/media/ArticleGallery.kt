@@ -9,6 +9,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.ui.input.pointer.pointerInput
+
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
@@ -38,7 +47,15 @@ import dev.sasikanth.rss.reader.resources.icons.CopyLink
 import dev.sasikanth.rss.reader.resources.icons.Refresh
 import dev.sasikanth.rss.reader.resources.icons.Website
 import dev.sasikanth.rss.reader.utils.toClipEntry
+import io.ktor.client.HttpClient
+import io.ktor.client.request.head
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentLength
+import io.ktor.http.contentType
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -145,6 +162,10 @@ internal fun GalleryPages(
   var feedback by remember { mutableStateOf<String?>(null) }
   val favorites = remember { mutableStateMapOf<String, Boolean>() }
   val isFav = favorites[activeEntry.url] == true
+  var fileMeta by remember(activeEntry.url) { mutableStateOf<MediaFileMeta?>(null) }
+  LaunchedEffect(activeEntry.url) {
+    fileMeta = fetchMediaFileMeta(activeEntry.url, activeEntry.video)
+  }
 
   LaunchedEffect(feedback) {
     if (feedback != null) {
@@ -186,9 +207,18 @@ internal fun GalleryPages(
   }
   val currentSelect by rememberUpdatedState(select)
   LaunchedEffect(pager.settledPage) { currentSelect(pager.settledPage.coerceIn(media.indices)) }
+  val scrimColor =
+    if (isMetro) Color(0xFF001420).copy(alpha = 0.72f * openProgress.value)
+    else Color(0xFF0E1422).copy(alpha = 0.62f * openProgress.value)
+  val chromeColor =
+    if (isMetro) Color(0xFF001B2B).copy(alpha = 0.78f)
+    else Color(0xFF172033).copy(alpha = 0.66f)
+  val chromeBorder =
+    if (isMetro) Color(0xFF20D5FF).copy(alpha = 0.30f)
+    else Color.White.copy(alpha = 0.14f)
   BoxWithConstraints(
     Modifier.fillMaxSize()
-      .background(Color.Black.copy(alpha = openProgress.value))
+      .background(scrimColor)
       .graphicsLayer {
         val p = openProgress.value
         alpha = p
@@ -206,12 +236,12 @@ internal fun GalleryPages(
       }
       .safeDrawingPadding()
   ) {
-    val side = useSideStrip(maxWidth.value, maxHeight.value)
-    val strip = if (media.size > 1) 76.dp else 0.dp
-    val bottomChrome = strip + 56.dp
+    val side = maxWidth >= 900.dp && maxWidth > maxHeight * 1.4f
+    val strip = if (media.size > 1) 68.dp else 0.dp
+    val bottomChrome = strip + 52.dp
     HorizontalPager(
       state = pager,
-      key = { media[it].url },
+      key = { "${it}_${media[it].url}" },
       beyondViewportPageCount = 1,
       flingBehavior =
         PagerDefaults.flingBehavior(
@@ -250,12 +280,88 @@ internal fun GalleryPages(
         }
       } else {
         DisposableEffect(page) { onDispose { zoomed.remove(page) } }
-        Box(Modifier.fillMaxSize().then(transformMod)) {
-          ImageViewerScreen(
-            imageUrl = entry.url,
-            onBack = close,
-            onZoomChange = { zoomed[page] = it },
-            imageDescription = entry.alt.ifBlank { mediaLabel(entry, page, media.size) },
+        var panX by remember(page) { mutableFloatStateOf(0f) }
+        var panY by remember(page) { mutableFloatStateOf(0f) }
+        val isPageZoomed = page == current && viewerZoom > 1.01f
+        LaunchedEffect(isPageZoomed) {
+          zoomed[page] = isPageZoomed
+          if (!isPageZoomed) {
+            panX = 0f
+            panY = 0f
+          }
+        }
+        Box(
+          modifier =
+            Modifier.fillMaxSize()
+              .pointerInput(page, current) {
+                detectTapGestures(
+                  onDoubleTap = {
+                    if (page == current) {
+                      if (viewerZoom > 1.01f) {
+                        viewerZoom = 1f
+                        panX = 0f
+                        panY = 0f
+                      } else {
+                        viewerZoom = 2.5f
+                      }
+                    }
+                  }
+                )
+              }
+              .pointerInput(page, current) {
+                awaitEachGesture {
+                  awaitFirstDown(requireUnconsumed = false)
+                  do {
+                    val event = awaitPointerEvent()
+                    val pressedCount = event.changes.count { it.pressed }
+                    if (page == current) {
+                      if (pressedCount >= 2) {
+                        val zoomChange = event.calculateZoom()
+                        val panChange = event.calculatePan()
+                        val nextZoom = (viewerZoom * zoomChange).coerceIn(0.5f, 4f)
+                        viewerZoom = nextZoom
+                        if (nextZoom > 1.01f) {
+                          val maxX = size.width * (nextZoom - 1f) * 0.6f
+                          val maxY = size.height * (nextZoom - 1f) * 0.6f
+                          panX = (panX + panChange.x).coerceIn(-maxX, maxX)
+                          panY = (panY + panChange.y).coerceIn(-maxY, maxY)
+                        } else {
+                          panX = 0f
+                          panY = 0f
+                        }
+                        event.changes.forEach { if (it.pressed) it.consume() }
+                      } else if (pressedCount == 1 && viewerZoom > 1.01f) {
+                        val panChange = event.calculatePan()
+                        val maxX = size.width * (viewerZoom - 1f) * 0.6f
+                        val maxY = size.height * (viewerZoom - 1f) * 0.6f
+                        panX = (panX + panChange.x).coerceIn(-maxX, maxX)
+                        panY = (panY + panChange.y).coerceIn(-maxY, maxY)
+                        event.changes.forEach { if (it.pressed) it.consume() }
+                      }
+                    }
+                  } while (event.changes.any { it.pressed })
+                }
+              },
+          contentAlignment = Alignment.Center,
+        ) {
+          AsyncImage(
+            url = entry.url,
+            contentDescription = entry.alt.ifBlank { mediaLabel(entry, page, media.size) },
+            contentScale = ContentScale.Fit,
+            size = Size(2048, 2048),
+            modifier =
+              Modifier.fillMaxSize().graphicsLayer {
+                if (page == current) {
+                  scaleX = animZoom
+                  scaleY = animZoom
+                  rotationZ = animAngle
+                  translationX = panX
+                  translationY = panY
+                  if (isMetro) {
+                    cameraDistance = 16f * density
+                  }
+                }
+              },
           )
         }
       }
@@ -267,7 +373,8 @@ internal fun GalleryPages(
         Modifier.align(Alignment.TopCenter)
           .fillMaxWidth()
           .padding(end = if (side) strip else 0.dp)
-          .background(Color.Black.copy(alpha = 0.72f))
+          .background(chromeColor)
+          .border(width = 0.5.dp, color = chromeBorder)
           .padding(horizontal = 8.dp, vertical = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -286,12 +393,17 @@ internal fun GalleryPages(
         Text(
           text =
             buildString {
-              append("${current + 1} / ${media.size} · ${if (activeEntry.video) "Video" else "Image"}")
+              append("${current + 1} / ${media.size}")
+              val typeLabel = fileMeta?.fileType ?: if (activeEntry.video) "VIDEO" else "IMAGE"
+              append(" · $typeLabel")
+              fileMeta?.formattedSize?.let { append(" · $it") }
+              fileMeta?.resolution?.let { append(" · $it") }
               val angle = ((viewerAngle % 360f) + 360f) % 360f
               if (angle > 0.5f) append(" · ${angle.toInt()}°")
             },
           color = Color.White.copy(alpha = 0.75f),
           maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
       }
       IconButton(
@@ -344,16 +456,17 @@ internal fun GalleryPages(
             end = if (side) strip else 0.dp,
             bottom = if (side) 0.dp else strip,
           )
-          .background(Color.Black.copy(alpha = 0.72f))
+          .background(chromeColor)
+          .border(width = 0.5.dp, color = chromeBorder)
           .padding(horizontal = 8.dp, vertical = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.SpaceBetween,
     ) {
       IconButton(
-        enabled = current > 0 && !pager.isScrollInProgress,
+        enabled = current > 0,
         onClick = {
-          val target = (pager.settledPage - 1).coerceIn(0, media.lastIndex)
-          scope.launch { pager.animateScrollToPage(target) }
+          val target = (pager.currentPage - 1).coerceIn(0, media.lastIndex)
+          scope.launch { pager.scrollToPage(target) }
         },
       ) {
         Icon(
@@ -406,16 +519,17 @@ internal fun GalleryPages(
         }
       }
       IconButton(
-        enabled = current < media.lastIndex && !pager.isScrollInProgress,
+        enabled = current < media.lastIndex,
         onClick = {
-          val target = (pager.settledPage + 1).coerceIn(0, media.lastIndex)
-          scope.launch { pager.animateScrollToPage(target) }
+          val target = (pager.currentPage + 1).coerceIn(0, media.lastIndex)
+          scope.launch { pager.scrollToPage(target) }
         },
       ) {
         Icon(
-          TwineIcons.ExpandContent,
-          "Next",
+          imageVector = TwineIcons.ArrowBack,
+          contentDescription = "Next",
           tint = if (current < media.lastIndex) Color.White else Color.White.copy(alpha = 0.35f),
+          modifier = Modifier.graphicsLayer { scaleX = -1f },
         )
       }
     }
@@ -502,7 +616,7 @@ private fun Filmstrip(
   }
   val shape = galleryShape()
   val cells: LazyListScope.() -> Unit = {
-    itemsIndexed(media, key = { _, item -> item.url }) { i, entry ->
+    itemsIndexed(media, key = { i, item -> "${i}_${item.url}" }) { i, entry ->
       val active = i == current
       val label = mediaLabel(entry, i, media.size)
       Box(
@@ -545,7 +659,10 @@ private fun Filmstrip(
     )
   else
     LazyRow(
-      modifier.fillMaxWidth().height(72.dp),
+      modifier.fillMaxWidth().height(68.dp).background(
+        if (LocalVisuals.current.variant == ThemeVariant.Metro) Color(0xFF001B2B).copy(alpha = 0.74f)
+        else Color(0xFF172033).copy(alpha = 0.60f)
+      ),
       state = state,
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -576,3 +693,52 @@ private fun mediaLabel(item: Attachment, index: Int, count: Int) =
   )
 
 private fun Attachment.asVideo() = MarkdownVideo(src = url, poster = poster, isDirect = true)
+
+
+private data class MediaFileMeta(
+  val fileType: String,
+  val formattedSize: String? = null,
+  val resolution: String? = null,
+)
+
+private fun guessExtensionFromUrl(url: String, isVideo: Boolean): String {
+  val clean = url.substringBefore('?').substringBefore('#')
+  val ext = clean.substringAfterLast('.', "").uppercase()
+  return when (ext) {
+    "JPG", "JPEG", "PNG", "WEBP", "GIF", "AVIF", "BMP", "SVG", "MP4", "WEBM", "MOV", "M3U8" -> ext
+    else -> if (isVideo) "VIDEO" else "IMAGE"
+  }
+}
+
+private fun formatFileBytes(bytes: Long): String {
+  if (bytes < 1024L) return "$bytes B"
+  val kb = bytes / 1024.0
+  if (kb < 1024.0) return "${((kb * 10).toInt() / 10.0)} KB"
+  val mb = kb / 1024.0
+  return "${((mb * 10).toInt() / 10.0)} MB"
+}
+
+private suspend fun fetchMediaFileMeta(url: String, isVideo: Boolean): MediaFileMeta =
+  withContext(Dispatchers.Default) {
+    val fallbackType = guessExtensionFromUrl(url, isVideo)
+    val client = HttpClient()
+    try {
+      val response = client.head(url)
+      val cType = response.contentType()?.contentSubtype?.uppercase()
+      val sizeBytes = response.contentLength()
+        ?: response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+      val resolvedType =
+        when {
+          !cType.isNullOrBlank() && cType != "OCTET-STREAM" -> cType.replace("JPEG", "JPG")
+          else -> fallbackType
+        }
+      MediaFileMeta(
+        fileType = resolvedType,
+        formattedSize = sizeBytes?.takeIf { it > 0L }?.let { formatFileBytes(it) },
+      )
+    } catch (_: Exception) {
+      MediaFileMeta(fileType = fallbackType)
+    } finally {
+      client.close()
+    }
+  }

@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import me.tatarka.inject.annotations.Inject
 
@@ -62,7 +62,7 @@ class RefreshPolicy(private val dataStore: DataStore<Preferences>) {
       .distinctUntilChanged()
       .map { timestamp ->
         val instant = if (timestamp != null) Instant.parse(timestamp) else clock.now()
-        instant.toLocalDateTime(TimeZone.currentSystemDefault())
+        instant.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
       }
       .distinctUntilChanged()
 

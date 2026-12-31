@@ -121,11 +121,13 @@ internal class AndroidSecureStorage(
   }
 
   private fun deleteKey() {
-    runCatching {
+    try {
       val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
       if (keyStore.containsAlias(KEY_ALIAS)) {
         keyStore.deleteEntry(KEY_ALIAS)
       }
+    } catch (e: Exception) {
+      Logger.w(e) { "Unable to remove invalidated storage key" }
     }
   }
 
