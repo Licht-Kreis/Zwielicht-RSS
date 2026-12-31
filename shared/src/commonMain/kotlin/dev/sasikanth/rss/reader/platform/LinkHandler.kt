@@ -20,6 +20,17 @@ package dev.sasikanth.rss.reader.platform
 import androidx.compose.runtime.staticCompositionLocalOf
 
 interface LinkHandler {
+  val canCreateCalendarEvent: Boolean
+    get() = false
+
+  fun createCalendarEvent(
+    title: String,
+    details: String,
+    startMillis: Long,
+    endMillis: Long,
+    allDay: Boolean,
+  ): Boolean = false
+
   suspend fun openLink(link: String?, useInAppBrowser: Boolean = false)
 
   suspend fun close()

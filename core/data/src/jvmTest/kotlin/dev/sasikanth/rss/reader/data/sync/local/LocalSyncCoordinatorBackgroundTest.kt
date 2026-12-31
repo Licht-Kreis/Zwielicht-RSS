@@ -102,6 +102,8 @@ class LocalSyncCoordinatorBackgroundTest {
   private lateinit var driver: JdbcSqliteDriver
   private lateinit var database: ReaderDatabase
   private lateinit var testRepositories: TestRepositories
+  private lateinit var feedGroupRepository:
+    dev.sasikanth.rss.reader.data.repository.FeedGroupRepository
   private lateinit var feedRepository: FeedRepository
   private lateinit var postRepository: PostRepository
   private lateinit var settingsRepository: SettingsRepository
@@ -204,6 +206,7 @@ class LocalSyncCoordinatorBackgroundTest {
         database = database,
         dispatchersProvider = dispatchersProvider,
       )
+    feedGroupRepository = testRepositories.feedGroupRepository
     feedRepository = testRepositories.feedRepository
     postRepository = testRepositories.postRepository
 
@@ -299,6 +302,7 @@ class LocalSyncCoordinatorBackgroundTest {
 
     return LocalSyncCoordinator(
       feedFetcher = feedFetcher,
+      feedGroupRepository = feedGroupRepository,
       feedRepository = feedRepository,
       postRepository = postRepository,
       widgetUpdater = NoopWidgetUpdater,

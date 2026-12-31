@@ -16,7 +16,7 @@
   -->
 
 <resources>
-    <string name="app_name" translatable="false">Twine</string>
+    <string name="app_name" translatable="false">Zwielicht RSS</string>
     <string name="feature_tts_title" translatable="false">Article voice engine</string>
 
     <string name="widget_unread_recent_name" translatable="false">Recent unread (Small)</string>
@@ -26,7 +26,6 @@
     <string name="widget_unread_recent_large_name" translatable="false">Recent unread (Large)</string>
     <string name="widget_unread_recent_large_desc" translatable="false">Requires Twine Pro · Shows a list of recent unread articles</string>
     <string name="widget_latest" translatable="false">Latest</string>
-    <string name="widget_required_premium" translatable="false">This widget requires Twine Pro. Tap to upgrade.</string>
     <string name="widget_no_posts" translatable="false">No posts</string>
 
     <string name="widget_preview_sample_title_1" translatable="false">Phones are going to get weird next week</string>

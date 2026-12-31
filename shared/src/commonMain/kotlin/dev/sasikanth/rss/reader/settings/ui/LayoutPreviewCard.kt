@@ -64,7 +64,7 @@ import dev.sasikanth.rss.reader.utils.LocalWindowSizeClass
 import dev.sasikanth.rss.reader.utils.rememberSelectionListState
 import dev.sasikanth.rss.reader.utils.scrollOnMouseWheel
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import twine.shared.generated.resources.homeViewMode
 
@@ -117,7 +117,7 @@ internal fun LayoutPickerRow(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LayoutPreview(homeViewMode: HomeViewMode, previewFontScale: Float) {
-  val timeZone = TimeZone.currentSystemDefault()
+  val timeZone = TimeZoneContext.System.currentTimeZone()
   val mockPost =
     remember(timeZone) {
       ResolvedPost(

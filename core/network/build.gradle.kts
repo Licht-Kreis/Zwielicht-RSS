@@ -21,9 +21,12 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+// Xcode and the iOS simulator toolchain are only available on macOS.
+val buildIos = providers.systemProperty("os.name").get().startsWith("Mac", ignoreCase = true)
+
 kotlin {
   val isFoss =
-    project.findProperty("twine.isFoss")?.toString()?.toBoolean()
+    providers.gradleProperty("twine.isFoss").orNull?.toBoolean()
       ?: gradle.startParameter.taskNames.any { it.contains("Foss", ignoreCase = true) }
 
   jvmToolchain(21)
@@ -46,14 +49,17 @@ kotlin {
     withHostTestBuilder {}.configure {}
     withDeviceTest { instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
   }
-  listOf(iosArm64(), iosSimulatorArm64())
+  if (buildIos) {
+    iosArm64()
+    iosSimulatorArm64()
+  }
 
   sourceSets {
     all { languageSettings.optIn("kotlinx.coroutines.ExperimentalCoroutinesApi") }
 
     commonMain.dependencies {
-      implementation(projects.core.model)
-      implementation(projects.core.base)
+      implementation(project(":core:model"))
+      implementation(project(":core:base"))
 
       implementation(libs.kotlinx.datetime)
       implementation(libs.kotlinx.coroutines)
@@ -86,9 +92,11 @@ kotlin {
       }
     }
 
-    iosMain.dependencies {
-      implementation(libs.ktor.client.darwin)
-      implementation(libs.crashkios.bugsnag)
+    if (buildIos) {
+      iosMain.dependencies {
+        implementation(libs.ktor.client.darwin)
+        implementation(libs.crashkios.bugsnag)
+      }
     }
 
     jvmMain.dependencies { implementation(libs.ktor.client.okhttp) }

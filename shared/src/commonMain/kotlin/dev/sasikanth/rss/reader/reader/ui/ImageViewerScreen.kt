@@ -115,6 +115,7 @@ import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.Res
 import twine.shared.generated.resources.buttonGoBack
 import twine.shared.generated.resources.downloadImage
+import twine.shared.generated.resources.galleryFailure
 import twine.shared.generated.resources.imageSaveFailed
 import twine.shared.generated.resources.imageSavePermissionDenied
 import twine.shared.generated.resources.imageSaved
@@ -131,6 +132,8 @@ internal fun ImageViewerScreen(
   memoryCacheKey: String? = null,
   sourceCornerRadiusDp: Float = 0f,
   sourceAspectRatio: Float = 0f,
+  onZoomChange: ((Boolean) -> Unit)? = null,
+  imageDescription: String? = null,
 ) {
   val imageDownloader = LocalImageDownloader.current
   val snackbarHostState = LocalSnackbarHostState.current
@@ -149,6 +152,8 @@ internal fun ImageViewerScreen(
     sourceCornerRadiusDp = sourceCornerRadiusDp,
     sourceAspectRatio = sourceAspectRatio,
     isDownloading = isDownloading,
+    onZoomChange = onZoomChange,
+    imageDescription = imageDescription,
     onBack = onBack,
     onDownloadClick = {
       if (isDownloading || imageUrl.isBlank()) return@ImageViewerContent
@@ -187,6 +192,8 @@ private fun ImageViewerContent(
   memoryCacheKey: String? = null,
   sourceCornerRadiusDp: Float = 0f,
   sourceAspectRatio: Float = 0f,
+  onZoomChange: ((Boolean) -> Unit)? = null,
+  imageDescription: String? = null,
 ) {
   val sharedTransitionScope = LocalSharedTransitionScope.current
   val animatedVisibilityScope = LocalNavAnimatedContentScopeOrNull.current
@@ -216,6 +223,9 @@ private fun ImageViewerContent(
     }
 
   val zoomableState = rememberZoomableState(config = ImageViewerZoomConfig)
+  if (onZoomChange != null) {
+    LaunchedEffect(zoomableState.isZoomed, onZoomChange) { onZoomChange(zoomableState.isZoomed) }
+  }
   val platformContext = LocalPlatformContext.current
   val fallbackMemoryCacheKey = memoryCacheKey ?: inlineImageMemoryCacheKey(imageUrl)
 
@@ -455,7 +465,7 @@ private fun ImageViewerContent(
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           Image(
             painter = activePainter,
-            contentDescription = null,
+            contentDescription = imageDescription,
             contentScale = if (aspectRatio != null) ContentScale.Crop else ContentScale.Fit,
             alignment = Alignment.Center,
             modifier = sizeModifier.then(sharedElementModifier).then(clipModifier),
@@ -466,6 +476,10 @@ private fun ImageViewerContent(
       if (cachedPainter == null && painterState is AsyncImagePainter.State.Loading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           CircularProgressIndicator()
+        }
+      } else if (cachedPainter == null && painterState is AsyncImagePainter.State.Error) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          Text(stringResource(Res.string.galleryFailure), color = Color.White)
         }
       }
     }
@@ -565,7 +579,7 @@ private fun ImageViewerContent(
             CircularIconButton(
               icon = TwineIcons.Download,
               label = stringResource(Res.string.downloadImage),
-              enabled = imageUrl.isNotBlank(),
+              enabled = imageUrl.isNotBlank() && !imageUrl.startsWith("file:"),
               backgroundColor = ImageViewerButtonScrim,
               contentColor = Color.White,
               onClick = onDownloadClick,

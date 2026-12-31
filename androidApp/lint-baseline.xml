@@ -91,28 +91,6 @@
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of com.revenuecat.purchases:purchases-kmp-core than 3.1.0 is available: 3.2.1"
-        errorLine1="revenuecat = &quot;3.1.0&quot;"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="$HOME/Projects/twine/gradle/libs.versions.toml"
-            line="53"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of com.revenuecat.purchases:purchases-kmp-ui than 3.1.0 is available: 3.2.1"
-        errorLine1="revenuecat = &quot;3.1.0&quot;"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="$HOME/Projects/twine/gradle/libs.versions.toml"
-            line="53"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
         message="A newer version of com.github.skydoves:landscapist-coil3 than 2.10.0 is available: 2.11.0"
         errorLine1="landscapist = &quot;2.10.0&quot;"
         errorLine2="              ~~~~~~~~">
@@ -340,72 +318,6 @@
             file="src/main/res/values/strings.xml"
             line="53"
             column="14"/>
-    </issue>
-
-    <issue
-        id="Untranslatable"
-        message="The resource string &quot;widget_required_premium&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;de&quot; (German) here"
-        errorLine1="    &lt;string name=&quot;widget_required_premium&quot;>Widgets are only available for premium users. Please subscribe in the app.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-de/strings.xml"
-            line="20"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="Untranslatable"
-        message="The resource string &quot;widget_required_premium&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;fr&quot; (French) here"
-        errorLine1="    &lt;string name=&quot;widget_required_premium&quot;>Widgets are only available for premium users. Please subscribe in the app.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-fr/strings.xml"
-            line="20"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="Untranslatable"
-        message="The resource string &quot;widget_required_premium&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;hi&quot; (Hindi) here"
-        errorLine1="    &lt;string name=&quot;widget_required_premium&quot;>Widgets are only available for premium users. Please subscribe in the app.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-hi/strings.xml"
-            line="20"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="Untranslatable"
-        message="The resource string &quot;widget_required_premium&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;ru&quot; (Russian) here"
-        errorLine1="    &lt;string name=&quot;widget_required_premium&quot;>Виджеты доступны только для премиум-пользователей. Пожалуйста, подпишитесь в приложении.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-ru/strings.xml"
-            line="20"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="Untranslatable"
-        message="The resource string &quot;widget_required_premium&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;tr&quot; (Turkish) here"
-        errorLine1="    &lt;string name=&quot;widget_required_premium&quot;>Widget\&apos;lar sadece premium kullanıcılar için kullanılabilir. Lütfen uygulama içinden abone olun.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-tr/strings.xml"
-            line="20"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="Untranslatable"
-        message="The resource string &quot;widget_required_premium&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;zh&quot; (Chinese) here"
-        errorLine1="    &lt;string name=&quot;widget_required_premium&quot;>微件仅面向高级版用户。请在应用内订阅。&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-zh/strings.xml"
-            line="20"
-            column="13"/>
     </issue>
 
     <issue

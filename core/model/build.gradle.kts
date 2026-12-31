@@ -20,9 +20,15 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+// Xcode and the iOS simulator toolchain are only available on macOS.
+val buildIos = providers.systemProperty("os.name").get().startsWith("Mac", ignoreCase = true)
+
 kotlin {
   jvm()
-  listOf(iosArm64(), iosSimulatorArm64())
+  if (buildIos) {
+    iosArm64()
+    iosSimulatorArm64()
+  }
 
   sourceSets {
     commonMain.dependencies {

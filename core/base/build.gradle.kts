@@ -20,9 +20,12 @@ plugins {
   alias(libs.plugins.android.library)
 }
 
+// Xcode and the iOS simulator toolchain are only available on macOS.
+val buildIos = providers.systemProperty("os.name").get().startsWith("Mac", ignoreCase = true)
+
 kotlin {
   val isFoss =
-    project.findProperty("twine.isFoss")?.toString()?.toBoolean()
+    providers.gradleProperty("twine.isFoss").orNull?.toBoolean()
       ?: gradle.startParameter.taskNames.any { it.contains("Foss", ignoreCase = true) }
 
   jvmToolchain(21)
@@ -45,7 +48,10 @@ kotlin {
     withHostTestBuilder {}.configure {}
   }
 
-  listOf(iosArm64(), iosSimulatorArm64())
+  if (buildIos) {
+    iosArm64()
+    iosSimulatorArm64()
+  }
 
   sourceSets {
     commonMain.dependencies {
@@ -76,9 +82,11 @@ kotlin {
       }
     }
 
-    iosMain.dependencies {
-      implementation(libs.crashkios.bugsnag)
-      implementation(libs.ksoup)
+    if (buildIos) {
+      iosMain.dependencies {
+        implementation(libs.crashkios.bugsnag)
+        implementation(libs.ksoup)
+      }
     }
 
     jvmMain.dependencies { implementation(libs.jna) }

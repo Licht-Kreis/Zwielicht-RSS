@@ -27,16 +27,16 @@ kotlin {
   jvm()
 
   sourceSets {
-    val jvmMain by getting {
-      dependencies {
-        implementation(projects.shared)
-        implementation(compose.desktop.currentOs)
-        implementation(libs.kotlinx.coroutines.swing)
-        implementation(libs.kotlininject.runtime)
-      }
+    jvmMain.dependencies {
+      implementation(project(":shared"))
+      implementation(libs.compose.ui)
+      implementation(libs.compose.foundation)
+      implementation(libs.compose.material)
+      implementation(libs.kotlinx.coroutines.swing)
+      implementation(libs.kotlininject.runtime)
     }
 
-    val jvmTest by getting { dependencies { implementation(libs.kotlin.test) } }
+    jvmTest.dependencies { implementation(libs.kotlin.test) }
   }
 }
 
@@ -57,8 +57,8 @@ fun nativesFrom(module: String): Provider<List<FileTree>> =
       .map { zipTree(it) }
   }
 
-val unpackNativeLibraries by
-  tasks.registering(Sync::class) {
+val unpackNativeLibraries =
+  tasks.register<Sync>("unpackNativeLibraries") {
     val natives =
       mapOf(
         "macos-arm64" to

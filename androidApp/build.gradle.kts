@@ -17,6 +17,14 @@
 
 import org.gradle.kotlin.dsl.android
 
+// Keep the BugSnag CLI and upload tasks out of local and FOSS builds.
+buildscript {
+  if (providers.gradleProperty("twine.bugsnagUpload").orNull.toBoolean()) {
+    repositories { gradlePluginPortal() }
+    dependencies { classpath("com.bugsnag:bugsnag-gradle-plugin:1.2.2") }
+  }
+}
+
 /*
  * Copyright 2023 Sasikanth Miriyampalli
  *
@@ -37,13 +45,16 @@ plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose)
   alias(libs.plugins.ksp)
-  alias(libs.plugins.bugsnag)
   alias(libs.plugins.kotlin.compose)
+}
+
+if (providers.gradleProperty("twine.bugsnagUpload").orNull.toBoolean()) {
+  pluginManager.apply("com.bugsnag.gradle")
 }
 
 android {
   val isFoss =
-    project.findProperty("twine.isFoss")?.toString()?.toBoolean()
+    providers.gradleProperty("twine.isFoss").orNull?.toBoolean()
       ?: gradle.startParameter.taskNames.any { it.contains("Foss", ignoreCase = true) }
   val includeTtsFeature =
     !isFoss || gradle.startParameter.taskNames.any { it.contains("feature:tts", ignoreCase = true) }
@@ -57,26 +68,15 @@ android {
   namespace = "dev.sasikanth.rss.reader"
 
   defaultConfig {
-    applicationId = "dev.sasikanth.rss.reader"
+    applicationId = "org.lichtkreis.zwielicht.rss"
     minSdk = libs.versions.android.sdk.min.get().toInt()
     targetSdk = libs.versions.android.sdk.target.get().toInt()
 
     val keyBugsnagAPIKey = "BUGSNAG_API_KEY"
     manifestPlaceholders[keyBugsnagAPIKey] = System.getenv(keyBugsnagAPIKey).orEmpty()
 
-    versionCode =
-      if (project.properties["VERSION_CODE"] != null) {
-        (project.properties["VERSION_CODE"] as String).toInt()
-      } else {
-        1
-      }
-
-    versionName =
-      if (project.properties["VERSION_NAME"] != null) {
-        project.properties["VERSION_NAME"] as String
-      } else {
-        "1.0.0"
-      }
+    versionCode = providers.gradleProperty("VERSION_CODE").map { it.toInt() }.getOrElse(1)
+    versionName = providers.gradleProperty("VERSION_NAME").getOrElse("1.0.0")
 
     manifestPlaceholders["enableDebugSettings"] = "false"
     buildConfigField("boolean", "ENABLE_DEBUG_SETTINGS", "false")
@@ -112,9 +112,9 @@ android {
   signingConfigs {
     create("release") {
       storeFile = file("$rootDir/release/reader.jks")
-      storePassword = "${project.properties["READER_KEYSTORE_PASSWORD"]}"
+      storePassword = providers.gradleProperty("READER_KEYSTORE_PASSWORD").orNull
       keyAlias = "reader_alias"
-      keyPassword = "${project.properties["READER_KEY_PASSWORD"]}"
+      keyPassword = providers.gradleProperty("READER_KEY_PASSWORD").orNull
     }
   }
 
@@ -171,14 +171,6 @@ android {
   }
 }
 
-bugsnag {
-  variantFilter {
-    if (name.contains("debug", ignoreCase = true) || name.contains("staging", ignoreCase = true)) {
-      setEnabled(false)
-    }
-  }
-}
-
 dependencies {
   constraints {
     implementation("androidx.fragment:fragment:1.5.4") {
@@ -199,7 +191,6 @@ dependencies {
   "fullImplementation"(libs.bugsnag) {
     exclude(group = "com.bugsnag", module = "bugsnag-plugin-android-ndk")
   }
-  "fullImplementation"(libs.purchases.core)
   "fullImplementation"(libs.googlePlayFeatureDelivery)
   "fossImplementation"(libs.sherpa.onnx.android) { artifact { type = "aar" } }
   implementation(libs.glance)

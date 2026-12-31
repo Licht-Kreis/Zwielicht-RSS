@@ -27,7 +27,9 @@ import dev.sasikanth.rss.reader.core.network.FullArticleUnavailableException
 import dev.sasikanth.rss.reader.core.network.fetcher.FeedFetchResult
 import dev.sasikanth.rss.reader.core.network.fetcher.FeedFetcher
 import dev.sasikanth.rss.reader.core.network.utils.UrlUtils
+import dev.sasikanth.rss.reader.core.network.zwielicht.*
 import dev.sasikanth.rss.reader.data.refreshpolicy.RefreshPolicy
+import dev.sasikanth.rss.reader.data.repository.FeedGroupRepository
 import dev.sasikanth.rss.reader.data.repository.FeedRepository
 import dev.sasikanth.rss.reader.data.repository.FeedSyncMetadataUpdate
 import dev.sasikanth.rss.reader.data.repository.ObservableActiveSource
@@ -65,7 +67,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import me.tatarka.inject.annotations.Inject
 
@@ -73,6 +76,7 @@ import me.tatarka.inject.annotations.Inject
 @Inject
 class LocalSyncCoordinator(
   private val feedFetcher: FeedFetcher,
+  private val feedGroupRepository: FeedGroupRepository,
   private val feedRepository: FeedRepository,
   private val postRepository: PostRepository,
   private val widgetUpdater: WidgetUpdater,
@@ -86,6 +90,15 @@ class LocalSyncCoordinator(
 ) : SyncCoordinator {
 
   companion object {
+    internal fun pendingPublications(
+      following: Set<String>,
+      subscribed: Set<String>,
+      available: Set<String>,
+    ): Set<String> {
+      if (following.isEmpty() || !subscribed.containsAll(following)) return emptySet()
+      return available - following - subscribed
+    }
+
     private const val FEED_CONCURRENCY = 6
     private const val METADATA_COMMIT_BATCH_SIZE = 6
     private const val BACKGROUND_REQUEST_TIMEOUT_MILLIS = 15_000L
@@ -101,6 +114,7 @@ class LocalSyncCoordinator(
         return false
       }
 
+      if (isManual && archiveLink(feed.link)) return true
       if (!isManual && feed.consecutiveFetchErrors > 0L) {
         val lastAttempt = feed.lastFetchAttemptAt
         if (lastAttempt != null) {
@@ -239,9 +253,9 @@ class LocalSyncCoordinator(
                 feedRepository.applyFeedsSyncMetadata(remaining)
                 anyCommitted = true
               }
+              if (feedsToRefresh.any { archiveLink(it.link) }) followNewPublications()
             }
           }
-
           refreshPolicy.updateLastSyncedAt()
           updateSyncState(SyncState.Complete)
           widgetUpdater.updateUnreadWidget()
@@ -370,6 +384,39 @@ class LocalSyncCoordinator(
     return false
   }
 
+  private suspend fun followNewPublications() {
+    val snapshot = feedFetcher.recentArchive() ?: return
+    val following = settingsRepository.followedArchive()
+    if (following.isEmpty()) return
+    val active =
+      feedRepository.allFeedsBlocking().filterNot { it.isDeleted }.associateBy { it.link }
+    if (!active.keys.containsAll(following)) {
+      settingsRepository.followArchive(emptySet())
+      return
+    }
+    val group =
+      feedGroupRepository.allFeedGroupsBlocking().firstOrNull {
+        !it.isDeleted && it.name == ARCHIVE_NAME
+      } ?: return
+    val available = snapshot.group.feeds.map { it.link }.toSet()
+    for (link in pendingPublications(following, active.keys, available)) {
+      val payload =
+        try {
+          snapshot.payload(link)
+        } catch (_: IllegalArgumentException) {
+          continue
+        }
+      val id =
+        feedRepository.upsertFeedWithPosts(
+          feedPayload = payload,
+          showWebsiteFavIcon = false,
+          updateWidgets = false,
+        )
+      feedGroupRepository.addFeedIdsToGroups(setOf(group.id), listOf(id))
+      settingsRepository.followArchive(settingsRepository.followedArchive() + link)
+    }
+  }
+
   private suspend fun pullFeed(
     feed: Feed,
     now: Instant,
@@ -378,7 +425,9 @@ class LocalSyncCoordinator(
     fetchYouTubeChannelImage: Boolean = true,
   ): FeedSyncMetadataUpdate {
     val shouldFetchFullContent =
-      allowFullContentDownload && settingsRepository.downloadFullContent.first()
+      allowFullContentDownload &&
+        !archiveLink(feed.link) &&
+        settingsRepository.downloadFullContent.first()
     val feedFetchResult =
       feedFetcher.fetch(
         url = feed.link,
@@ -559,7 +608,10 @@ class LocalSyncCoordinator(
             unreadOnly = unreadOnly,
             after = postsAfter,
             postsUpperBound =
-              lastRefreshedAtDateTime.toInstant(TimeZone.Companion.currentSystemDefault()),
+              lastRefreshedAtDateTime.toInstant(
+                TimeZoneContext.System.currentTimeZone(),
+                TransitionHandler.USE_OFFSET_BEFORE,
+              ),
           )
         }
 

@@ -90,6 +90,8 @@ class LocalSyncCoordinatorCancellationTest {
 
   private lateinit var driver: JdbcSqliteDriver
   private lateinit var database: ReaderDatabase
+  private lateinit var feedGroupRepository:
+    dev.sasikanth.rss.reader.data.repository.FeedGroupRepository
   private lateinit var feedRepository: FeedRepository
   private lateinit var postRepository: PostRepository
   private lateinit var coordinator: LocalSyncCoordinator
@@ -171,6 +173,7 @@ class LocalSyncCoordinatorCancellationTest {
         database = database,
         dispatchersProvider = dispatchersProvider,
       )
+    feedGroupRepository = repos.feedGroupRepository
     feedRepository = repos.feedRepository
     postRepository = repos.postRepository
 
@@ -265,6 +268,7 @@ class LocalSyncCoordinatorCancellationTest {
     coordinator =
       LocalSyncCoordinator(
         feedFetcher = feedFetcher,
+        feedGroupRepository = feedGroupRepository,
         feedRepository = feedRepository,
         postRepository = postRepository,
         widgetUpdater = NoopWidgetUpdater,

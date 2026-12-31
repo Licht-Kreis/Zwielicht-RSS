@@ -1,21 +1,40 @@
-# Twine - RSS Reader
+# Zwielicht RSS
 
-![CI-MAIN](https://github.com/msasikanth/twine/actions/workflows/ci_checks.yml/badge.svg?branch=main)
-[![Crowdin](https://badges.crowdin.net/twine-rss-reader/localized.svg)](https://crowdin.com/project/twine-rss-reader)
+An independent Android-first fork of [Twine](https://github.com/msasikanth/Twine) by Sasikanth Miriyampalli. This edition keeps Twine’s reader, navigation, layouts, accounts and adaptive themes. Feed imports, sync options, widgets, icons and appearance settings are available without an in-app purchase. External providers still require their own accounts and service configuration.
 
-<img src="readme_images/banner.png" alt="banner" />
+## Start reading
 
-Twine is a modern cross-platform RSS reader for Android, iOS, and Desktop (macOS, Windows, and Linux), built using Kotlin and Compose Multiplatform. It features a clean reading experience with [dynamic theming](https://m3.material.io/styles/color/dynamic-color/user-generated-color) that adapts the app's ambient color to your content.
+1. Choose a **local account** for the Licht Kreis archive. This client understands the archive JSON format. Third-party feed services may reject these URLs.
+2. Open **Discover** and select **Licht Kreis Intelligence Archive**. Choose individual publications or add the full collection to include new channels during future syncs. Removing a followed channel stops automatic additions. Each publication works as a separate feed inside a shared group.
+3. Open **Event calendar, codes & banners** in Discover to filter by game, choose a banner region, copy a code or send an event to your Android calendar for confirmation. The most recent successful schedule is available offline.
+4. Keep the default appearance or select **Metro** or **Fluent** in the theme picker. Both follow the existing light and dark controls.
 
-Learn more at [twine.sasikanth.dev](https://twine.sasikanth.dev).
+## Photos, videos and appearance
 
-## Download
+Open a post with several photos or videos and tap a thumbnail to change the preview. Tap a photo to expand it. Swipe between attachments, pinch to zoom, or use the filmstrip to jump to an item. On wide screens the strip moves to the side. Tap a video to open the existing player. The gallery collects up to 16 distinct HTTPS attachments per post from embedded images and videos. The full article remains available below.
 
-<a href='https://play.google.com/store/apps/details?id=dev.sasikanth.rss.reader&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' width="200px"/></a>
-<a href="https://apps.apple.com/us/app/twine-rss-reader/id6465694958?itsct=apps_box_badge&amp;itscg=30200" style="display: inline-block; overflow: hidden; border-radius: 13px;"><img src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/white/en-us;releaseDate=1694390400" alt="Download on the App Store" width="200px"></a>
-<a href='https://apt.izzysoft.de/packages/dev.sasikanth.rss.reader'><img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" width="200" alt="Get it at IzzyOnDroid"></a>
+Under **Settings → Appearance**, the following options are off by default.
 
-For **Desktop** installers (macOS DMG, Windows MSI, Linux DEB & AppImage) and **Android FOSS** APKs, see [GitHub Releases](https://github.com/msasikanth/twine/releases).
+- **Live tiles** rotate photos and video covers on visible feed cards with several previews. Tap a rotating card to open the post on the visible attachment. Leave **Turnstile transitions** off for sliding motion or turn it on for flips. Both choose different directions on successive transitions. Loading additional previews can use more data.
+- **Licht Kreis background** adds Panorama in Metro or Silk in Fluent. Enable **Animate background** for motion. In dark mode the AMOLED theme takes priority over the artwork.
+
+## Moving from the original Zwielicht RSS
+
+The Android application ID is `org.lichtkreis.zwielicht.rss` with a `.debug` suffix for debug builds. Keep the previous installation and its backup. Export subscriptions as OPML and import ordinary feeds into this app. Use Discover for archive channels to avoid importing the same archive twice. OPML does not transfer reading history, saved articles or media files. This project cannot restore the old Rust app’s database.
+
+## Build a preview
+
+Use JDK 21 and Android SDK 37.1. In Android Studio’s terminal on Windows run
+
+```powershell
+.\gradlew.bat :androidApp:assembleFossDebug "-Ptwine.isFoss=true"
+```
+
+The APKs are under `androidApp/build/outputs/apk/foss/debug/`. Choose arm64-v8a for recent Android phones. The manual **Zwielicht Android preview** workflow runs selected tests and creates debug artifacts without publishing a release or using production credentials.
+
+## Archive data
+
+Opening Discover can fetch the public channel directory and posts from the [Licht Kreis website repository](https://github.com/Licht-Kreis/licht-kreis.github.io/tree/main/archive). The planner refreshes when opened. The client stores the last successful catalog and planner locally, and loads article media from their original hosts according to reader settings. The archive adapter builds articles from structured fields including available author handles, media, quotes and engagement counts. Channels share a download during refresh.
 
 ## Features ✨
 
@@ -104,7 +123,7 @@ for strings, you can read more about it [here](https://www.jetbrains.com/help/ko
 
 ## Privacy Policy 🔒
 
-You can read the privacy policy [here](https://www.sasikanth.dev/reader-privacy-policy/).
+The [upstream privacy policy](https://www.sasikanth.dev/reader-privacy-policy/) describes Twine. See Archive data above for this fork’s additional requests.
 
 ## Made with 💖 by
 

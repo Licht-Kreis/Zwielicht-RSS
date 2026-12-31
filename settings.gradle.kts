@@ -14,10 +14,6 @@
  * limitations under the License.
  *
  */
-enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
-
-rootProject.name = "twine"
-
 pluginManagement {
   repositories {
     google()
@@ -25,6 +21,12 @@ pluginManagement {
     mavenCentral()
   }
 }
+
+plugins {
+  id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
+rootProject.name = "twine"
 
 dependencyResolutionManagement {
   @Suppress("UnstableApiUsage")

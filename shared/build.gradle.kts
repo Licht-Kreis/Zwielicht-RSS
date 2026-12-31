@@ -54,49 +54,54 @@ val hostSherpaOnnxNativeArtifact: String = run {
 }
 
 val isFoss =
-  project.findProperty("twine.isFoss")?.toString()?.toBoolean()
+  providers.gradleProperty("twine.isFoss").orNull?.toBoolean()
     ?: gradle.startParameter.taskNames.any { it.contains("Foss", ignoreCase = true) }
+
+// Xcode and the iOS simulator toolchain are only available on macOS.
+val buildIos = providers.systemProperty("os.name").get().startsWith("Mac", ignoreCase = true)
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
   jvmToolchain(21)
 
-  // spotless:off
-  val iOSBinaryFlags =
-    listOf(
-      "-linker-option", "-framework", "-linker-option", "Metal",
-      "-linker-option", "-framework", "-linker-option", "CoreText",
-      "-linker-option", "-framework", "-linker-option", "CoreGraphics",
-      "-linker-option", "-framework", "-linker-option", "AVFoundation",
-      "-linker-option", "-framework", "-linker-option", "AVKit",
-      "-linker-option", "-framework", "-linker-option", "MediaPlayer",
-      "-linker-option", "-lbz2",
-    )
-  // spotless:on
-
-  listOf(iosArm64(), iosSimulatorArm64()).forEach { iOSTarget ->
-    iOSTarget.binaries.all {
-      val platform =
-        if (iOSTarget.name.contains("simulator", ignoreCase = true)) "iphonesimulator"
-        else "iphoneos"
-      linkerOpts(
-        "-L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$platform",
-        "-L/usr/lib/swift",
+  if (buildIos) {
+    // spotless:off
+    val iOSBinaryFlags =
+      listOf(
+        "-linker-option", "-framework", "-linker-option", "Metal",
+        "-linker-option", "-framework", "-linker-option", "CoreText",
+        "-linker-option", "-framework", "-linker-option", "CoreGraphics",
+        "-linker-option", "-framework", "-linker-option", "AVFoundation",
+        "-linker-option", "-framework", "-linker-option", "AVKit",
+        "-linker-option", "-framework", "-linker-option", "MediaPlayer",
+        "-linker-option", "-lbz2",
       )
-    }
+    // spotless:on
 
-    iOSTarget.binaries.framework {
-      baseName = "shared"
-      isStatic = true
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { iOSTarget ->
+      iOSTarget.binaries.all {
+        val platform =
+          if (iOSTarget.name.contains("simulator", ignoreCase = true)) "iphonesimulator"
+          else "iphoneos"
+        linkerOpts(
+          "-L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$platform",
+          "-L/usr/lib/swift",
+        )
+      }
 
-      freeCompilerArgs += iOSBinaryFlags
+      iOSTarget.binaries.framework {
+        baseName = "shared"
+        isStatic = true
 
-      export(projects.core.base)
-      export(libs.crashkios.bugsnag)
-    }
+        freeCompilerArgs += iOSBinaryFlags
 
-    iOSTarget.compilations.getByName("main").cinterops.create("bz2") {
-      defFile(project.file("src/nativeInterop/cinterop/bz2.def"))
+        export(project(":core:base"))
+        export(libs.crashkios.bugsnag)
+      }
+
+      iOSTarget.compilations.getByName("main").cinterops.create("bz2") {
+        defFile(project.file("src/nativeInterop/cinterop/bz2.def"))
+      }
     }
   }
 
@@ -130,12 +135,12 @@ kotlin {
     }
 
     commonMain.dependencies {
-      api(projects.core.base)
-      api(projects.core.model)
-      api(projects.core.network)
-      api(projects.core.data)
+      api(project(":core:base"))
+      api(project(":core:model"))
+      api(project(":core:network"))
+      api(project(":core:data"))
 
-      implementation(projects.resources.icons)
+      implementation(project(":resources:icons"))
 
       implementation(libs.bundles.compose)
       implementation(libs.compose.material3.windowsizeclass)
@@ -199,7 +204,6 @@ kotlin {
           implementation(libs.kermit.bugsnag)
         }
         if (!isFoss) {
-          implementation(libs.purchases.core)
         }
         api(libs.androidx.media3.exoplayer)
         api(libs.androidx.media3.session)
@@ -214,11 +218,12 @@ kotlin {
       }
     }
 
-    iosMain.dependencies {
-      implementation(libs.ktor.client.darwin)
-      implementation(libs.crashkios.bugsnag)
-      implementation(libs.kermit.bugsnag)
-      implementation(libs.purchases.core)
+    if (buildIos) {
+      iosMain.dependencies {
+        implementation(libs.ktor.client.darwin)
+        implementation(libs.crashkios.bugsnag)
+        implementation(libs.kermit.bugsnag)
+      }
     }
 
     jvmMain.dependencies {
@@ -244,17 +249,26 @@ kotlin {
 }
 
 composeCompiler {
-  reportsDestination = layout.buildDirectory.dir("compose_compiler")
-  metricsDestination = layout.buildDirectory.dir("compose_compiler")
+  // KMP compiler report names can contain colons, which Windows filenames forbid.
+  // Reports are diagnostic output only. Never change the stability configuration.
+  if (providers.gradleProperty("twine.composeReports").orNull.toBoolean()) {
+    require(!providers.systemProperty("os.name").get().startsWith("Windows", ignoreCase = true)) {
+      "Compose reports need a Linux or macOS build host. Omit -Ptwine.composeReports on Windows."
+    }
+    reportsDestination = layout.buildDirectory.dir("compose_compiler/reports")
+    metricsDestination = layout.buildDirectory.dir("compose_compiler/metrics")
+  }
   stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_compiler_config.conf"))
 }
 
 compose.resources {
-  customDirectory(
-    sourceSetName = "iosMain",
-    directoryProvider =
-      provider { layout.projectDirectory.dir("src/bundledFonts/composeResources") },
-  )
+  if (buildIos) {
+    customDirectory(
+      sourceSetName = "iosMain",
+      directoryProvider =
+        provider { layout.projectDirectory.dir("src/bundledFonts/composeResources") },
+    )
+  }
   customDirectory(
     sourceSetName = "jvmMain",
     directoryProvider =
@@ -314,7 +328,9 @@ dependencies {
 
   // https://github.com/google/ksp/pull/1021
   add("kspAndroid", libs.kotlininject.compiler)
-  add("kspIosArm64", libs.kotlininject.compiler)
-  add("kspIosSimulatorArm64", libs.kotlininject.compiler)
+  if (buildIos) {
+    add("kspIosArm64", libs.kotlininject.compiler)
+    add("kspIosSimulatorArm64", libs.kotlininject.compiler)
+  }
   add("kspJvm", libs.kotlininject.compiler)
 }

@@ -409,7 +409,7 @@ class ListDetailPaneDirectiveTest {
         Screen.Main(),
         Screen.Reader(ReaderScreenArgs(postIndex = 0, postId = "p1", fromScreen = FromScreen.Home)),
         Screen.SettingsAppearance,
-        Screen.Paywall,
+        Screen.AccountSelection,
         Screen.ImageViewer(imageUrl = "https://example.com/image.png"),
         Screen.Discovery(),
         null,
@@ -440,7 +440,7 @@ class ListDetailPaneDirectiveTest {
 
     assertFalse(isFloatingDeckHostBackStack(emptyList()))
     assertFalse(isFloatingDeckHostBackStack(listOf(Screen.Onboarding)))
-    assertFalse(isFloatingDeckHostBackStack(listOf(Screen.Main(), Screen.Paywall)))
+    assertFalse(isFloatingDeckHostBackStack(listOf(Screen.Main(), Screen.AccountSelection)))
     assertFalse(
       isFloatingDeckHostBackStack(
         listOf(Screen.Main(), reader, Screen.ImageViewer(imageUrl = "https://example.com/a.png"))

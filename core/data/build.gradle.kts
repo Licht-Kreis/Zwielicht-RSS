@@ -22,9 +22,12 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+// Xcode and the iOS simulator toolchain are only available on macOS.
+val buildIos = providers.systemProperty("os.name").get().startsWith("Mac", ignoreCase = true)
+
 kotlin {
   val isFoss =
-    project.findProperty("twine.isFoss")?.toString()?.toBoolean()
+    providers.gradleProperty("twine.isFoss").orNull?.toBoolean()
       ?: gradle.startParameter.taskNames.any { it.contains("Foss", ignoreCase = true) }
 
   jvmToolchain(21)
@@ -47,13 +50,16 @@ kotlin {
     withHostTestBuilder {}.configure {}
     withDeviceTest { instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
   }
-  listOf(iosArm64(), iosSimulatorArm64())
+  if (buildIos) {
+    iosArm64()
+    iosSimulatorArm64()
+  }
 
   sourceSets {
     commonMain.dependencies {
-      api(projects.core.model)
-      api(projects.core.base)
-      api(projects.core.network)
+      api(project(":core:model"))
+      api(project(":core:base"))
+      api(project(":core:network"))
 
       implementation(libs.kotlinx.datetime)
       implementation(libs.kotlinx.coroutines)
@@ -92,9 +98,11 @@ kotlin {
       }
     }
 
-    iosMain.dependencies {
-      implementation(libs.sqldelight.driver.native)
-      implementation(libs.crashkios.bugsnag)
+    if (buildIos) {
+      iosMain.dependencies {
+        implementation(libs.sqldelight.driver.native)
+        implementation(libs.crashkios.bugsnag)
+      }
     }
 
     jvmMain.dependencies {

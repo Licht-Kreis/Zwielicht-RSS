@@ -23,6 +23,9 @@ plugins {
   alias(libs.plugins.kotlin.compose)
 }
 
+// Xcode and the iOS simulator toolchain are only available on macOS.
+val buildIos = providers.systemProperty("os.name").get().startsWith("Mac", ignoreCase = true)
+
 kotlin {
   jvmToolchain(21)
 
@@ -40,10 +43,13 @@ kotlin {
     }
   }
 
-  listOf(iosArm64(), iosSimulatorArm64())
+  if (buildIos) {
+    iosArm64()
+    iosSimulatorArm64()
+  }
 
   sourceSets {
-    val commonMain by getting { dependencies { api(libs.compose.foundation) } }
-    val commonTest by getting { dependencies { implementation(kotlin("test")) } }
+    commonMain.dependencies { api(libs.compose.foundation) }
+    commonTest.dependencies { implementation(kotlin("test")) }
   }
 }
