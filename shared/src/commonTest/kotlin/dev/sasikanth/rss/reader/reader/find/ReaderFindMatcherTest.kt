@@ -103,7 +103,7 @@ class ReaderFindMatcherTest {
       ReaderFindDocument.build(
         displayTitle = "Needle Title",
         bylineText = "By Needle Author",
-        markdownNode = parser.buildMarkdownTreeFromString(markdown),
+        markdownNode = parser.buildMarkdownTreeFromString(markdown as CharSequence),
         markdownContent = markdown,
         blockImages = false,
       )

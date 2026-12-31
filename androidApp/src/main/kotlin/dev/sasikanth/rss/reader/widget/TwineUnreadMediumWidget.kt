@@ -86,15 +86,13 @@ class TwineUnreadMediumWidget : GlanceAppWidget() {
     val applicationComponent = (context.applicationContext as ReaderApplication).appComponent
     val widgetDataRepository = applicationComponent.widgetDataRepository
     val imageLoader = applicationComponent.imageLoader
-    val billingHandler = applicationComponent.billingHandler
 
     provideContent {
       val unreadPosts by
         remember { widgetDataRepository.unreadPosts(NUMBER_OF_UNREAD_POSTS_IN_WIDGET) }
           .collectAsState(initial = emptyList())
 
-      var isSubscribed: Boolean? by remember { mutableStateOf(null) }
-      LaunchedEffect(Unit) { isSubscribed = billingHandler.isSubscribed() }
+      val isSubscribed: Boolean? = true
 
       setSingletonImageLoaderFactory { imageLoader }
 
@@ -182,7 +180,7 @@ class TwineUnreadMediumWidget : GlanceAppWidget() {
         }
       }
       false -> {
-        RequireTwinePremium()
+        Unit
       }
     }
   }

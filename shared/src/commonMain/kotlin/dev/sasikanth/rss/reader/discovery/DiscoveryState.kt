@@ -22,7 +22,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import dev.sasikanth.rss.reader.core.model.DiscoveryCollection
 import dev.sasikanth.rss.reader.core.model.DiscoveryFeed
 import dev.sasikanth.rss.reader.core.model.DiscoveryGroup
-import dev.sasikanth.rss.reader.utils.Constants
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
@@ -105,7 +104,6 @@ data class DiscoveryState(
   val isAddingCollection: Boolean = false,
   val collectionAddProgress: Pair<Int, Int>? = null,
   val feedPendingRemoval: DiscoveryFeed?,
-  val isSubscribed: Boolean,
   val isLookingUpCustomFeed: Boolean,
 ) {
   companion object {
@@ -129,7 +127,6 @@ data class DiscoveryState(
         isAddingCollection = false,
         collectionAddProgress = null,
         feedPendingRemoval = null,
-        isSubscribed = false,
         isLookingUpCustomFeed = false,
       )
   }
@@ -139,14 +136,6 @@ data class DiscoveryState(
 
   val remainingOnboardingFeeds: Int
     get() = (MIN_ONBOARDING_FEEDS - addedFeedCount).coerceAtLeast(0)
-
-  val remainingFreeFeeds: Int
-    get() =
-      if (isSubscribed) Int.MAX_VALUE
-      else (Constants.MAX_FREE_FEEDS - addedFeedCount).coerceAtLeast(0)
-
-  val isFreeLimitReached: Boolean
-    get() = !isSubscribed && addedFeedCount >= Constants.MAX_FREE_FEEDS
 
   val showCollectionsShelf: Boolean
     get() = collections.isNotEmpty() && selectedCategory == null && searchQuery.text.isBlank()

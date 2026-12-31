@@ -93,7 +93,6 @@ internal fun ReaderScreen(
   viewModel: ReaderViewModel,
   pageViewModelFactory: @Composable (ResolvedPost) -> ReaderPageViewModel,
   onBack: () -> Unit,
-  openPaywall: () -> Unit,
   onImageClick: (ImageClickEvent) -> Unit,
   modifier: Modifier = Modifier,
   openCurrentlyPlaying: () -> Unit = {},
@@ -180,13 +179,6 @@ internal fun ReaderScreen(
     pageRegistry = pageRegistry,
   )
 
-  SideEffect(state.openPaywall) {
-    if (state.openPaywall) {
-      openPaywall()
-      viewModel.dispatch(ReaderEvent.MarkOpenPaywallDone)
-    }
-  }
-
   SideEffect(exitScreen) {
     if (exitScreen) {
       onBack()
@@ -258,6 +250,7 @@ internal fun ReaderScreen(
     AppTheme(
       useDarkTheme = isDarkTheme,
       typography = typography,
+      variant = effectiveThemeVariant,
       overriddenColorScheme = overriddenColorScheme,
     ) {
       val settledPost = pagerHostState.settledPost
@@ -582,7 +575,6 @@ internal fun ReaderScreen(
                       selectedThemeVariant = effectiveThemeVariant,
                       fontScaleFactor = effectiveFontScaleFactor,
                       fontLineHeightFactor = effectiveLineHeightScaleFactor,
-                      isSubscribed = state.isSubscribed,
                     ),
                 )
 

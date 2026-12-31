@@ -334,9 +334,13 @@ internal constructor(
   }
 
   private fun cleanupTempFiles() {
-    runCatching {
-      if (tempArchiveFile.exists()) tempArchiveFile.delete()
-      if (stagingDir.exists()) stagingDir.deleteRecursively()
+    for (file in listOf(tempArchiveFile, stagingDir)) {
+      try {
+        if (file.exists() && !file.deleteRecursively())
+          Logger.w { "Could not remove TTS temporary files" }
+      } catch (error: SecurityException) {
+        Logger.w(error) { "Cannot access TTS temporary files" }
+      }
     }
   }
 

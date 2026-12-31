@@ -34,6 +34,7 @@ import dev.sasikanth.rss.reader.data.refreshpolicy.RefreshPolicy
 import dev.sasikanth.rss.reader.data.repository.AudioSeekDuration
 import dev.sasikanth.rss.reader.data.repository.BookmarkRepository
 import dev.sasikanth.rss.reader.data.repository.FeedRepository
+import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
 import dev.sasikanth.rss.reader.data.repository.HomeViewMode
 import dev.sasikanth.rss.reader.data.repository.MarkAsReadOn
 import dev.sasikanth.rss.reader.data.repository.ObservableActiveReaderPost
@@ -252,6 +253,13 @@ class HomeViewModel(
         )
       is HomeEvent.SyncVisiblePosts -> scrollReadPostsBuffer.syncVisiblePosts(event.visiblePosts)
       is HomeEvent.ChangeHomeViewMode -> changeHomeViewMode(event.homeViewMode)
+      is HomeEvent.ChangeFeedLayoutMode -> changeFeedLayoutMode(event.layoutMode)
+      is HomeEvent.RecordArchiveOpen ->
+        viewModelScope.launch { settingsRepository.recordArchiveOpen(event.postId) }
+      HomeEvent.ResetArchiveActivity ->
+        viewModelScope.launch { settingsRepository.resetArchiveActivity() }
+      is HomeEvent.UpdateInlineVideoAutoplay ->
+        viewModelScope.launch { settingsRepository.updateInlineVideoAutoplay(event.enabled) }
       is HomeEvent.SaveScrollAnchor -> saveScrollAnchor(event.anchor)
       is HomeEvent.RestorePersistedScrollAnchor -> restorePersistedScrollAnchor(event.anchor)
       is HomeEvent.ConsumeReaderHandoff -> consumeReaderHandoff(event.token)
@@ -460,6 +468,26 @@ class HomeViewModel(
       .onEach { confirm -> state.update { it.copy(confirmMarkAllAsRead = confirm) } }
       .launchIn(viewModelScope)
 
+    viewModelScope.launch { settingsRepository.recordArchiveVisit() }
+
+    combine(
+      settingsRepository.feedLayoutMode,
+      settingsRepository.archiveActivity,
+      settingsRepository.inlineVideoAutoplay,
+    ) { layoutMode, activity, inlineAutoplay ->
+      Triple(layoutMode, activity, inlineAutoplay)
+    }
+      .onEach { (layoutMode, activity, inlineAutoplay) ->
+        state.update {
+          it.copy(
+            feedLayoutMode = layoutMode,
+            archiveActivity = activity,
+            inlineVideoAutoplay = inlineAutoplay,
+          )
+        }
+      }
+      .launchIn(viewModelScope)
+
     combine(
         settingsRepository.audioSeekForwardDuration,
         settingsRepository.audioSeekBackwardDuration,
@@ -567,6 +595,10 @@ class HomeViewModel(
 
   private fun changeHomeViewMode(homeViewMode: HomeViewMode) {
     viewModelScope.launch { settingsRepository.updateHomeViewMode(homeViewMode) }
+  }
+
+  private fun changeFeedLayoutMode(layoutMode: FeedLayoutMode) {
+    viewModelScope.launch { settingsRepository.updateFeedLayoutMode(layoutMode) }
   }
 
   private fun markFeaturedPostAsRead(postId: String) {

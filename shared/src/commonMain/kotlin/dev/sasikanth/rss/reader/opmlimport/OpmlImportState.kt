@@ -21,15 +21,11 @@ import androidx.compose.runtime.Immutable
 import dev.sasikanth.rss.reader.data.opml.OpmlFeed
 
 @Immutable
-data class OpmlImportState(
-  val progress: Int?,
-  val feedsToSelect: List<OpmlFeed>?,
-  val selectionLimit: Int,
-) {
+data class OpmlImportState(val progress: Int?, val feedsToSelect: List<OpmlFeed>?) {
 
   companion object {
 
-    val DEFAULT = OpmlImportState(progress = null, feedsToSelect = null, selectionLimit = 0)
+    val DEFAULT = OpmlImportState(progress = null, feedsToSelect = null)
   }
 
   val isImporting: Boolean

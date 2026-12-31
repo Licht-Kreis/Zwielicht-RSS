@@ -119,7 +119,6 @@ internal fun ReaderCustomizationsContent(
           ThemeVariantIconButton(
             themeVariant = themeVariant,
             selected = themeVariant == state.selectedThemeVariant,
-            isSubscribed = state.isSubscribed,
             useDarkTheme = isParentThemeDark,
             showLabel = true,
             onClick = { actions.onThemeVariantChange(themeVariant) },
@@ -143,7 +142,6 @@ internal fun ReaderCustomizationsContent(
           ThemeVariantIconButton(
             themeVariant = themeVariant,
             selected = themeVariant == state.selectedThemeVariant,
-            isSubscribed = state.isSubscribed,
             useDarkTheme = isParentThemeDark,
             showLabel = true,
             onClick = { actions.onThemeVariantChange(themeVariant) },
@@ -310,7 +308,6 @@ private fun ReaderCustomizationsThemePickerPreview() {
             selectedThemeVariant = ThemeVariant.Dynamic,
             fontScaleFactor = 1f,
             fontLineHeightFactor = 1.2f,
-            isSubscribed = false,
           ),
         actions =
           ReaderCustomizationsActions(

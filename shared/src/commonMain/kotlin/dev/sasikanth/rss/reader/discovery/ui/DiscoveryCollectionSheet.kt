@@ -80,7 +80,6 @@ import dev.sasikanth.rss.reader.discovery.DiscoveryState
 import dev.sasikanth.rss.reader.discovery.ResolvedDiscoveryCollection
 import dev.sasikanth.rss.reader.discovery.normalizeFeedLink
 import dev.sasikanth.rss.reader.resources.icons.Check
-import dev.sasikanth.rss.reader.resources.icons.StarShine
 import dev.sasikanth.rss.reader.resources.icons.TwineIcons
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.LocalTranslucentStyles
@@ -102,10 +101,6 @@ import twine.shared.generated.resources.discoveryCollectionAddingProgress
 import twine.shared.generated.resources.discoveryCollectionAllAdded
 import twine.shared.generated.resources.discoveryCollectionFeedCount
 import twine.shared.generated.resources.discoveryCollectionsTitle
-import twine.shared.generated.resources.discoveryFreeLimitReached
-import twine.shared.generated.resources.discoveryFreeSlotsRemaining
-import twine.shared.generated.resources.discoveryUnlockPro
-import twine.shared.generated.resources.discoveryUnlockUnlimited
 
 @Composable
 internal fun DiscoveryCollectionsShelf(
@@ -166,7 +161,6 @@ internal fun DiscoveryCollectionPreviewSheet(
   collection: ResolvedDiscoveryCollection,
   state: DiscoveryState,
   onAddFeeds: (List<DiscoveryFeed>) -> Unit,
-  onUpgradeClick: () -> Unit,
   dismiss: () -> Unit,
 ) {
   val colorScheme = AppTheme.colorScheme
@@ -180,7 +174,6 @@ internal fun DiscoveryCollectionPreviewSheet(
       collection = collection,
       state = state,
       onAddFeeds = onAddFeeds,
-      onUpgradeClick = onUpgradeClick,
     )
   }
 }
@@ -190,25 +183,23 @@ internal fun DiscoveryCollectionPreviewSheetBody(
   collection: ResolvedDiscoveryCollection,
   state: DiscoveryState,
   onAddFeeds: (List<DiscoveryFeed>) -> Unit,
-  onUpgradeClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val colorScheme = AppTheme.colorScheme
   val listState = rememberLazyListState()
-  val selectionLimit = state.remainingFreeFeeds
   val unaddedFeeds =
     remember(collection.feeds, state.addedFeedIdByLink, state.resolvedLinkAliases) {
       collection.feeds.filterNot { state.isFeedAdded(it) }
     }
 
   var selectedLinks by
-    remember(collection.id, state.isSubscribed) {
-      mutableStateOf(unaddedFeeds.take(selectionLimit).map { normalizeFeedLink(it.link) }.toSet())
+    remember(collection.id) {
+      mutableStateOf(unaddedFeeds.map { normalizeFeedLink(it.link) }.toSet())
     }
 
-  LaunchedEffect(unaddedFeeds, selectionLimit) {
+  LaunchedEffect(unaddedFeeds) {
     val unaddedKeys = unaddedFeeds.map { normalizeFeedLink(it.link) }.toSet()
-    val pruned = selectedLinks.filter { it in unaddedKeys }.take(selectionLimit).toSet()
+    val pruned = selectedLinks.filter { it in unaddedKeys }.toSet()
     if (pruned != selectedLinks) {
       selectedLinks = pruned
     }
@@ -218,7 +209,6 @@ internal fun DiscoveryCollectionPreviewSheetBody(
     remember(unaddedFeeds, selectedLinks) {
       unaddedFeeds.filter { normalizeFeedLink(it.link) in selectedLinks }
     }
-  val hasMoreThanLimit = !state.isSubscribed && unaddedFeeds.size > selectionLimit
 
   Column(modifier = modifier.fillMaxWidth()) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
@@ -237,55 +227,7 @@ internal fun DiscoveryCollectionPreviewSheetBody(
         color = colorScheme.onSurfaceVariant,
       )
 
-      if (hasMoreThanLimit) {
-        Spacer(Modifier.height(10.dp))
-
-        Text(
-          text =
-            if (selectionLimit > 0) {
-              pluralStringResource(
-                Res.plurals.discoveryFreeSlotsRemaining,
-                selectionLimit,
-                selectionLimit,
-              )
-            } else {
-              stringResource(
-                Res.string.discoveryFreeLimitReached,
-                state.addedFeedCount,
-                Constants.MAX_FREE_FEEDS,
-              )
-            },
-          style = MaterialTheme.typography.labelMedium,
-          color = colorScheme.onSurfaceVariant,
-        )
-
-        Row(
-          modifier =
-            Modifier.fillMaxWidth()
-              .clip(MaterialTheme.shapes.medium)
-              .clickable(enabled = !state.isAddingCollection, onClick = onUpgradeClick)
-              .padding(vertical = 10.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Icon(
-            modifier = Modifier.size(16.dp),
-            imageVector = TwineIcons.StarShine,
-            contentDescription = null,
-            tint = colorScheme.primary,
-          )
-
-          Spacer(Modifier.width(8.dp))
-
-          Text(
-            text = stringResource(Res.string.discoveryUnlockUnlimited),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = colorScheme.primary,
-          )
-        }
-      } else {
-        Spacer(Modifier.height(12.dp))
-      }
+      Spacer(Modifier.height(12.dp))
     }
 
     HorizontalDivider(color = colorScheme.outlineVariant)
@@ -315,22 +257,18 @@ internal fun DiscoveryCollectionPreviewSheetBody(
           val isAdded = state.isFeedAdded(feed)
           val isInProgress = state.isFeedInProgress(feed)
           val isSelected = !isAdded && key in selectedLinks
-          val canSelectMore = selectedLinks.size < selectionLimit
-          val isLimitDisabled = !isAdded && !isSelected && !canSelectMore
 
           CollectionFeedItem(
             feed = feed,
             isAdded = isAdded,
             isSelected = isSelected,
             isInProgress = isInProgress,
-            isLimitDisabled = isLimitDisabled,
-            toggleEnabled = !isAdded && !state.isAddingCollection && (isSelected || canSelectMore),
+            toggleEnabled = !isAdded && !state.isAddingCollection,
             onToggle = {
               selectedLinks =
                 when {
                   key in selectedLinks -> selectedLinks - key
-                  selectedLinks.size < selectionLimit -> selectedLinks + key
-                  else -> selectedLinks
+                  else -> selectedLinks + key
                 }
             },
           )
@@ -349,23 +287,15 @@ internal fun DiscoveryCollectionPreviewSheetBody(
 
     HorizontalDivider(color = colorScheme.outlineVariant)
 
-    val isZeroSlotsFree = !state.isSubscribed && selectionLimit == 0 && unaddedFeeds.isNotEmpty()
     val buttonEnabled =
       when {
         state.isAddingCollection -> false
         unaddedFeeds.isEmpty() -> false
-        isZeroSlotsFree -> true
         else -> selectedFeeds.isNotEmpty()
       }
 
     Button(
-      onClick = {
-        if (isZeroSlotsFree) {
-          onUpgradeClick()
-        } else {
-          onAddFeeds(selectedFeeds)
-        }
-      },
+      onClick = { onAddFeeds(selectedFeeds) },
       enabled = buttonEnabled,
       shape = MaterialTheme.shapes.extraLarge,
       modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp).height(52.dp),
@@ -392,7 +322,6 @@ internal fun DiscoveryCollectionPreviewSheetBody(
         val label =
           when {
             unaddedFeeds.isEmpty() -> stringResource(Res.string.discoveryCollectionAllAdded)
-            isZeroSlotsFree -> stringResource(Res.string.discoveryUnlockPro)
             else ->
               pluralStringResource(
                 Res.plurals.discoveryCollectionAddFeeds,
@@ -523,7 +452,6 @@ private fun CollectionFeedItem(
   isAdded: Boolean,
   isSelected: Boolean,
   isInProgress: Boolean,
-  isLimitDisabled: Boolean,
   toggleEnabled: Boolean,
   onToggle: () -> Unit,
 ) {
@@ -535,7 +463,7 @@ private fun CollectionFeedItem(
       animationSpec = floatingQuickSpring(),
       label = "CollectionFeedItemBackground",
     )
-  val itemAlpha = if (isLimitDisabled) 0.38f else 1f
+  val itemAlpha = 1f
   val toggleModifier =
     if (isAdded) {
       Modifier
@@ -719,7 +647,6 @@ private fun DiscoveryCollectionSheetPreview() {
       collection = collection,
       state = DiscoveryState.DEFAULT.copy(addedFeedCount = 18),
       onAddFeeds = {},
-      onUpgradeClick = {},
       modifier = Modifier.background(AppTheme.colorScheme.surfaceContainerLow),
     )
   }

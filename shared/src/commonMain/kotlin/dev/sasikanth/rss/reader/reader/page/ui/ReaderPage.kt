@@ -395,8 +395,7 @@ internal fun ReaderPage(
     isDarkTheme = isDarkTheme,
     lastUsedHighlightColor = lastUsedHighlightColor,
     onHighlightSelection = { color, openNote ->
-      createHighlightFromSelection(color, openNote)
-      Unit
+      val _ = createHighlightFromSelection(color, openNote)
     },
     activeHighlightPill = activeHighlightPill,
     onHighlightSelectionForPill = createHighlightForPill,

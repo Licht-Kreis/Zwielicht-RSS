@@ -226,8 +226,8 @@ private fun HalftoneFallbackShowcase() {
       height = 340.dp,
     )
     HalftoneFallbackCard(
-      label = "PaywallHeader",
-      config = HalftoneConfig.PaywallHeader,
+      label = "FeatureHeader",
+      config = HalftoneConfig.FeatureHeader,
       surfaceColor = colorScheme.surface,
       height = 200.dp,
     )
@@ -238,8 +238,8 @@ private fun HalftoneFallbackShowcase() {
       height = 140.dp,
     )
     HalftoneFallbackCard(
-      label = "UpgradeCard",
-      config = HalftoneConfig.UpgradeCard,
+      label = "FeatureCard",
+      config = HalftoneConfig.FeatureCard,
       surfaceColor = colorScheme.surfaceContainerLow,
       height = 140.dp,
     )
@@ -272,7 +272,7 @@ internal data class HalftoneConfig(
         animate = true,
       )
 
-    val PaywallHeader =
+    val FeatureHeader =
       HalftoneConfig(
         cellDp = 7.0f,
         rampStart = -0.14f,
@@ -298,7 +298,7 @@ internal data class HalftoneConfig(
         animate = false,
       )
 
-    val UpgradeCard =
+    val FeatureCard =
       HalftoneConfig(
         cellDp = 5.5f,
         rampStart = -0.12f,

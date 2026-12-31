@@ -20,7 +20,6 @@ package dev.sasikanth.rss.reader.accountselection
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.sasikanth.rss.reader.billing.BillingHandler
 import dev.sasikanth.rss.reader.core.model.local.ServiceType
 import dev.sasikanth.rss.reader.data.repository.SettingsRepository
 import dev.sasikanth.rss.reader.data.repository.UserRepository
@@ -46,7 +45,6 @@ class AccountSelectionViewModel(
   private val userRepository: UserRepository,
   private val syncCoordinator: SyncCoordinator,
   private val oAuthManager: OAuthManager,
-  private val billingHandler: BillingHandler,
   val availableProviders: Set<CloudServiceProvider>,
 ) : ViewModel() {
 
@@ -57,10 +55,6 @@ class AccountSelectionViewModel(
   val effects = _effects.asSharedFlow()
 
   init {
-    viewModelScope.launch {
-      val isSubscribed = billingHandler.isSubscribed()
-      _state.update { it.copy(isSubscribed = isSubscribed) }
-    }
 
     userRepository
       .user()
@@ -78,14 +72,6 @@ class AccountSelectionViewModel(
       AccountSelectionEvent.LocalAccountClicked -> localAccountClicked()
       is AccountSelectionEvent.CloudServiceClicked -> cloudServiceClicked(event.provider)
       AccountSelectionEvent.ClearAuthUrl -> _state.update { it.copy(authUrlToOpen = null) }
-      AccountSelectionEvent.Refresh -> refresh()
-    }
-  }
-
-  private fun refresh() {
-    viewModelScope.launch {
-      val isSubscribed = billingHandler.isSubscribed()
-      _state.update { it.copy(isSubscribed = isSubscribed) }
     }
   }
 
@@ -95,11 +81,6 @@ class AccountSelectionViewModel(
 
   private fun cloudServiceClicked(provider: CloudServiceProvider) {
     viewModelScope.launch {
-      if (provider.isPremium && !_state.value.isSubscribed) {
-        _effects.emit(AccountSelectionEffect.OpenPaywall)
-        return@launch
-      }
-
       if (provider is APIServiceProvider) {
         when (provider.cloudService) {
           ServiceType.FRESH_RSS -> _effects.emit(AccountSelectionEffect.OpenFreshRssLogin)

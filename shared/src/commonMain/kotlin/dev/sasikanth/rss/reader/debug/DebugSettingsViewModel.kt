@@ -23,14 +23,11 @@ import co.touchlab.kermit.Logger
 import coil3.ImageLoader
 import coil3.PlatformContext
 import dev.sasikanth.rss.reader.app.AppInfo
-import dev.sasikanth.rss.reader.billing.BillingHandler
-import dev.sasikanth.rss.reader.billing.SubscriptionResult
 import dev.sasikanth.rss.reader.core.base.widget.WidgetUpdater
 import dev.sasikanth.rss.reader.data.refreshpolicy.RefreshPolicy
 import dev.sasikanth.rss.reader.data.repository.DatabaseMaintenanceRepository
 import dev.sasikanth.rss.reader.data.repository.DebugLogSeverity
 import dev.sasikanth.rss.reader.data.repository.DebugSettingsRepository
-import dev.sasikanth.rss.reader.data.repository.DebugSubscriptionOverride
 import dev.sasikanth.rss.reader.data.repository.FeedRepository
 import dev.sasikanth.rss.reader.data.repository.PostContentRepository
 import dev.sasikanth.rss.reader.data.repository.PostRepository
@@ -53,7 +50,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import me.tatarka.inject.annotations.Inject
 
@@ -68,7 +65,6 @@ class DebugSettingsViewModel(
   private val databaseMaintenanceRepository: DatabaseMaintenanceRepository,
   private val postContentRepository: PostContentRepository,
   private val userRepository: UserRepository,
-  private val billingHandler: BillingHandler,
   private val syncCoordinator: SyncCoordinator,
   private val refreshPolicy: RefreshPolicy,
   private val widgetUpdater: WidgetUpdater,
@@ -90,13 +86,11 @@ class DebugSettingsViewModel(
     combine(
         debugSettingsRepository.showFpsOverlay,
         debugSettingsRepository.showWindowSizeOverlay,
-        debugSettingsRepository.subscriptionOverride,
         debugSettingsRepository.logSeverity,
-      ) { showFpsOverlay, showWindowSizeOverlay, subscriptionOverride, logSeverity ->
+      ) { showFpsOverlay, showWindowSizeOverlay, logSeverity ->
         DebugPreferenceValues(
           showFpsOverlay = showFpsOverlay,
           showWindowSizeOverlay = showWindowSizeOverlay,
-          subscriptionOverride = subscriptionOverride,
           logSeverity = logSeverity,
         )
       }
@@ -105,7 +99,6 @@ class DebugSettingsViewModel(
           it.copy(
             showFpsOverlay = prefs.showFpsOverlay,
             showWindowSizeOverlay = prefs.showWindowSizeOverlay,
-            subscriptionOverride = prefs.subscriptionOverride,
             logSeverity = prefs.logSeverity,
           )
         }
@@ -155,7 +148,6 @@ class DebugSettingsViewModel(
     when (event) {
       is DebugSettingsEvent.ToggleFpsOverlay -> toggleFpsOverlay(event.value)
       is DebugSettingsEvent.ToggleWindowSizeOverlay -> toggleWindowSizeOverlay(event.value)
-      is DebugSettingsEvent.UpdateSubscriptionOverride -> updateSubscriptionOverride(event.override)
       is DebugSettingsEvent.UpdateLogSeverity -> updateLogSeverity(event.severity)
       DebugSettingsEvent.ClearImageAndFavIconCaches -> clearImageAndFavIconCaches()
       DebugSettingsEvent.ClearSeedColorCache -> clearSeedColorCache()
@@ -175,13 +167,6 @@ class DebugSettingsViewModel(
   fun buildDiagnosticsSummary(): String {
     val current = _state.value
     val db = current.databaseStats
-    val subscriptionLabel =
-      when (val result = current.effectiveSubscriptionResult) {
-        SubscriptionResult.Subscribed -> "Subscribed"
-        SubscriptionResult.NotSubscribed -> "NotSubscribed"
-        is SubscriptionResult.Error -> "Error (${result.e.message ?: "unknown"})"
-        null -> "Unknown"
-      }
 
     return buildString {
       appendLine("Twine Debug Diagnostics")
@@ -189,8 +174,6 @@ class DebugSettingsViewModel(
       appendLine("Platform: ${current.appInfo.platform}")
       appendLine("Flavor: ${if (current.appInfo.isFoss) "FOSS" else "Full"}")
       appendLine("Debug build: ${current.appInfo.isDebugBuild}")
-      appendLine("Subscription override: ${current.subscriptionOverride}")
-      appendLine("Effective subscription: $subscriptionLabel")
       appendLine("Log severity: ${current.logSeverity}")
       appendLine("Sync account: ${current.signedInService?.name ?: "Local"}")
       appendLine(
@@ -211,13 +194,6 @@ class DebugSettingsViewModel(
 
   private fun toggleWindowSizeOverlay(value: Boolean) {
     viewModelScope.launch { debugSettingsRepository.toggleShowWindowSizeOverlay(value) }
-  }
-
-  private fun updateSubscriptionOverride(override: DebugSubscriptionOverride) {
-    viewModelScope.launch {
-      debugSettingsRepository.updateSubscriptionOverride(override)
-      loadEffectiveSubscription()
-    }
   }
 
   private fun updateLogSeverity(severity: DebugLogSeverity) {
@@ -322,10 +298,7 @@ class DebugSettingsViewModel(
   }
 
   private fun refreshDiagnostics() {
-    viewModelScope.launch {
-      refreshDiagnosticsInternal()
-      loadEffectiveSubscription()
-    }
+    viewModelScope.launch { refreshDiagnosticsInternal() }
   }
 
   private suspend fun refreshDiagnosticsInternal() {
@@ -334,19 +307,13 @@ class DebugSettingsViewModel(
     _state.update { it.copy(databaseStats = stats, lastRefreshedAt = lastRefreshedAt) }
   }
 
-  private suspend fun loadEffectiveSubscription() {
-    val result = billingHandler.customerResult()
-    _state.update { it.copy(effectiveSubscriptionResult = result) }
-  }
-
   private fun formatTimestamp(instant: Instant?): String {
-    return instant?.toLocalDateTime(TimeZone.currentSystemDefault())?.toString() ?: "Never"
+    return instant?.toLocalDateTime(TimeZoneContext.System.currentTimeZone())?.toString() ?: "Never"
   }
 }
 
 private data class DebugPreferenceValues(
   val showFpsOverlay: Boolean,
   val showWindowSizeOverlay: Boolean,
-  val subscriptionOverride: DebugSubscriptionOverride,
   val logSeverity: DebugLogSeverity,
 )

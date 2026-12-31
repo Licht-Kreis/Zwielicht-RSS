@@ -20,6 +20,7 @@ package dev.sasikanth.rss.reader.platform
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
+import android.provider.CalendarContract
 import androidx.activity.ComponentActivity
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
@@ -36,6 +37,32 @@ class AndroidLinkHandler(
   private val activity: ComponentActivity,
   private val settingsRepository: SettingsRepository,
 ) : LinkHandler {
+
+  override val canCreateCalendarEvent: Boolean = true
+
+  override fun createCalendarEvent(
+    title: String,
+    details: String,
+    startMillis: Long,
+    endMillis: Long,
+    allDay: Boolean,
+  ): Boolean {
+    val intent =
+      Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+        .putExtra(CalendarContract.Events.TITLE, title)
+        .putExtra(CalendarContract.Events.DESCRIPTION, details)
+        .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startMillis)
+        .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endMillis)
+        .putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, allDay)
+    return try {
+      activity.startActivity(intent)
+      true
+    } catch (_: ActivityNotFoundException) {
+      false
+    } catch (_: SecurityException) {
+      false
+    }
+  }
 
   override suspend fun openLink(link: String?, useInAppBrowser: Boolean) {
     if (link.isNullOrBlank()) return

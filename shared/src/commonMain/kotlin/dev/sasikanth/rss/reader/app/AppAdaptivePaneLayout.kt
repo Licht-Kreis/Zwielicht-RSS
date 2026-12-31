@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.lerp
 import androidx.navigation3.runtime.NavKey
 import androidx.window.core.layout.WindowSizeClass
@@ -241,7 +242,17 @@ internal fun rememberAppAdaptivePaneLayoutState(
       isReaderExpanded = isReaderExpanded,
     )
 
-  val userPreferredListPaneContentWidth = rememberSaveable { mutableStateOf<Float?>(null) }
+  val bookWidth = rememberSaveable { mutableStateOf<Float?>(null) }
+  val landscapeWidth = rememberSaveable { mutableStateOf<Float?>(null) }
+  val railWidth = rememberSaveable { mutableStateOf<Float?>(null) }
+  val userPreferredListPaneContentWidth by
+    rememberUpdatedState(
+      when {
+        hasInlineNavigation -> railWidth
+        usableWindowWidth > windowHeight -> landscapeWidth
+        else -> bookWidth
+      }
+    )
   val effectiveListPaneContentWidth =
     userPreferredListPaneContentWidth.value?.dp ?: defaultListPaneContentWidth
   val navigationPaneWidth = if (hasInlineNavigation) navigationWidth else 0.dp
@@ -466,8 +477,10 @@ internal fun rememberAppAdaptivePaneLayoutState(
           onDragFinish = { centerPx ->
             val paneWidth = with(currentDensity) { (centerPx - currentHalfSpacerPx).toDp() }
             val navWidth = resolveAnimatedNavigationPaneWidth(sideNavigationExpansionProgress.value)
-            userPreferredListPaneContentWidth.value =
-              (paneWidth - currentStartSystemInset - navWidth).value
+            val preferred = paneWidth - currentStartSystemInset - navWidth
+            if (preferred.isSpecified && preferred >= MinListPaneContentWidth) {
+              userPreferredListPaneContentWidth.value = preferred.value
+            }
           },
         )
       },

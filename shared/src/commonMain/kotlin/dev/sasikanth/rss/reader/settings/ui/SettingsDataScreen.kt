@@ -33,16 +33,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,8 +50,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sasikanth.rss.reader.app.AppInfo
 import dev.sasikanth.rss.reader.app.AppPlatform
@@ -76,7 +71,6 @@ import dev.sasikanth.rss.reader.settings.SettingsViewModel
 import dev.sasikanth.rss.reader.settings.ui.items.DeleteAppDataConfirmationDialog
 import dev.sasikanth.rss.reader.settings.ui.items.DeleteAppDataSettingItem
 import dev.sasikanth.rss.reader.settings.ui.items.OPMLSettingItem
-import dev.sasikanth.rss.reader.settings.ui.items.OpmlFeedSelectionSheet
 import dev.sasikanth.rss.reader.settings.ui.items.PostsDeletionPeriodSettingItem
 import dev.sasikanth.rss.reader.settings.ui.items.SettingItem
 import dev.sasikanth.rss.reader.ui.AppTheme
@@ -110,58 +104,26 @@ import twine.shared.generated.resources.settingsDownloadFullContentTitle
 import twine.shared.generated.resources.settingsDownloadedAudioEmpty
 import twine.shared.generated.resources.settingsDownloadedAudioSummary
 import twine.shared.generated.resources.settingsDownloadedAudioTitle
-import twine.shared.generated.resources.settingsFreeFeedLimitReached
 import twine.shared.generated.resources.settingsHeaderBackupAndImport
 import twine.shared.generated.resources.settingsHeaderOfflineAndData
 import twine.shared.generated.resources.settingsHeaderStorage
-import twine.shared.generated.resources.settingsUpgradeToPremium
 
 @Composable
 internal fun SettingsDataScreen(
   viewModel: SettingsViewModel,
   goBack: () -> Unit,
-  openPaywall: () -> Unit,
   openDownloads: () -> Unit,
   modifier: Modifier = Modifier,
   showNavigationIcon: Boolean = true,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val snackbarHostState = remember { SnackbarHostState() }
-  val freeFeedLimitReachedString = stringResource(Res.string.settingsFreeFeedLimitReached)
-  val upgradeToPremiumString = stringResource(Res.string.settingsUpgradeToPremium)
-  val currentOpenPaywall by rememberUpdatedState(openPaywall)
-
-  LaunchedEffect(state.openPaywall) {
-    if (state.openPaywall) {
-      currentOpenPaywall()
-      viewModel.dispatch(SettingsEvent.MarkOpenPaywallAsDone)
-    }
-  }
-
-  LaunchedEffect(state.showFreeFeedLimitWarning) {
-    if (state.showFreeFeedLimitWarning) {
-      viewModel.dispatch(SettingsEvent.MarkFreeFeedLimitWarningAsDone)
-      val result =
-        snackbarHostState.showSnackbar(
-          message = freeFeedLimitReachedString,
-          actionLabel = upgradeToPremiumString,
-        )
-      if (result == SnackbarResult.ActionPerformed) {
-        currentOpenPaywall()
-      }
-    }
-  }
-
-  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-    viewModel.dispatch(SettingsEvent.LoadSubscriptionStatus)
-  }
 
   SettingsDataContent(
     state = state,
     dispatch = viewModel::dispatch,
     snackbarHostState = snackbarHostState,
     goBack = goBack,
-    openPaywall = openPaywall,
     openDownloads = openDownloads,
     modifier = modifier,
     showNavigationIcon = showNavigationIcon,
@@ -174,7 +136,6 @@ private fun SettingsDataContent(
   dispatch: (SettingsEvent) -> Unit,
   snackbarHostState: SnackbarHostState,
   goBack: () -> Unit,
-  openPaywall: () -> Unit,
   openDownloads: () -> Unit,
   modifier: Modifier = Modifier,
   showNavigationIcon: Boolean = true,
@@ -247,16 +208,6 @@ private fun SettingsDataContent(
     containerColor = Color.Transparent,
     contentColor = Color.Unspecified,
     content = { padding ->
-      if (state.opmlFeedsToSelect != null) {
-        OpmlFeedSelectionSheet(
-          feeds = state.opmlFeedsToSelect,
-          selectionLimit = state.opmlFeedSelectionLimit,
-          onFeedsSelect = { dispatch(SettingsEvent.OnOpmlFeedsSelected(it)) },
-          onDismiss = { dispatch(SettingsEvent.ClearOpmlFeedsToSelect) },
-          onUpgradeClick = openPaywall,
-        )
-      }
-
       val listState = rememberLazyListState()
       val scrollbarHoverState = rememberScrollbarHoverState()
       Box(modifier = Modifier.fillMaxSize().trackScrollbarHover(scrollbarHoverState)) {
@@ -491,7 +442,6 @@ private fun SettingsDataPreview() {
         dispatch = {},
         snackbarHostState = remember { SnackbarHostState() },
         goBack = {},
-        openPaywall = {},
         openDownloads = {},
       )
     }

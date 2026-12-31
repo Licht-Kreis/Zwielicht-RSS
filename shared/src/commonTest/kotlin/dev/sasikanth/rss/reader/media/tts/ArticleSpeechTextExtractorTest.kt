@@ -140,7 +140,7 @@ class ArticleSpeechTextExtractorTest {
         flavour = GFMFlavourDescriptor(),
         cancellationToken = CancellationToken.NonCancellable,
       )
-    val root = parser.buildMarkdownTreeFromString(markdown)
+    val root = parser.buildMarkdownTreeFromString(markdown as CharSequence)
 
     val segments =
       ArticleSpeechTextExtractor.extractSpeechSegments(
@@ -190,7 +190,7 @@ class ArticleSpeechTextExtractorTest {
         flavour = GFMFlavourDescriptor(),
         cancellationToken = CancellationToken.NonCancellable,
       )
-    val root = parser.buildMarkdownTreeFromString(markdown)
+    val root = parser.buildMarkdownTreeFromString(markdown as CharSequence)
 
     val segments =
       ArticleSpeechTextExtractor.extractSpeechSegments(

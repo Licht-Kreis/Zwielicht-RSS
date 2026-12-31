@@ -16,7 +16,7 @@
   -->
 
 <resources>
-  <string name="appName" translatable="false">Twine</string>
+  <string name="appName" translatable="false">Zwielicht RSS</string>
   <string name="postSourceUnknown">Unknown</string>
   <string name="buttonAll">ALL</string>
   <string name="buttonAddFeed">Add feed</string>
@@ -133,7 +133,7 @@
   <string name="fontSystem">System</string>
   <string name="readerFontMatchApp">Match app</string>
   <string name="settingsBrowserTypeTitle">Use in-app browser</string>
-  <string name="settingsBrowserTypeSubtitle">Links will open inside of Twine instead of your device’s default browser.</string>
+  <string name="settingsBrowserTypeSubtitle">Links will open inside of Zwielicht RSS instead of your device’s default browser.</string>
   <string name="settingsEnableBlurTitle">Enable blur in homepage</string>
   <string name="settingsEnableBlurSubtitle">When disabled, displays gradients instead of blurred images. May improve performance.</string>
   <string name="settingsShowUnreadCountTitle">Show unread count</string>
@@ -163,9 +163,6 @@
   <string name="settingsOpmlSelectionTitle">Select feeds</string>
   <string name="settingsOpmlSelectionSubtitle">You can select up to %1$d feeds under the free plan.</string>
   <string name="settingsOpmlSelectionSubtitleWithTotal">Free includes up to %1$d feeds. Select up to %1$d below, or upgrade to import all %2$d feeds.</string>
-  <string name="settingsOpmlUnlockUnlimited">Unlock unlimited feeds with Twine Pro</string>
-  <string name="settingsFreeFeedLimitReached">You have reached the maximum number of free feeds.</string>
-  <string name="settingsUpgradeToPremium">Go Premium</string>
   <string name="settingsPostsDeletionPeriodTitle">Delete posts older than</string>
   <string name="settingsPostsDeletionPeriodOneWeek">1 week</string>
   <string name="settingsPostsDeletionPeriodOneMonth">1 month</string>
@@ -185,7 +182,7 @@
   <string name="settingsAmoledTitle">AMOLED theme</string>
   <string name="settingsAmoledSubtitle">Changes the background to pure black.</string>
   <string name="settingsBlockImagesTitle">Disable all images</string>
-  <string name="settingsBlockImagesSubtitle">Twine will not load or display any images</string>
+  <string name="settingsBlockImagesSubtitle">Zwielicht RSS will not load or display any images</string>
   <string name="feeds">Feeds</string>
   <string name="editFeeds">Edit feeds</string>
   <string name="comments">Comments</string>
@@ -240,7 +237,7 @@
   <string name="feedOptionRemove">Remove</string>
   <string name="feedTitleHint">Title</string>
   <string name="feedSyncErrorTitle">Not synced to your account</string>
-  <string name="feedSyncErrorDescription">Your server couldn't subscribe to this feed, so it stays on this device only. Twine retries on every sync.</string>
+  <string name="feedSyncErrorDescription">Your server couldn't subscribe to this feed, so it stays on this device only. Zwielicht RSS retries on every sync.</string>
   <string name="noUnreadPostsInFeed">No unread articles</string>
   <string name="feedsSortCustom">Custom</string>
   <string name="feedsSortLatest">Last added</string>
@@ -279,7 +276,7 @@
   <string name="edit">Edit</string>
   <string name="addToGroup">Add to group</string>
   <string name="addFeedTitle">Add feed</string>
-  <string name="addFeedSubtitle">Paste a feed link, or a website address and Twine will find its feed.</string>
+  <string name="addFeedSubtitle">Paste a feed link, or a website address and Zwielicht RSS will find its feed.</string>
   <string name="addFeedAddedTitle">Feed added</string>
   <string name="addFeedAddedSubtitle">Give it a name and pick how it should look.</string>
   <string name="feedIconFromFeed">Feed icon</string>
@@ -296,7 +293,7 @@
   <string name="enableAutoSyncTitle">Enable background sync</string>
   <string name="enableAutoSyncDesc">Articles will be fetched in the background</string>
   <string name="settingsSyncOnAppLaunchTitle">Sync on app launch</string>
-  <string name="settingsSyncOnAppLaunchSubtitle">Fetch updates whenever Twine starts</string>
+  <string name="settingsSyncOnAppLaunchSubtitle">Fetch updates whenever Zwielicht RSS starts</string>
   <string name="settingsShowFeaturedSectionTitle">Show featured section</string>
   <string name="settingsShowFeaturedSectionSubtitle">Displays a carousel with the most recent articles</string>
   <string name="hidePostsFromHome">Hide from "Home"</string>
@@ -337,9 +334,6 @@
   <string name="homeViewModeDefault">Detailed</string>
   <string name="homeViewModeSimple">Simple</string>
   <string name="homeViewModeCompact">Compact</string>
-  <string name="twinePremium">Twine premium subscription</string>
-  <string name="twinePremiumDesc">Go Premium: Unlock everything and fuel future development.</string>
-  <string name="twinePremiumSubscribedDesc">You are subscribed to Twine premium.\nThanks for supporting ❤️</string>
   <string name="readerCustomisationsTypeface">Typeface</string>
   <string name="themeVariantColorScheme">Color scheme</string>
   <string name="themeVariantDynamic">Content</string>
@@ -393,7 +387,7 @@
   <string name="settingsSyncSignOut">Sign out</string>
   <string name="settingsCustomisations">Customisations</string>
   <string name="settingsAppIconTitle">App icon</string>
-  <string name="settingsAppIconSubtitle">Choose how Twine looks on your home screen</string>
+  <string name="settingsAppIconSubtitle">Choose how Zwielicht RSS looks on your home screen</string>
   <string name="settingsAppIconDefault">Default</string>
   <string name="settingsAppIconClassic">Classic</string>
   <string name="settingsAppIconHalftoneLight" translatable="false">Halftone Light</string>
@@ -429,7 +423,7 @@
   <string name="freshRssPasswordHint">Use your FreshRSS API password from Settings &gt; Profile &gt; API management</string>
   <string name="freshRssLoginButton">Login</string>
   <string name="freshRssClearDataTitle">Sign in with FreshRSS?</string>
-  <string name="freshRssClearDataDesc">Twine will remove all data before proceeding. This includes all feeds, articles and bookmarks.</string>
+  <string name="freshRssClearDataDesc">Zwielicht RSS will remove all data before proceeding. This includes all feeds, articles and bookmarks.</string>
   <string name="freshRssClearDataPositive">Proceed</string>
   <string name="freshRssErrorLoginFailed">Login failed. Please check your credentials and URL.</string>
   <string name="freshRssErrorUnknown">An unknown error occurred</string>
@@ -446,7 +440,7 @@
   <string name="minifluxLoginButton">Login</string>
   <string name="minifluxUrlPlaceholder" translatable="false">https://miniflux.example.com</string>
   <string name="minifluxClearDataTitle">Sign in with Miniflux?</string>
-  <string name="minifluxClearDataDesc">Twine will remove all data before proceeding. This includes all feeds, articles and bookmarks.</string>
+  <string name="minifluxClearDataDesc">Zwielicht RSS will remove all data before proceeding. This includes all feeds, articles and bookmarks.</string>
   <string name="minifluxClearDataPositive">Proceed</string>
   <string name="minifluxErrorLoginFailed">Login failed. Please check your credentials and URL.</string>
   <string name="minifluxErrorUnknown">An unknown error occurred</string>
@@ -459,7 +453,7 @@
   <string name="bazQuxLoginButton">Login</string>
   <string name="bazQuxPasswordHint">If you signed up with Google or Facebook, set a password on bazqux.com first</string>
   <string name="bazQuxClearDataTitle">Sign in with BazQux?</string>
-  <string name="bazQuxClearDataDesc">Twine will remove all data before proceeding. This includes all feeds, articles and bookmarks.</string>
+  <string name="bazQuxClearDataDesc">Zwielicht RSS will remove all data before proceeding. This includes all feeds, articles and bookmarks.</string>
   <string name="bazQuxClearDataPositive">Proceed</string>
   <string name="bazQuxErrorLoginFailed">Login failed. Please check your username and password, and make sure your BazQux subscription is active.</string>
   <string name="bazQuxErrorUnknown">An unknown error occurred</string>
@@ -472,41 +466,16 @@
   <string name="nextcloudNewsPassword">Password</string>
   <string name="nextcloudNewsPasswordHint">Recommended: create an app password in Nextcloud Settings &gt; Security &gt; Devices &amp; sessions</string>
   <string name="nextcloudNewsClearDataTitle">Sign in with Nextcloud News?</string>
-  <string name="nextcloudNewsClearDataDesc">Twine will remove all data before proceeding. This includes all feeds, articles and bookmarks.</string>
+  <string name="nextcloudNewsClearDataDesc">Zwielicht RSS will remove all data before proceeding. This includes all feeds, articles and bookmarks.</string>
   <string name="nextcloudNewsClearDataPositive">Proceed</string>
   <string name="nextcloudNewsErrorLoginFailed">Login failed. Please check your credentials, server URL, and that the Nextcloud News app is installed.</string>
   <string name="nextcloudNewsErrorUnknown">An unknown error occurred</string>
   <string name="switchServiceTitle">Sign in with %1$s?</string>
-  <string name="switchServiceDescription">Twine will remove all %1$s data before proceeding. This includes all articles and bookmarks associated with %1$s.</string>
+  <string name="switchServiceDescription">Zwielicht RSS will remove all %1$s data before proceeding. This includes all articles and bookmarks associated with %1$s.</string>
   <string name="settingsNotificationWarningAndroid">Having notification issues? Your device may be closing the app in background. Tap here to find out how to fix it.</string>
   <string name="onboardingGetStarted">Get started</string>
   <string name="onboardingSubtitle">Build your feed</string>
   <string name="onboardingSubtitle2">No algorithm. No ads.\nJust the content you love.</string>
-  <string name="proBadgeLabel">Pro</string>
-  <string name="onboardingPlansTitle">Free &amp; Pro</string>
-  <string name="onboardingPlansSubtitle">Twine is free to use forever. Upgrade anytime when you need more.</string>
-  <string name="onboardingPlansColumnFeature">Feature</string>
-  <string name="onboardingPlansColumnFree">Free</string>
-  <string name="onboardingPlansColumnPro">Pro</string>
-  <string name="onboardingPlansFeatureReadingTitle">Core reading</string>
-  <string name="onboardingPlansFeatureReadingDesc">Reader view, search, bookmarks, audio &amp; content filters</string>
-  <string name="onboardingPlansFeatureFeedsTitle">Feeds &amp; OPML import</string>
-  <string name="onboardingPlansFeatureFeedsFree">Up to %1$d</string>
-  <string name="onboardingPlansFeatureFeedsPro">Unlimited</string>
-  <string name="onboardingPlansFeatureSyncTitle">Cloud sync</string>
-  <string name="onboardingPlansFeatureSyncDesc">Miniflux, FreshRSS &amp; more</string>
-  <string name="onboardingPlansFeatureSyncFree">Drive &amp; Dropbox</string>
-  <string name="onboardingPlansFeatureSyncPro">All services</string>
-  <string name="onboardingPlansFeatureCustomizationTitle">Customization</string>
-  <string name="onboardingPlansFeatureCustomizationDesc">Themes &amp; app icons</string>
-  <string name="onboardingPlansFeatureCustomizationFree">Core</string>
-  <string name="onboardingPlansFeatureCustomizationPro">All</string>
-  <string name="onboardingPlansFeatureWidgetsTitle">Home screen widgets</string>
-  <string name="onboardingPlansFeatureWidgetsDesc">Unread post widgets on your home screen</string>
-  <string name="onboardingPlansFeatureWidgetsFree">Small</string>
-  <string name="onboardingPlansFeatureWidgetsPro">All sizes</string>
-  <string name="onboardingPlansContinueFree">Continue with Free</string>
-  <string name="onboardingPlansExplorePro">Explore Twine Pro</string>
   <string name="discoveryImportOpml">Or import an OPML file</string>
   <string name="opmlImportTitle">Import feeds</string>
   <string name="opmlImportProgress">Importing feeds.. %1$d%</string>
@@ -580,24 +549,16 @@
 
   <string name="changelogTitle">What's new</string>
   <string name="changelogVersion">version: %1$s</string>
-  <string name="changelogRegionalPricingTitle">New regional pricing</string>
-  <string name="changelogRegionalPricingDesc">Twine Premium is now more affordable in many countries to better match local purchasing power.</string>
-  <string name="changelogRegionalPricingAction">View plans</string>
 
   <string name="sourcesCount">%1$d sources</string>
   <string name="discoveryTitle">Discover</string>
   <string name="discoverySearchHint">Search for feeds</string>
   <string name="discoveryOnboardingHint">Please select at least 3 feeds to continue.</string>
-  <string name="discoveryOnboardingHintWithLimit">Select at least 3 feeds to continue · %1$d / %2$d free</string>
-  <string name="discoveryFreeLimitReached">Free limit reached (%1$d / %2$d feeds)</string>
-  <string name="discoveryUnlockUnlimited">Unlock unlimited with Twine Pro</string>
   <string name="discoveryAddFeed">Add</string>
   <string name="discoveryAdded">Added</string>
   <string name="discoveryRefresh">Refresh</string>
   <string name="discoveryOnboardingTitle">Pick your feeds</string>
   <string name="discoveryOnboardingHintCompact">Pick at least 3 feeds to start reading</string>
-  <string name="discoveryOnboardingHintWithLimitCompact">Pick at least 3 feeds to start · %1$d / %2$d free</string>
-  <string name="discoveryOnboardingLimitOnly">%1$d / %2$d free</string>
   <string name="discoveryImportOpmlShort">Import OPML</string>
   <string name="discoverySearchHintWithUrl">Search feeds or websites</string>
   <string name="discoveryAllCategories">All</string>
@@ -619,17 +580,12 @@
   <string name="discoveryCollectionAddedProgress">%1$d of %2$d added</string>
   <string name="discoveryCollectionAllAdded">All added</string>
   <string name="discoveryCollectionAddingProgress">Adding %1$d of %2$d…</string>
-  <string name="discoveryUnlockPro">Unlock Twine Pro</string>
   <string name="discoveryCollectionPartialError">Added %1$d feeds, %2$d failed</string>
 
   <string name="accountSelectionTitle">Choose your account</string>
   <string name="accountSelectionSubtitle">Select where you want to store your feeds and bookmarks.</string>
   <string name="accountSelectionLocal">Local</string>
   <string name="accountSelectionLocalAccount">On Device</string>
-  <string name="accountSelectionLocalFreeSubtitle">Free · Up to %1$d feeds</string>
-  <string name="accountSelectionDropboxFreeSubtitle">Free · Sync up to %1$d feeds</string>
-  <string name="accountSelectionProFooterTitle">Need unlimited feeds, cloud sync, or widgets?</string>
-  <string name="accountSelectionProFooterAction">Explore Twine Pro</string>
   <string name="accountSelectionCloudSync">Cloud Sync</string>
   <string name="accountSelectionLocalDesc">Everything stays on this device. No account needed.</string>
   <string name="accountSelectionCloudSyncDesc">Sign in to keep your feeds and bookmarks in sync across devices.</string>
@@ -715,10 +671,6 @@
     <item quantity="other">Add %1$d feeds</item>
   </plurals>
 
-  <plurals name="discoveryFreeSlotsRemaining">
-    <item quantity="one">%1$d free slot left</item>
-    <item quantity="other">%1$d free slots left</item>
-  </plurals>
 
   <plurals name="discoveryCollectionFailedOnly">
     <item quantity="one">Couldn't add %1$d feed</item>
@@ -750,29 +702,6 @@
     <item quantity="other">articles / day</item>
   </plurals>
 
-  <string name="premiumPaywallTitle">Unlock Twine Pro</string>
-  <string name="premiumPaywallSubtitle">Get access to all premium features and support the development of Twine.</string>
-  <string name="premiumPaywallFeature1Title">Unlimited feeds</string>
-  <string name="premiumPaywallFeature1Desc">Add more than %1$d feeds and import entire OPML files without limits.</string>
-  <string name="premiumPaywallFeature2Title">Cloud sync</string>
-  <string name="premiumPaywallFeature2Desc">Unlock Miniflux, FreshRSS, BazQux &amp; Nextcloud News.</string>
-  <string name="premiumPaywallFeature3Title">Themes &amp; customization</string>
-  <string name="premiumPaywallFeature3Desc">Unlock all color palettes and app icons.</string>
-  <string name="premiumPaywallFeature4Title">Widgets</string>
-  <string name="premiumPaywallFeature4Desc">Unlock medium and large home screen widgets.</string>
-  <string name="premiumPaywallPrivacyPolicy">Privacy policy</string>
-  <string name="premiumPaywallTermsOfService">Terms of service</string>
-  <string name="premiumPaywallRestorePurchase">Restore purchase</string>
-  <string name="premiumPaywallGetTwinePro">Get Twine Pro</string>
-  <string name="premiumPaywallYouArePro">You are a Pro member!</string>
-  <string name="premiumPaywallPackageMonthly">1 Month</string>
-  <string name="premiumPaywallPackageYearly">12 Months</string>
-  <string name="premiumPaywallPackageLifetime">Lifetime</string>
-  <string name="premiumPaywallBestValue">BEST VALUE</string>
-  <string name="premiumPaywallBilledMonthly">Billed monthly</string>
-  <string name="premiumPaywallBilledAnnually">Billed annually</string>
-  <string name="premiumPaywallPayOnce">Pay once</string>
-  <string name="premiumPaywallCancelAnytime">Cancel anytime. No commitment.</string>
   <string name="keyboardShortcutsTitle">Keyboard shortcuts</string>
   <string name="keyboardShortcutsSectionGlobal">Global</string>
   <string name="keyboardShortcutsSectionReader">Reader</string>
@@ -1024,4 +953,32 @@
   <string name="trayQuitTwine">Quit Twine</string>
   <string name="menuCloseWindow">Close window</string>
   <string name="menuQuit">Quit</string>
+  <string name="livePostTiles">Live tiles</string>
+  <string name="livePostTilesHint">Cycle through photos and video covers on feed cards.</string>
+  <string name="turnstileTiles">Turnstile transitions</string>
+  <string name="turnstileHint">Flip tiles in different directions. Turn off to slide instead.</string>
+  <string name="amoledSceneHint">Turn off the AMOLED theme to see this background in dark mode.</string>
+  <string name="siteBackdrop">Licht Kreis background</string>
+  <string name="panoramaHint">Panorama · Layers of blue and turquoise tiles</string>
+  <string name="silkHint">Silk · Indigo and gold ribbons of light</string>
+  <string name="animateScene">Animate background</string>
+  <string name="galleryPhoto">Photo %1$d of %2$d</string>
+  <string name="galleryClip">Video %1$d of %2$d</string>
+  <string name="galleryWatch">Play video</string>
+  <string name="galleryOpen">Open gallery</string>
+  <string name="galleryFailure">Preview unavailable</string>
+  <string name="rotationSeconds">Rotate every %1$d seconds · Tap to change</string>
+  <string name="clipMotion">Muted video previews</string>
+  <string name="clipHint">Autoplay the visible video while browsing media. Uses additional data.</string>
+  <string name="originalPhotos">Save original X photos</string>
+  <string name="originalHint">Use original instead of medium size for supported X photos. Other downloads keep their source quality.</string>
+  <string name="offlineShelf">Offline gallery</string>
+  <string name="shelfEmpty">Save a photo or video from an article to see it here.</string>
+  <string name="browseLoaded">Browse media</string>
+  <string name="keepMedia">Save offline</string>
+  <string name="keptMedia">Saved offline</string>
+  <string name="failedMedia">Could not save media. Check the connection and available storage.</string>
+  <string name="removeMedia">Remove offline copy?</string>
+  <string name="mediaGrid">Grid</string>
+  <string name="deleteCopyFailed">Could not delete this offline copy.</string>
 </resources>

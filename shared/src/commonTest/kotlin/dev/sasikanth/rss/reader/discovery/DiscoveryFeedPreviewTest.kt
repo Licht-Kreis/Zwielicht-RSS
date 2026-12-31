@@ -24,7 +24,6 @@ import dev.sasikanth.rss.reader.core.model.remote.FeedPayload
 import dev.sasikanth.rss.reader.core.model.remote.PostPayload
 import dev.sasikanth.rss.reader.discovery.ui.DiscoveryFeedActionState
 import dev.sasikanth.rss.reader.discovery.ui.resolveDiscoveryFeedActionState
-import dev.sasikanth.rss.reader.utils.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -211,15 +210,10 @@ class DiscoveryFeedPreviewTest {
     assertEquals("id-indie", state.addedFeedIdFor(rssBlogFeed.link))
     assertFalse(state.canFinishOnboarding)
     assertEquals(1, state.remainingOnboardingFeeds)
-    assertFalse(state.isFreeLimitReached)
 
     val onboardingReady = state.copy(addedFeedCount = 3)
     assertTrue(onboardingReady.canFinishOnboarding)
     assertEquals(0, onboardingReady.remainingOnboardingFeeds)
-
-    val freeLimitState = state.copy(addedFeedCount = Constants.MAX_FREE_FEEDS, isSubscribed = false)
-    assertTrue(freeLimitState.isFreeLimitReached)
-    assertFalse(freeLimitState.copy(isSubscribed = true).isFreeLimitReached)
 
     val categoryFiltered = state.copy(selectedCategory = "Development")
     assertEquals(listOf("Development"), categoryFiltered.filteredGroups.map { it.name })

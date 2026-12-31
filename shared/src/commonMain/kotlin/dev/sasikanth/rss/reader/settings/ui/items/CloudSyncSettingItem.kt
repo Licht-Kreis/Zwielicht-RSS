@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sasikanth.rss.reader.components.CircularIconButton
 import dev.sasikanth.rss.reader.components.InverseButton
-import dev.sasikanth.rss.reader.components.ProBadge
 import dev.sasikanth.rss.reader.components.TranslucentButton
 import dev.sasikanth.rss.reader.core.model.local.ServiceType
 import dev.sasikanth.rss.reader.core.network.localnetwork.isLocalNetworkPermissionRequired
@@ -92,7 +91,6 @@ internal fun CloudSyncSettingItem(
   lastSyncedAt: Instant?,
   signedInService: ServiceType?,
   availableProviders: List<CloudServiceProvider>,
-  isSubscribed: Boolean,
   onSyncClick: (CloudServiceProvider) -> Unit,
   onApiServiceClick: (APIServiceProvider) -> Unit,
   onSignOutClick: () -> Unit,
@@ -160,12 +158,6 @@ internal fun CloudSyncSettingItem(
                 style = MaterialTheme.typography.titleMedium,
                 color = AppTheme.colorScheme.onSurface,
               )
-
-              if (provider.isPremium && !isSubscribed) {
-                Spacer(Modifier.width(8.dp))
-
-                ProBadge()
-              }
             }
 
             Spacer(Modifier.height(4.dp))

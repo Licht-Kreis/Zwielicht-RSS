@@ -89,7 +89,11 @@ internal actual fun ObserveFrameMetrics(onMetrics: (FpsMetrics) -> Unit) {
 
     onDispose {
       disposed.set(true)
-      runCatching { window.removeOnFrameMetricsAvailableListener(listener) }
+      try {
+        window.removeOnFrameMetricsAvailableListener(listener)
+      } catch (_: IllegalArgumentException) {
+        // The window has already removed the listener.
+      }
       mainHandler.removeCallbacksAndMessages(null)
       handlerThread.quitSafely()
     }

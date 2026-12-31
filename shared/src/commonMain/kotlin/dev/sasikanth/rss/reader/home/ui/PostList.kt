@@ -16,6 +16,8 @@
  */
 package dev.sasikanth.rss.reader.home.ui
 
+import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
+
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -90,6 +92,16 @@ internal fun PostsList(
     ) -> Unit,
   onMarkBelowAsRead: (post: ResolvedPost, visiblePostIdsBelow: List<String>) -> Unit,
   exitController: PostListExitController,
+  feedLayoutMode: FeedLayoutMode = FeedLayoutMode.List,
+  mediaFilter: FeedMediaFilter = FeedMediaFilter.All,
+  savedOnly: Boolean = false,
+  inlineAutoplay: Boolean = false,
+  onFeedLayoutModeChange: (FeedLayoutMode) -> Unit = {},
+  onMediaFilterChange: (FeedMediaFilter) -> Unit = {},
+  onToggleSavedOnly: () -> Unit = {},
+  onToggleInlineAutoplay: () -> Unit = {},
+  onOpenActivity: () -> Unit = {},
+  onClearArchiveFilters: () -> Unit = {},
   modifier: Modifier = Modifier,
   activeReaderPostId: String? = null,
   selectedPostIndex: Int = -1,
@@ -206,6 +218,121 @@ internal fun PostsList(
     }
   }
 
+  val loadedSnapshotPosts =
+    remember(activePagingItems.itemSnapshotList.items) {
+      activePagingItems.itemSnapshotList.items
+    }
+  val archiveFilterCounts =
+    remember(loadedSnapshotPosts) { computeArchiveFilterCounts(loadedSnapshotPosts) }
+  val hasActiveArchiveFilters = mediaFilter != FeedMediaFilter.All || savedOnly
+  val filteredSnapshotPosts =
+    remember(loadedSnapshotPosts, mediaFilter, savedOnly) {
+      if (!hasActiveArchiveFilters) {
+        loadedSnapshotPosts
+      } else {
+        loadedSnapshotPosts.filter { it.matchesArchiveFilters(mediaFilter, savedOnly) }
+      }
+    }
+
+  val featuredSectionContent: @Composable () -> Unit = {
+    FeaturedSection(
+      paddingValues = paddingValues,
+      featuredPosts = featuredPosts,
+      pagerState = featuredPostsPagerState,
+      postsType = postsType,
+      markAsReadOn = markAsReadOn,
+      markFeaturedPostAsReadOnScroll = markFeaturedPostAsReadOnScroll,
+      onItemClick = { post, _ -> onFeaturedPostClick(post) },
+      onPostBookmarkClick = onPostBookmarkClick,
+      onPostCommentsClick = onPostCommentsClick,
+      onPostSourceClick = onPostSourceClick,
+      updateReadStatus = updateReadStatus,
+      hasNonFeaturedPosts = hasNonFeaturedPosts,
+      onMarkAboveAsRead = { post ->
+        val currentActual =
+          featuredActualIndex(
+            featuredPostsPagerState.currentPage,
+            featuredPosts.size,
+            featuredPhaseOffset,
+          )
+        val visibleAbove =
+          if (currentActual > 0) {
+            featuredPosts.subList(0, currentActual).map { it.resolvedPost.id }
+          } else {
+            emptyList()
+          }
+        onMarkAboveAsRead(post, visibleAbove, false)
+      },
+      onMarkBelowAsRead = { post ->
+        val visibleBelow =
+          collectVisiblePostIdsBelow(
+            listState = listState,
+            featuredPosts = featuredPosts,
+            currentFeaturedPostId = post.id,
+            anchorListIndex = 0,
+          )
+        onMarkBelowAsRead(post, visibleBelow)
+      },
+      exitController = exitController,
+      featuredPhaseOffset = featuredPhaseOffset,
+      isProgrammaticScroll = isProgrammaticScroll,
+    )
+  }
+
+  val archiveToolbarContent: @Composable () -> Unit = {
+    ArchiveFeedToolbar(
+      layoutMode = feedLayoutMode,
+      mediaFilter = mediaFilter,
+      savedOnly = savedOnly,
+      inlineAutoplay = inlineAutoplay,
+      counts = archiveFilterCounts,
+      onLayoutModeChange = onFeedLayoutModeChange,
+      onMediaFilterChange = onMediaFilterChange,
+      onToggleSavedOnly = onToggleSavedOnly,
+      onToggleInlineAutoplay = onToggleInlineAutoplay,
+      onOpenActivity = onOpenActivity,
+      contentPadding =
+        PaddingValues(
+          start = 12.dp + startInset,
+          end = 12.dp + endInset,
+        ),
+    )
+  }
+
+  if (feedLayoutMode == FeedLayoutMode.Masonry) {
+    PostsMasonryGrid(
+      posts = filteredSnapshotPosts,
+      paddingValues = paddingValues,
+      headerContent = featuredSectionContent,
+      toolbarContent = archiveToolbarContent,
+      activeReaderPostId = activeReaderPostId,
+      hasActiveFilters = hasActiveArchiveFilters,
+      onClearFilters = onClearArchiveFilters,
+      onPostClick = onPostClick,
+      onPostBookmarkClick = onPostBookmarkClick,
+      onToggleRead = updateReadStatus,
+      modifier = modifier.graphicsLayer { alpha = structuralAlpha() * listAlphaProvider() },
+    )
+    return
+  }
+
+  if (feedLayoutMode == FeedLayoutMode.Square) {
+    PostsSquareGrid(
+      posts = filteredSnapshotPosts,
+      paddingValues = paddingValues,
+      headerContent = featuredSectionContent,
+      toolbarContent = archiveToolbarContent,
+      activeReaderPostId = activeReaderPostId,
+      hasActiveFilters = hasActiveArchiveFilters,
+      onClearFilters = onClearArchiveFilters,
+      onPostClick = onPostClick,
+      onPostBookmarkClick = onPostBookmarkClick,
+      onToggleRead = updateReadStatus,
+      modifier = modifier.graphicsLayer { alpha = structuralAlpha() * listAlphaProvider() },
+    )
+    return
+  }
+
   LazyColumn(
     modifier = modifier.graphicsLayer { alpha = structuralAlpha() * listAlphaProvider() },
     state = listState,
@@ -261,6 +388,10 @@ internal fun PostsList(
       )
     }
 
+    item(key = ARCHIVE_TOOLBAR_KEY, contentType = ARCHIVE_TOOLBAR_KEY) {
+      archiveToolbarContent()
+    }
+
     val posts = posts.invoke()
     val itemCount = posts.itemCount
     val placeholderHeight =
@@ -280,6 +411,9 @@ internal fun PostsList(
       val post = posts[index]
       if (post == null) {
         Spacer(Modifier.requiredHeight(placeholderHeight))
+        return@items
+      }
+      if (hasActiveArchiveFilters && !post.matchesArchiveFilters(mediaFilter, savedOnly)) {
         return@items
       }
       val highlighted = post.id == activeReaderPostId || index == selectedPostIndex

@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -47,18 +46,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sasikanth.rss.reader.accountselection.AccountSelectionEffect
 import dev.sasikanth.rss.reader.accountselection.AccountSelectionEvent
 import dev.sasikanth.rss.reader.accountselection.AccountSelectionState
 import dev.sasikanth.rss.reader.accountselection.AccountSelectionViewModel
 import dev.sasikanth.rss.reader.components.CircularIconButton
-import dev.sasikanth.rss.reader.components.ProBadge
 import dev.sasikanth.rss.reader.components.SubHeader
 import dev.sasikanth.rss.reader.core.model.local.ServiceType
 import dev.sasikanth.rss.reader.data.sync.APIServiceProvider
@@ -77,17 +72,13 @@ import dev.sasikanth.rss.reader.resources.icons.TwineIcons
 import dev.sasikanth.rss.reader.resources.icons.platform
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.edgeToEdgeBottomFade
-import dev.sasikanth.rss.reader.utils.Constants
 import dev.sasikanth.rss.reader.utils.restrictContentWidth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.Res
-import twine.shared.generated.resources.accountSelectionDropboxFreeSubtitle
 import twine.shared.generated.resources.accountSelectionLocal
 import twine.shared.generated.resources.accountSelectionLocalAccount
-import twine.shared.generated.resources.accountSelectionLocalFreeSubtitle
-import twine.shared.generated.resources.accountSelectionProFooterAction
 import twine.shared.generated.resources.accountSelectionTitle
 import twine.shared.generated.resources.buttonGoBack
 import twine.shared.generated.resources.settingsHeaderCloudStorage
@@ -104,7 +95,6 @@ internal fun AccountSelectionScreen(
   viewModel: AccountSelectionViewModel,
   onNavigateToHome: () -> Unit,
   onNavigateToDiscovery: () -> Unit,
-  openPaywall: () -> Unit,
   openFreshRssLogin: () -> Unit,
   openMinifluxLogin: () -> Unit,
   openBazQuxLogin: () -> Unit,
@@ -116,21 +106,15 @@ internal fun AccountSelectionScreen(
   val linkHandler = LocalLinkHandler.current
   val currentOnNavigateToHome by rememberUpdatedState(onNavigateToHome)
   val currentOnNavigateToDiscovery by rememberUpdatedState(onNavigateToDiscovery)
-  val currentOpenPaywall by rememberUpdatedState(openPaywall)
   val currentOpenFreshRssLogin by rememberUpdatedState(openFreshRssLogin)
   val currentOpenMinifluxLogin by rememberUpdatedState(openMinifluxLogin)
   val currentOpenBazQuxLogin by rememberUpdatedState(openBazQuxLogin)
   val currentOpenNextcloudNewsLogin by rememberUpdatedState(openNextcloudNewsLogin)
 
-  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-    viewModel.dispatch(AccountSelectionEvent.Refresh)
-  }
-
   LaunchedEffect(Unit) {
     viewModel.effects.collect { effect ->
       when (effect) {
         AccountSelectionEffect.NavigateToDiscovery -> currentOnNavigateToDiscovery()
-        AccountSelectionEffect.OpenPaywall -> currentOpenPaywall()
         AccountSelectionEffect.OpenFreshRssLogin -> currentOpenFreshRssLogin()
         AccountSelectionEffect.OpenMinifluxLogin -> currentOpenMinifluxLogin()
         AccountSelectionEffect.OpenBazQuxLogin -> currentOpenBazQuxLogin()
@@ -156,7 +140,6 @@ internal fun AccountSelectionScreen(
     state = state,
     availableProviders = viewModel.availableProviders,
     dispatch = viewModel::dispatch,
-    openPaywall = openPaywall,
     goBack = goBack,
     modifier = modifier,
   )
@@ -167,7 +150,6 @@ private fun AccountSelectionContent(
   state: AccountSelectionState,
   availableProviders: Set<CloudServiceProvider>,
   dispatch: (AccountSelectionEvent) -> Unit,
-  openPaywall: () -> Unit,
   goBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -214,12 +196,6 @@ private fun AccountSelectionContent(
       item {
         AccountItem(
           label = stringResource(Res.string.accountSelectionLocalAccount),
-          subtitle =
-            if (!state.isSubscribed) {
-              stringResource(Res.string.accountSelectionLocalFreeSubtitle, Constants.MAX_FREE_FEEDS)
-            } else {
-              null
-            },
           icon = TwineIcons.Home,
           onClick = { dispatch(AccountSelectionEvent.LocalAccountClicked) },
         )
@@ -241,7 +217,6 @@ private fun AccountSelectionContent(
         items(cloudStorageProviders) { provider ->
           ProviderAccountItem(
             provider = provider,
-            isSubscribed = state.isSubscribed,
             onClick = { dispatch(AccountSelectionEvent.CloudServiceClicked(provider)) },
           )
         }
@@ -260,34 +235,8 @@ private fun AccountSelectionContent(
         items(feedServiceProviders) { provider ->
           ProviderAccountItem(
             provider = provider,
-            isSubscribed = state.isSubscribed,
             onClick = { dispatch(AccountSelectionEvent.CloudServiceClicked(provider)) },
           )
-        }
-      }
-
-      if (!state.isSubscribed) {
-        item {
-          HorizontalDivider(
-            modifier = Modifier.padding(vertical = 8.dp),
-            color = AppTheme.colorScheme.outlineVariant,
-          )
-        }
-
-        item {
-          Box(
-            modifier =
-              Modifier.fillMaxWidth()
-                .clickable(onClick = openPaywall)
-                .padding(horizontal = 24.dp, vertical = 16.dp)
-          ) {
-            Text(
-              text = stringResource(Res.string.accountSelectionProFooterAction),
-              style = MaterialTheme.typography.titleSmall,
-              fontWeight = FontWeight.SemiBold,
-              color = AppTheme.colorScheme.primary,
-            )
-          }
         }
       }
     }
@@ -295,11 +244,7 @@ private fun AccountSelectionContent(
 }
 
 @Composable
-private fun ProviderAccountItem(
-  provider: CloudServiceProvider,
-  isSubscribed: Boolean,
-  onClick: () -> Unit,
-) {
+private fun ProviderAccountItem(provider: CloudServiceProvider, onClick: () -> Unit) {
   val label =
     when (provider.cloudService) {
       ServiceType.DROPBOX -> stringResource(Res.string.settingsSyncDropbox)
@@ -308,13 +253,6 @@ private fun ProviderAccountItem(
       ServiceType.GOOGLE_DRIVE -> stringResource(Res.string.settingsSyncGoogleDrive)
       ServiceType.BAZQUX -> stringResource(Res.string.settingsSyncBazQux)
       ServiceType.NEXTCLOUD_NEWS -> stringResource(Res.string.settingsSyncNextcloudNews)
-    }
-
-  val subtitle =
-    if (!provider.isPremium && !isSubscribed) {
-      stringResource(Res.string.accountSelectionDropboxFreeSubtitle, Constants.MAX_FREE_FEEDS)
-    } else {
-      null
     }
 
   val icon =
@@ -327,14 +265,7 @@ private fun ProviderAccountItem(
       ServiceType.NEXTCLOUD_NEWS -> TwineIcons.NextcloudNews
     }
 
-  AccountItem(
-    label = label,
-    subtitle = subtitle,
-    icon = icon,
-    isPremium = provider.isPremium,
-    isSubscribed = isSubscribed,
-    onClick = onClick,
-  )
+  AccountItem(label = label, icon = icon, onClick = onClick)
 }
 
 @Composable
@@ -343,8 +274,6 @@ private fun AccountItem(
   icon: androidx.compose.ui.graphics.vector.ImageVector,
   onClick: () -> Unit,
   subtitle: String? = null,
-  isPremium: Boolean = false,
-  isSubscribed: Boolean = false,
 ) {
   Box(
     modifier =
@@ -365,12 +294,6 @@ private fun AccountItem(
             style = MaterialTheme.typography.titleMedium,
             color = AppTheme.colorScheme.onSurface,
           )
-
-          if (isPremium && !isSubscribed) {
-            Spacer(Modifier.width(8.dp))
-
-            ProBadge()
-          }
         }
 
         if (subtitle != null) {
@@ -392,28 +315,26 @@ private fun AccountItem(
 private fun AccountSelectionPreview() {
   val previewProviders =
     setOf(
-      previewProvider(ServiceType.GOOGLE_DRIVE, isPremium = false),
-      previewProvider(ServiceType.DROPBOX, isPremium = false),
-      previewApiProvider(ServiceType.FRESH_RSS, isPremium = true),
-      previewApiProvider(ServiceType.MINIFLUX, isPremium = true),
-      previewApiProvider(ServiceType.BAZQUX, isPremium = true),
-      previewApiProvider(ServiceType.NEXTCLOUD_NEWS, isPremium = true),
+      previewProvider(ServiceType.GOOGLE_DRIVE),
+      previewProvider(ServiceType.DROPBOX),
+      previewApiProvider(ServiceType.FRESH_RSS),
+      previewApiProvider(ServiceType.MINIFLUX),
+      previewApiProvider(ServiceType.BAZQUX),
+      previewApiProvider(ServiceType.NEXTCLOUD_NEWS),
     )
   AppTheme(useDarkTheme = false) {
     AccountSelectionContent(
       state = AccountSelectionState.DEFAULT,
       availableProviders = previewProviders,
       dispatch = {},
-      openPaywall = {},
       goBack = {},
     )
   }
 }
 
-private fun previewProvider(service: ServiceType, isPremium: Boolean): CloudServiceProvider =
+private fun previewProvider(service: ServiceType): CloudServiceProvider =
   object : CloudServiceProvider {
     override val cloudService: ServiceType = service
-    override val isPremium: Boolean = isPremium
 
     override fun isSignedIn(): Flow<Boolean> = emptyFlow()
 
@@ -422,10 +343,9 @@ private fun previewProvider(service: ServiceType, isPremium: Boolean): CloudServ
     override suspend fun signOut() {}
   }
 
-private fun previewApiProvider(service: ServiceType, isPremium: Boolean): APIServiceProvider =
+private fun previewApiProvider(service: ServiceType): APIServiceProvider =
   object : APIServiceProvider {
     override val cloudService: ServiceType = service
-    override val isPremium: Boolean = isPremium
 
     override fun isSignedIn(): Flow<Boolean> = emptyFlow()
 

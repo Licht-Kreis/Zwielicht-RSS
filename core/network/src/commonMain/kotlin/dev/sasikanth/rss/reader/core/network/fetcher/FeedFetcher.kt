@@ -70,6 +70,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
 import kotlinx.io.Source
 import me.tatarka.inject.annotations.Inject
+import dev.sasikanth.rss.reader.core.network.zwielicht.ArchiveFetch
+import dev.sasikanth.rss.reader.core.network.zwielicht.IntelligenceArchive
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Inject
@@ -83,6 +85,12 @@ class FeedFetcher(
 ) {
 
   private val networkDispatcher = dispatchersProvider.io.limitedParallelism(6)
+
+  private val archiveFetch = ArchiveFetch(httpClient)
+
+  suspend fun recentArchive(): IntelligenceArchive? = archiveFetch.recent()
+
+  suspend fun discoverArchive(): IntelligenceArchive = archiveFetch.load("directory")
 
   private val browserFallbackHttpClient by lazy {
     httpClient.config {

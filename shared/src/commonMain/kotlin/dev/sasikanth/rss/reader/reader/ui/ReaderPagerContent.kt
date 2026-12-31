@@ -277,30 +277,37 @@ internal fun ReaderPagerContent(
                 )
               }
 
-            ReaderPage(
-              modifier = Modifier.fillMaxSize(),
-              contentPaddingValues = contentPadding,
-              pageViewModel = pageViewModel,
-              readerPost = readerPost,
-              showFullArticle = showFullArticle,
-              page = page,
-              pagerState = pagerState,
-              markdownComponents = markdownComponents,
-              playbackStateFlow = mediaState.playbackStateFlow,
-              isDarkTheme = config.isDarkTheme,
-              themeVariant = config.themeVariant,
-              fromScreen = config.fromScreen,
-              sharedElementScope =
-                if (page == pagerState.currentPage) config.sharedElementScope else null,
-              postActions = pagePostActions,
-              hostCallbacks = pageHostCallbacks,
-              seekConfig = mediaState.seekConfig,
-              playbackActions = pagePlaybackActions,
-              ttsState = mediaState.ttsState,
-              ttsActions = pageTtsActions,
-              searchAndHighlightState = pageSearchAndHighlightState,
-              highlightActions = annotationsState.highlightActions,
-            )
+            androidx.compose.runtime.CompositionLocalProvider(
+              dev.sasikanth.rss.reader.media.LocalBrowsePosts provides
+                {
+                  posts.itemSnapshotList.items
+                }
+            ) {
+              ReaderPage(
+                modifier = Modifier.fillMaxSize(),
+                contentPaddingValues = contentPadding,
+                pageViewModel = pageViewModel,
+                readerPost = readerPost,
+                showFullArticle = showFullArticle,
+                page = page,
+                pagerState = pagerState,
+                markdownComponents = markdownComponents,
+                playbackStateFlow = mediaState.playbackStateFlow,
+                isDarkTheme = config.isDarkTheme,
+                themeVariant = config.themeVariant,
+                fromScreen = config.fromScreen,
+                sharedElementScope =
+                  if (page == pagerState.currentPage) config.sharedElementScope else null,
+                postActions = pagePostActions,
+                hostCallbacks = pageHostCallbacks,
+                seekConfig = mediaState.seekConfig,
+                playbackActions = pagePlaybackActions,
+                ttsState = mediaState.ttsState,
+                ttsActions = pageTtsActions,
+                searchAndHighlightState = pageSearchAndHighlightState,
+                highlightActions = annotationsState.highlightActions,
+              )
+            }
           }
         }
 

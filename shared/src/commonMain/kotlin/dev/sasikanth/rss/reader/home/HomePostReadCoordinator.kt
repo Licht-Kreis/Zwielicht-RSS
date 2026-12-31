@@ -42,7 +42,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 
 internal class HomePostReadCoordinator(
@@ -124,8 +125,10 @@ internal class HomePostReadCoordinator(
         val activeSourceIds = activeSourceIds(activeSource)
         val postsAfter = postsThresholdTime(currentState.postsType, currentState.lastRefreshedAt)
         val postsUpperBound =
-          currentState.lastRefreshedAt?.toInstant(TimeZone.currentSystemDefault())
-            ?: Clock.System.now()
+          currentState.lastRefreshedAt?.toInstant(
+            TimeZoneContext.System.currentTimeZone(),
+            TransitionHandler.USE_OFFSET_BEFORE,
+          ) ?: Clock.System.now()
         val featuredPosts =
           effectiveFeaturedPostsProvider().map {
             PostKey(id = it.resolvedPost.id, sourceId = it.resolvedPost.sourceId)

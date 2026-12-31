@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import dev.sasikanth.rss.reader.core.model.local.DrawerNavigationItem
 import dev.sasikanth.rss.reader.core.model.local.NavigationDrawerConfig
 import dev.sasikanth.rss.reader.resources.icons.Bookmark
+import dev.sasikanth.rss.reader.resources.icons.CalendarClock
 import dev.sasikanth.rss.reader.resources.icons.BookmarkFilled
 import dev.sasikanth.rss.reader.resources.icons.DataUsageRoundedFilled
 import dev.sasikanth.rss.reader.resources.icons.Download
@@ -47,7 +48,11 @@ internal enum class MainDestination(
   val icon: ImageVector,
   val selectedIcon: ImageVector,
   val label: StringResource,
+  val customLabel: String? = null,
 ) {
+  @androidx.compose.runtime.Composable
+  fun displayName(): String = customLabel ?: org.jetbrains.compose.resources.stringResource(label)
+
   Home(icon = TwineIcons.Home, selectedIcon = TwineIcons.HomeFilled, label = Res.string.screenHome),
   Search(
     icon = TwineIcons.Search,
@@ -78,6 +83,12 @@ internal enum class MainDestination(
     icon = TwineIcons.DataUsageRoundedFilled,
     selectedIcon = TwineIcons.DataUsageRoundedFilled,
     label = Res.string.insights,
+  ),
+  Planner(
+    icon = TwineIcons.CalendarClock,
+    selectedIcon = TwineIcons.CalendarClock,
+    label = Res.string.discoveryTitle,
+    customLabel = "Planner",
   ),
   Settings(
     icon = TwineIcons.Settings,
@@ -115,6 +126,7 @@ internal fun resolveDrawerDestinations(config: NavigationDrawerConfig): Resolved
   val primary = buildList {
     add(MainDestination.Home)
     visibleCustomizable.forEach { add(it.toMainDestination()) }
+    add(MainDestination.Planner)
     add(MainDestination.Settings)
   }
   return ResolvedDrawerDestinations(

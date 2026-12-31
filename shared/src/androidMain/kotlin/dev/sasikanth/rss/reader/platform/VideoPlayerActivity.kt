@@ -59,11 +59,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import dev.sasikanth.rss.reader.components.CircularIconButton
+import dev.sasikanth.rss.reader.media.ClipSources
+import dev.sasikanth.rss.reader.media.mediaKey
+import dev.sasikanth.rss.reader.media.resumePoint
 import dev.sasikanth.rss.reader.resources.icons.Close
 import dev.sasikanth.rss.reader.resources.icons.TwineIcons
 import dev.sasikanth.rss.reader.ui.AppTheme
@@ -86,7 +87,15 @@ class VideoPlayerActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
 
     val videoUrl = intent.getStringExtra(EXTRA_VIDEO_URL)
-    if (videoUrl.isNullOrBlank()) {
+    val localGallery =
+      android.net.Uri.fromFile(java.io.File(noBackupFilesDir, "gallery")).toString() + "/"
+    if (
+      videoUrl.isNullOrBlank() ||
+        !(videoUrl.startsWith("https://", true) ||
+          videoUrl.startsWith("http://", true) ||
+          (videoUrl.startsWith(localGallery) &&
+            videoUrl.removePrefix(localGallery).matches(Regex("[a-f0-9]{64}[.]clip"))))
+    ) {
       finish()
       return
     }
@@ -101,8 +110,9 @@ class VideoPlayerActivity : ComponentActivity() {
         systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
       }
 
-    val httpDataSourceFactory = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
-    val mediaSourceFactory = DefaultMediaSourceFactory(httpDataSourceFactory)
+    val mediaSourceFactory = ClipSources.factory(this, videoUrl)
+    val savedPosition =
+      getSharedPreferences("clip-positions", MODE_PRIVATE).getLong(mediaKey(videoUrl), 0L)
     val audioAttributes =
       AudioAttributes.Builder()
         .setUsage(C.USAGE_MEDIA)
@@ -125,7 +135,7 @@ class VideoPlayerActivity : ComponentActivity() {
               }
             }
           )
-          setMediaItem(MediaItem.fromUri(videoUrl))
+          setMediaItem(MediaItem.fromUri(videoUrl), savedPosition)
           playWhenReady = true
           prepare()
         }
@@ -170,19 +180,26 @@ class VideoPlayerActivity : ComponentActivity() {
                 color = Color.White,
               )
 
-              Button(
-                onClick = {
-                  runCatching { startActivity(Intent(Intent.ACTION_VIEW, videoUrl.toUri())) }
-                  finish()
-                },
-                colors =
-                  ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = Color.Black,
-                  ),
-              ) {
-                Text(text = stringResource(Res.string.openInBrowser))
-              }
+              if (!videoUrl.startsWith("file:"))
+                Button(
+                  onClick = {
+                    try {
+                      startActivity(Intent(Intent.ACTION_VIEW, videoUrl.toUri()))
+                      finish()
+                    } catch (_: android.content.ActivityNotFoundException) {
+                      android.util.Log.w("VideoPlayer", "No handler for external video playback")
+                    } catch (_: SecurityException) {
+                      android.util.Log.w("VideoPlayer", "External playback is restricted")
+                    }
+                  },
+                  colors =
+                    ButtonDefaults.buttonColors(
+                      containerColor = Color.White,
+                      contentColor = Color.Black,
+                    ),
+                ) {
+                  Text(text = stringResource(Res.string.openInBrowser))
+                }
             }
           }
 
@@ -211,7 +228,22 @@ class VideoPlayerActivity : ComponentActivity() {
 
   override fun onPause() {
     super.onPause()
-    exoPlayer?.pause()
+    exoPlayer?.let { player ->
+      player.pause()
+      val url = intent.getStringExtra(EXTRA_VIDEO_URL) ?: return
+      if (player.duration <= 0 || !player.isCurrentMediaItemSeekable) return
+      val positions = getSharedPreferences("clip-positions", MODE_PRIVATE)
+      val id = mediaKey(url)
+      val edit = positions.edit()
+      val point = resumePoint(player.currentPosition, player.duration)
+      if (point == 0L) edit.remove(id)
+      else {
+        val keys = positions.all.keys
+        if (keys.size >= 200 && id !in keys) edit.remove(keys.first())
+        edit.putLong(id, point)
+      }
+      edit.apply()
+    }
   }
 
   override fun onDestroy() {

@@ -25,7 +25,7 @@ object Constants {
   // Keeps forms and lists readable on wide windows; full-window screens center
   // their content within this width.
   val MAX_CONTENT_WIDTH = 640.dp
-  const val REPORT_ISSUE_LINK = "https://github.com/msasikanth/twine/issues"
+  const val REPORT_ISSUE_LINK = "https://github.com/Licht-Kreis/Zwielicht-RSS/issues"
 
   const val ABOUT_SASI_NAME = "Sasikanth Miriyampalli"
   const val ABOUT_ED_NAME = "Eduardo Pratti"
@@ -53,10 +53,6 @@ object Constants {
   const val ITEM_UNREAD_ALPHA = 1f
 
   const val IOS_APP_GROUP = Constants.APP_GROUP
-
-  const val MAX_FREE_FEEDS = 20
-
-  internal const val ENTITLEMENT_PREMIUM = "Premium"
 
   const val BULLET_POINT = "\u2022"
 }

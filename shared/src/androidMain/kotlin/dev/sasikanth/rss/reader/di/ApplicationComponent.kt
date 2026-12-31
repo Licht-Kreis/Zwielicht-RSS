@@ -25,7 +25,6 @@ import dev.sasikanth.rss.reader.app.AppInfo
 import dev.sasikanth.rss.reader.app.AppPlatform
 import dev.sasikanth.rss.reader.app.isFoss
 import dev.sasikanth.rss.reader.app.isGoogleDriveSupported
-import dev.sasikanth.rss.reader.billing.BillingHandler
 import dev.sasikanth.rss.reader.core.base.widget.di.WidgetPlatformComponent
 import dev.sasikanth.rss.reader.data.audio.AudioDownloadManager
 import dev.sasikanth.rss.reader.data.repository.DatabaseMaintenanceRepository
@@ -62,8 +61,6 @@ abstract class ApplicationComponent(@get:Provides val context: Context) :
   abstract val newArticleNotifier: NewArticleNotifier
 
   abstract val widgetDataRepository: WidgetDataRepository
-
-  abstract val billingHandler: BillingHandler
 
   abstract val audioCache: AndroidAudioCache
 

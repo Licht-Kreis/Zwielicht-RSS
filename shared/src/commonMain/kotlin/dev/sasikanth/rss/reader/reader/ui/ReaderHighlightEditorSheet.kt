@@ -32,15 +32,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -79,7 +78,8 @@ internal fun ReaderHighlightEditorSheet(
   modifier: Modifier = Modifier,
 ) {
   val colorScheme = AppTheme.colorScheme
-  var noteText by remember(highlight.id) { mutableStateOf(highlight.note.orEmpty()) }
+  val noteState = remember(highlight.id) { TextFieldState(highlight.note.orEmpty()) }
+  val noteText = noteState.text.toString()
   val focusRequester = remember { FocusRequester() }
 
   LaunchedEffect(highlight.id, autoFocusNote) {
@@ -89,8 +89,9 @@ internal fun ReaderHighlightEditorSheet(
   }
 
   val saveAndDismiss = {
-    if (noteText.trim() != highlight.note.orEmpty().trim()) {
-      onSaveNote(noteText)
+    val toSave = noteState.text.toString()
+    if (toSave.trim() != highlight.note.orEmpty().trim()) {
+      onSaveNote(toSave)
     }
     onDismiss()
   }
@@ -162,13 +163,11 @@ internal fun ReaderHighlightEditorSheet(
             )
           }
           BasicTextField(
-            value = noteText,
-            onValueChange = { noteText = it },
+            state = noteState,
             modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = colorScheme.onSurface),
             cursorBrush = SolidColor(colorScheme.primary),
-            minLines = 3,
-            maxLines = 8,
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 8),
           )
         }
 

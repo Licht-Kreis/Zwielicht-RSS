@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.sasikanth.rss.reader.feeds.FeedsViewModel
 import dev.sasikanth.rss.reader.main.ui.MainDestination
+import dev.sasikanth.rss.reader.media.siteSceneActive
 import dev.sasikanth.rss.reader.resources.icons.Platform
 import dev.sasikanth.rss.reader.resources.icons.platform
 import dev.sasikanth.rss.reader.ui.AppColorScheme
@@ -119,18 +120,20 @@ internal fun FloatingPaneContainer(
       val colorScheme = AppTheme.colorScheme
       val isDarkTheme = AppTheme.isDark
       val useAmoled = LocalAmoledSetting.current
+      val translucent = siteSceneActive()
       val containerColorProvider: (() -> Color)? =
         if (backgroundColor == Color.Transparent) {
           null
         } else {
-          remember(backgroundColor, colorScheme, isDarkTheme, useAmoled) {
+          remember(backgroundColor, colorScheme, isDarkTheme, useAmoled, translucent) {
             {
               backgroundColor
                 ?: foldablePaneSurfaceColor(
-                  colorScheme = colorScheme,
-                  isDarkTheme = isDarkTheme,
-                  useAmoled = useAmoled,
-                )
+                    colorScheme = colorScheme,
+                    isDarkTheme = isDarkTheme,
+                    useAmoled = useAmoled,
+                  )
+                  .let { if (translucent) it.copy(alpha = .82f) else it }
             }
           }
         }
@@ -488,6 +491,7 @@ internal fun shouldForceSinglePaneOnFoldable(
     MainDestination.Settings,
     MainDestination.Highlights -> false
     MainDestination.Discovery,
+    MainDestination.Planner,
     MainDestination.Insights -> true
     MainDestination.Home,
     MainDestination.Bookmarks,

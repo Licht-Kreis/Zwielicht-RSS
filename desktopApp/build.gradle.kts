@@ -31,7 +31,6 @@ kotlin {
       implementation(project(":shared"))
       implementation(libs.compose.ui)
       implementation(libs.compose.foundation)
-      implementation(libs.compose.material)
       implementation(libs.kotlinx.coroutines.swing)
       implementation(libs.kotlininject.runtime)
     }

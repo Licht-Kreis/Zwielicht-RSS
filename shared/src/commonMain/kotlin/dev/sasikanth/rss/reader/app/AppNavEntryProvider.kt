@@ -45,11 +45,9 @@ import dev.sasikanth.rss.reader.highlights.HighlightsViewModel
 import dev.sasikanth.rss.reader.home.HomeViewModel
 import dev.sasikanth.rss.reader.miniflux.MinifluxLoginViewModel
 import dev.sasikanth.rss.reader.nextcloudnews.NextcloudNewsLoginViewModel
-import dev.sasikanth.rss.reader.onboarding.OnboardingPlansViewModel
 import dev.sasikanth.rss.reader.onboarding.OnboardingViewModel
 import dev.sasikanth.rss.reader.opmlimport.OpmlImportViewModel
 import dev.sasikanth.rss.reader.placeholder.PlaceholderViewModel
-import dev.sasikanth.rss.reader.premium.PremiumPaywallViewModel
 import dev.sasikanth.rss.reader.reader.ReaderViewModel
 import dev.sasikanth.rss.reader.reader.page.ReaderPageViewModel
 import dev.sasikanth.rss.reader.search.SearchViewModel
@@ -72,12 +70,6 @@ internal fun createAppEntryProvider(
   onboardingScreen(
     modifier = bindings.screenModifier,
     onboardingViewModel = viewModels.onboardingViewModel,
-    navigator = bindings.navigator,
-  )
-
-  onboardingPlansScreen(
-    modifier = bindings.screenModifier,
-    onboardingPlansViewModel = viewModels.onboardingPlansViewModel,
     navigator = bindings.navigator,
   )
 
@@ -194,12 +186,6 @@ internal fun createAppEntryProvider(
     detailPaneSizeClass = bindings.readerPaneSizeClassState,
   )
 
-  paywallScreen(
-    modifier = bindings.screenModifier,
-    premiumPaywallViewModel = viewModels.premiumPaywallViewModel,
-    navigator = bindings.navigator,
-  )
-
   imageViewerScreen(modifier = Modifier.fillMaxSize(), navigator = bindings.navigator)
 
   settingsAppearanceScreen(
@@ -269,7 +255,6 @@ internal fun createAppEntryProvider(
 internal fun appNavViewModels(
   placeholderViewModel: () -> PlaceholderViewModel,
   onboardingViewModel: () -> OnboardingViewModel,
-  onboardingPlansViewModel: () -> OnboardingPlansViewModel,
   homeViewModel: () -> HomeViewModel,
   feedsViewModel: () -> FeedsViewModel,
   readerViewModel: (SavedStateHandle) -> ReaderViewModel,
@@ -293,12 +278,10 @@ internal fun appNavViewModels(
   statisticsViewModel: () -> StatisticsViewModel,
   discoveryViewModel: () -> DiscoveryViewModel,
   opmlImportViewModel: () -> OpmlImportViewModel,
-  premiumPaywallViewModel: () -> PremiumPaywallViewModel,
 ): AppNavViewModels =
   AppNavViewModels(
     placeholderViewModel = placeholderViewModel,
     onboardingViewModel = onboardingViewModel,
-    onboardingPlansViewModel = onboardingPlansViewModel,
     homeViewModel = homeViewModel,
     feedsViewModel = feedsViewModel,
     readerViewModel = readerViewModel,
@@ -322,13 +305,11 @@ internal fun appNavViewModels(
     statisticsViewModel = statisticsViewModel,
     discoveryViewModel = discoveryViewModel,
     opmlImportViewModel = opmlImportViewModel,
-    premiumPaywallViewModel = premiumPaywallViewModel,
   )
 
 internal class AppNavViewModels(
   val placeholderViewModel: () -> PlaceholderViewModel,
   val onboardingViewModel: () -> OnboardingViewModel,
-  val onboardingPlansViewModel: () -> OnboardingPlansViewModel,
   val homeViewModel: () -> HomeViewModel,
   val feedsViewModel: () -> FeedsViewModel,
   val readerViewModel: (SavedStateHandle) -> ReaderViewModel,
@@ -352,7 +333,6 @@ internal class AppNavViewModels(
   val statisticsViewModel: () -> StatisticsViewModel,
   val discoveryViewModel: () -> DiscoveryViewModel,
   val opmlImportViewModel: () -> OpmlImportViewModel,
-  val premiumPaywallViewModel: () -> PremiumPaywallViewModel,
 )
 
 internal class AppNavBindings(

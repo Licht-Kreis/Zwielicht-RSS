@@ -25,12 +25,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -54,13 +52,9 @@ import dev.sasikanth.rss.reader.groupselection.GroupSelectionViewModel
 import dev.sasikanth.rss.reader.groupselection.ui.GroupSelectionSheet
 import dev.sasikanth.rss.reader.opmlimport.OpmlImportViewModel
 import dev.sasikanth.rss.reader.opmlimport.ui.OpmlImportScreen
-import dev.sasikanth.rss.reader.premium.PremiumPaywallScreen
-import dev.sasikanth.rss.reader.premium.PremiumPaywallViewModel
 import dev.sasikanth.rss.reader.reader.ReaderScreenArgs.FromScreen
 import dev.sasikanth.rss.reader.reader.ui.ImageViewerScreen
 import dev.sasikanth.rss.reader.utils.LocalRootWindowSizeClass
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 
 fun EntryProviderScope<NavKey>.addFeedScreen(
   addFeedViewModel: () -> AddFeedViewModel,
@@ -94,7 +88,6 @@ fun EntryProviderScope<NavKey>.discoveryScreen(
         }
       },
       onImportOpml = { navigator.navigate(Screen.OpmlImport) },
-      openPaywall = { navigator.navigate(Screen.Paywall) },
       goBack = { navigator.goBack() },
       modifier = screenModifier,
     )
@@ -114,7 +107,6 @@ fun EntryProviderScope<NavKey>.opmlImportScreen(
       viewModel = viewModel,
       goBack = { navigator.goBack() },
       onImportComplete = { navigator.navigateToMain() },
-      openPaywall = { navigator.navigate(Screen.Paywall) },
     )
   }
 }
@@ -195,36 +187,6 @@ internal fun EntryProviderScope<NavKey>.downloadsScreen(
         modifier = modifier,
       )
     }
-  }
-}
-
-fun EntryProviderScope<NavKey>.paywallScreen(
-  modifier: Modifier = Modifier,
-  premiumPaywallViewModel: () -> PremiumPaywallViewModel,
-  navigator: AppNavigator,
-) {
-  entry<Screen.Paywall> {
-    val viewModel = viewModel { premiumPaywallViewModel() }
-    val hasPremium by viewModel.hasPremium.collectAsStateWithLifecycle()
-    val packages by viewModel.packages.collectAsStateWithLifecycle()
-    val inProgress by viewModel.inProgress.collectAsStateWithLifecycle()
-
-    LaunchedEffect(hasPremium) {
-      if (hasPremium) {
-        delay(1000.milliseconds)
-        navigator.goBack()
-      }
-    }
-
-    PremiumPaywallScreen(
-      modifier = modifier,
-      packages = packages,
-      inProgress = inProgress,
-      hasPremium = hasPremium,
-      onPurchase = viewModel::purchasePackage,
-      onRestore = viewModel::restorePurchases,
-      goBack = { navigator.goBack() },
-    )
   }
 }
 

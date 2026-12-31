@@ -59,6 +59,8 @@ import dev.sasikanth.rss.reader.debug.ui.DebugPerformanceOverlay
 import dev.sasikanth.rss.reader.feeds.FeedsEvent
 import dev.sasikanth.rss.reader.main.ui.MainDestination
 import dev.sasikanth.rss.reader.main.ui.NavigationDrawerContent
+import dev.sasikanth.rss.reader.media.SiteBackdrop
+import dev.sasikanth.rss.reader.media.siteSceneActive
 import dev.sasikanth.rss.reader.resources.icons.Platform
 import dev.sasikanth.rss.reader.resources.icons.platform
 import dev.sasikanth.rss.reader.ui.AppAmbientBackdropController
@@ -180,7 +182,10 @@ internal fun AppNavigationHost(
       ) {
         Spacer(modifier = Modifier.fillMaxSize().drawBehind { drawRect(resolveRootCanvasColor()) })
 
-        if (!adaptiveLayout.isTwoPane && !adaptiveLayout.isFloatingPaneLayout) {
+        SiteBackdrop(Modifier.matchParentSize())
+        if (
+          !siteSceneActive() && !adaptiveLayout.isTwoPane && !adaptiveLayout.isFloatingPaneLayout
+        ) {
           AppAmbientBackdropLayer(
             controller = ambientBackdropController,
             isDarkTheme = displayState.useDarkTheme,
@@ -285,15 +290,10 @@ private fun FoldableDrawerDeckContent(
   val feedsVm = foldablePaneHostState.feedsViewModel ?: return
   val feedsState by feedsVm.state.collectAsStateWithLifecycle()
   val focusManager = LocalFocusManager.current
-  val currentOpenPaywall by rememberUpdatedState { navigator.navigate(Screen.Paywall) }
   val currentOpenAddFeed by rememberUpdatedState { navigator.navigate(Screen.AddFeed) }
 
-  LaunchedEffect(feedsState.openPaywall, feedsState.openAddFeedScreen) {
+  LaunchedEffect(feedsState.openAddFeedScreen) {
     when {
-      feedsState.openPaywall -> {
-        currentOpenPaywall()
-        feedsVm.dispatch(FeedsEvent.MarkOpenPaywallDone)
-      }
       feedsState.openAddFeedScreen -> {
         currentOpenAddFeed()
         feedsVm.dispatch(FeedsEvent.MarkOpenAddFeedDone)

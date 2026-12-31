@@ -61,11 +61,14 @@ import dev.sasikanth.rss.reader.home.ui.featuredImageMemoryCacheKey
 import dev.sasikanth.rss.reader.home.ui.resolveDurationMetadata
 import dev.sasikanth.rss.reader.markdown.ActiveFindMatchBounds
 import dev.sasikanth.rss.reader.markdown.LocalReaderFindPresentation
+import dev.sasikanth.rss.reader.markdown.MarkdownVideo
 import dev.sasikanth.rss.reader.markdown.buildFindHighlightGeometries
 import dev.sasikanth.rss.reader.markdown.buildSpeechHighlightSegments
 import dev.sasikanth.rss.reader.markdown.drawCachedFindHighlights
 import dev.sasikanth.rss.reader.markdown.drawSmoothHighlightSegments
 import dev.sasikanth.rss.reader.markdown.rememberSelectionBoundsTracker
+import dev.sasikanth.rss.reader.media.ArticleGallery
+import dev.sasikanth.rss.reader.media.rememberAttachments
 import dev.sasikanth.rss.reader.reader.ReaderScreenArgs
 import dev.sasikanth.rss.reader.reader.find.READER_FIND_HEADER_BYLINE_KEY
 import dev.sasikanth.rss.reader.reader.find.READER_FIND_HEADER_TITLE_KEY
@@ -96,6 +99,7 @@ internal fun PostHeader(
   onCommentsClick: () -> Unit,
   onMarkAsUnread: () -> Unit,
   onImageClick: (ImageClickEvent) -> Unit,
+  onVideoClick: (MarkdownVideo) -> Unit,
   modifier: Modifier = Modifier,
   authors: List<String> = emptyList(),
   sharedElementScope: PostSharedElementScope? = null,
@@ -112,7 +116,10 @@ internal fun PostHeader(
         mutableStateOf(!postImage.isNullOrBlank() && FailedImageUrlCache.hasFailed(postImage))
       }
 
-    if (!postImage.isNullOrBlank() && !imageLoadFailed) {
+    val media = rememberAttachments(readerPost)
+    if (media.isNotEmpty()) {
+      ArticleGallery(readerPost, media, onVideoClick)
+    } else if (!postImage.isNullOrBlank() && !imageLoadFailed) {
       val unlockAspectRatio = UrlUtils.isUnconstrainedMedia(postImage)
       val sharedElementKey = "header:${readerPost.id}:$postImage"
       val memoryCacheKey = featuredImageMemoryCacheKey(postImage, unlockAspectRatio)
@@ -169,6 +176,18 @@ internal fun PostHeader(
       Spacer(modifier = Modifier.requiredHeight(8.dp))
     }
 
+    if (
+      media.size <= 1 &&
+        media.firstOrNull()?.video != true &&
+        postImage?.startsWith("https://") == true &&
+        !dev.sasikanth.rss.reader.utils.LocalBlockImage.current
+    ) {
+      dev.sasikanth.rss.reader.media.MediaTools(
+        readerPost,
+        listOf(dev.sasikanth.rss.reader.media.Attachment(postImage)),
+        0,
+      )
+    }
     val colorScheme = AppTheme.colorScheme
     val secondaryColorProducer = remember(colorScheme) { ColorProducer { colorScheme.secondary } }
     val headlineMedium = MaterialTheme.typography.headlineMedium

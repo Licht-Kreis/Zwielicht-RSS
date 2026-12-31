@@ -66,7 +66,6 @@ fun EntryProviderScope<NavKey>.settingsAppearanceScreen(
         modifier = modifier,
         viewModel = viewModel,
         goBack = { navigator.goBack() },
-        openPaywall = { navigator.navigate(Screen.Paywall) },
         showNavigationIcon = !twoPaneActive,
       )
     }
@@ -142,7 +141,6 @@ fun EntryProviderScope<NavKey>.settingsServicesScreen(
         modifier = modifier,
         viewModel = viewModel,
         goBack = { navigator.goBack() },
-        openPaywall = { navigator.navigate(Screen.Paywall) },
         openFreshRssLogin = { navigator.navigate(Screen.FreshRssLogin) },
         openMinifluxLogin = { navigator.navigate(Screen.MinifluxLogin) },
         openBazQuxLogin = { navigator.navigate(Screen.BazQuxLogin) },
@@ -174,7 +172,6 @@ fun EntryProviderScope<NavKey>.settingsDataScreen(
         modifier = modifier,
         viewModel = viewModel,
         goBack = { navigator.goBack() },
-        openPaywall = { navigator.navigate(Screen.Paywall) },
         openDownloads = { navigator.navigate(Screen.Downloads) },
         showNavigationIcon = !twoPaneActive,
       )
@@ -233,7 +230,6 @@ fun EntryProviderScope<NavKey>.settingsDebugScreen(
         modifier = modifier,
         viewModel = viewModel,
         goBack = { navigator.goBack() },
-        openPaywall = { navigator.navigate(Screen.Paywall) },
         openChangelog = openChangelog,
         navigateToOnboarding = { navigator.navigateToOnboarding() },
         showNavigationIcon = !twoPaneActive,

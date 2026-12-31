@@ -22,6 +22,7 @@ import dev.sasikanth.rss.reader.core.model.local.PostsType
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
 import dev.sasikanth.rss.reader.core.model.local.Source
 import dev.sasikanth.rss.reader.data.repository.AudioSeekDuration
+import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
 import dev.sasikanth.rss.reader.data.repository.HomeViewMode
 import dev.sasikanth.rss.reader.data.repository.PostKey
 import dev.sasikanth.rss.reader.home.ui.HomeScrollAnchor
@@ -77,6 +78,14 @@ sealed interface HomeEvent {
   data class SyncVisiblePosts(val visiblePosts: Map<String, Int>) : HomeEvent
 
   data class ChangeHomeViewMode(val homeViewMode: HomeViewMode) : HomeEvent
+
+  data class ChangeFeedLayoutMode(val layoutMode: FeedLayoutMode) : HomeEvent
+
+  data class RecordArchiveOpen(val postId: String) : HomeEvent
+
+  data object ResetArchiveActivity : HomeEvent
+
+  data class UpdateInlineVideoAutoplay(val enabled: Boolean) : HomeEvent
 
   data class SaveScrollAnchor(val anchor: HomeScrollAnchor) : HomeEvent
 

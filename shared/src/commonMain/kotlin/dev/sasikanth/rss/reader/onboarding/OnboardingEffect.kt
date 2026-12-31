@@ -18,7 +18,6 @@
 package dev.sasikanth.rss.reader.onboarding
 
 sealed interface OnboardingEffect {
-  data object NavigateToPlans : OnboardingEffect
 
   data object NavigateToAccountSelection : OnboardingEffect
 }

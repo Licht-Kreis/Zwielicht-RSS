@@ -68,7 +68,7 @@ import dev.sasikanth.rss.reader.ui.TwineDynamicColors
 import dev.sasikanth.rss.reader.ui.aquaColorScheme
 import dev.sasikanth.rss.reader.ui.forestColorScheme
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.Res
@@ -98,7 +98,6 @@ private fun ExpandedLayoutSettingsPreviewContent(useDarkTheme: Boolean) {
           .copy(homeViewMode = HomeViewMode.Expanded, showFeaturedSection = true),
       dispatch = {},
       goBack = {},
-      openPaywall = {},
       listState = rememberLazyListState(initialFirstVisibleItemIndex = 8),
     )
   }
@@ -110,7 +109,7 @@ private fun AquaThemePreviewContent(useDarkTheme: Boolean) {
     useDarkTheme = useDarkTheme,
     overriddenColorScheme = aquaColorScheme(isDark = useDarkTheme),
   ) {
-    val timeZone = TimeZone.currentSystemDefault()
+    val timeZone = TimeZoneContext.System.currentTimeZone()
     val samplePost =
       ResolvedPost(
         id = "1",
@@ -159,7 +158,6 @@ private fun AquaThemePreviewContent(useDarkTheme: Boolean) {
 
         ThemeVariantSettingItem(
           selectedThemeVariant = ThemeVariant.Aqua,
-          isSubscribed = true,
           useDarkTheme = useDarkTheme,
           onThemeVariantChange = {},
         )
@@ -206,7 +204,6 @@ private fun AquaThemePreviewContent(useDarkTheme: Boolean) {
 private fun AppIconPickerSheetPreviewContent(
   useDarkTheme: Boolean,
   selectedAppIcon: AppIcon,
-  isSubscribed: Boolean,
   initialGridIndex: Int = 0,
 ) {
   AppTheme(useDarkTheme = useDarkTheme) {
@@ -226,8 +223,6 @@ private fun AppIconPickerSheetPreviewContent(
         .copy(appIcon = selectedAppIcon)
 
     Box(modifier = Modifier.fillMaxSize().background(AppTheme.colorScheme.backdrop)) {
-      SettingsAppearanceContent(state = previewState, dispatch = {}, goBack = {}, openPaywall = {})
-
       Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
 
       Surface(
@@ -248,7 +243,6 @@ private fun AppIconPickerSheetPreviewContent(
 
           AppIconPickerContent(
             selectedAppIcon = selectedAppIcon,
-            isSubscribed = isSubscribed,
             onAppIconChange = {},
             gridState = rememberLazyGridState(initialFirstVisibleItemIndex = initialGridIndex),
           )
@@ -301,7 +295,6 @@ private fun SettingsAppearancePreview() {
           ),
         dispatch = {},
         goBack = {},
-        openPaywall = {},
       )
     }
   }
@@ -334,11 +327,7 @@ internal fun AquaThemeDarkPreview() {
 @Preview(locale = "en", device = "spec:width=412dp,height=915dp,dpi=420")
 @Composable
 private fun AppIconPickerSheetLightPreview() {
-  AppIconPickerSheetPreviewContent(
-    useDarkTheme = false,
-    selectedAppIcon = AppIcon.Default,
-    isSubscribed = false,
-  )
+  AppIconPickerSheetPreviewContent(useDarkTheme = false, selectedAppIcon = AppIcon.Default)
 }
 
 @Preview(locale = "en", device = "spec:width=412dp,height=915dp,dpi=420")
@@ -347,7 +336,6 @@ private fun AppIconPickerSheetDarkPreview() {
   AppIconPickerSheetPreviewContent(
     useDarkTheme = true,
     selectedAppIcon = AppIcon.WovenEmerald,
-    isSubscribed = true,
     initialGridIndex = 9,
   )
 }
@@ -374,7 +362,6 @@ private fun SettingsAppearanceAppIconRowLightPreview() {
           .copy(appIcon = AppIcon.Aqua),
       dispatch = {},
       goBack = {},
-      openPaywall = {},
     )
   }
 }
@@ -404,7 +391,6 @@ internal fun ThemePickerContentLightPreview() {
             .copy(themeVariant = ThemeVariant.Dynamic, appThemeMode = AppThemeMode.Auto),
         dispatch = {},
         goBack = {},
-        openPaywall = {},
         availableVariants = ThemeVariant.entries,
       )
     }
@@ -439,7 +425,6 @@ internal fun ThemePickerSystemDarkPreview() {
             .copy(themeVariant = ThemeVariant.SystemDynamic, appThemeMode = AppThemeMode.Dark),
         dispatch = {},
         goBack = {},
-        openPaywall = {},
         availableVariants = ThemeVariant.entries,
       )
     }
@@ -471,7 +456,6 @@ internal fun ThemePickerPresetLightPreview() {
             .copy(themeVariant = ThemeVariant.Forest, appThemeMode = AppThemeMode.Light),
         dispatch = {},
         goBack = {},
-        openPaywall = {},
         availableVariants = ThemeVariant.entries,
       )
     }

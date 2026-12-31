@@ -81,6 +81,129 @@ class SettingsRepository(
   private val readerFontStyleKey = stringPreferencesKey("reader_font_style")
   private val appFontStyleKey = stringPreferencesKey("app_font_style")
   private val appFontScaleFactorKey = floatPreferencesKey("app_font_scale")
+  private val intervalKey = intPreferencesKey("zwielicht.interval")
+  private val tilesKey = booleanPreferencesKey("zwielicht.liveTiles")
+  private val turnstileKey = booleanPreferencesKey("zwielicht.turnstile")
+  private val sceneKey = booleanPreferencesKey("zwielicht.siteScene")
+  private val animateSceneKey = booleanPreferencesKey("zwielicht.moveScene")
+  private val feedLayoutModeKey = stringPreferencesKey("zwielicht.feedLayout")
+  private val inlineAutoplayKey = booleanPreferencesKey("zwielicht.inlineAutoplay")
+  private val mediaFavoritesKey =
+    androidx.datastore.preferences.core.stringSetPreferencesKey("zwielicht.mediaFavorites")
+  private val activityVisitsKey = intPreferencesKey("zwielicht.activityVisits")
+  private val activityOpensKey = intPreferencesKey("zwielicht.activityOpens")
+  private val activityOpenedIdsKey =
+    androidx.datastore.preferences.core.stringSetPreferencesKey("zwielicht.activityOpenedIds")
+
+  data class VisualOptions(
+    val tiles: Boolean = false,
+    val turnstile: Boolean = false,
+    val scene: Boolean = false,
+    val motion: Boolean = false,
+    val interval: Int = 6,
+  )
+
+  val visualOptions =
+    dataStore.data
+      .map {
+        VisualOptions(
+          it[tilesKey] ?: false,
+          it[turnstileKey] ?: false,
+          it[sceneKey] ?: false,
+          it[animateSceneKey] ?: false,
+          (it[intervalKey] ?: 6).coerceIn(4, 30),
+        )
+      }
+      .distinctUntilChanged()
+
+  suspend fun updateVisualOptions(options: VisualOptions) {
+    dataStore.edit {
+      it[tilesKey] = options.tiles
+      it[turnstileKey] = options.turnstile
+      it[sceneKey] = options.scene
+      it[animateSceneKey] = options.motion
+      it[intervalKey] = options.interval
+    }
+  }
+
+  data class ArchiveActivityStats(
+    val visits: Int = 0,
+    val opens: Int = 0,
+    val openedIds: Set<String> = emptySet(),
+  )
+
+  val feedLayoutMode: Flow<FeedLayoutMode> =
+    dataStore.data
+      .map { preferences ->
+        val raw = preferences[feedLayoutModeKey]
+        if (raw.isNullOrBlank()) FeedLayoutMode.List
+        else runCatching { FeedLayoutMode.valueOf(raw) }.getOrDefault(FeedLayoutMode.List)
+      }
+      .distinctUntilChanged()
+
+  suspend fun updateFeedLayoutMode(value: FeedLayoutMode) {
+    dataStore.edit { it[feedLayoutModeKey] = value.name }
+  }
+
+  val inlineVideoAutoplay: Flow<Boolean> =
+    dataStore.data.map { it[inlineAutoplayKey] ?: false }.distinctUntilChanged()
+
+  suspend fun updateInlineVideoAutoplay(enabled: Boolean) {
+    dataStore.edit { it[inlineAutoplayKey] = enabled }
+  }
+
+  val mediaFavorites: Flow<Set<String>> =
+    dataStore.data.map { it[mediaFavoritesKey].orEmpty() }.distinctUntilChanged()
+
+  suspend fun toggleMediaFavorite(url: String) {
+    if (url.isBlank()) return
+    dataStore.edit { prefs ->
+      val current = prefs[mediaFavoritesKey].orEmpty()
+      prefs[mediaFavoritesKey] =
+        if (url in current) current - url else current + url
+    }
+  }
+
+  val archiveActivity: Flow<ArchiveActivityStats> =
+    dataStore.data
+      .map { preferences ->
+        ArchiveActivityStats(
+          visits = preferences[activityVisitsKey] ?: 0,
+          opens = preferences[activityOpensKey] ?: 0,
+          openedIds = preferences[activityOpenedIdsKey].orEmpty(),
+        )
+      }
+      .distinctUntilChanged()
+
+  suspend fun recordArchiveVisit() {
+    dataStore.edit { it[activityVisitsKey] = (it[activityVisitsKey] ?: 0) + 1 }
+  }
+
+  suspend fun recordArchiveOpen(postId: String) {
+    if (postId.isBlank()) return
+    dataStore.edit { prefs ->
+      prefs[activityOpensKey] = (prefs[activityOpensKey] ?: 0) + 1
+      val current = prefs[activityOpenedIdsKey].orEmpty()
+      if (postId !in current) {
+        val updated =
+          if (current.size >= 500) {
+            (current.drop(current.size - 499) + postId).toSet()
+          } else {
+            current + postId
+          }
+        prefs[activityOpenedIdsKey] = updated
+      }
+    }
+  }
+
+  suspend fun resetArchiveActivity() {
+    dataStore.edit { prefs ->
+      prefs[activityVisitsKey] = 0
+      prefs[activityOpensKey] = 0
+      prefs.remove(activityOpenedIdsKey)
+    }
+  }
+
   private val themeVariantKey = stringPreferencesKey("pref_theme_variant")
   private val blockImagesKey = booleanPreferencesKey("block_images")
   private val enableNotificationsKey = booleanPreferencesKey("enable_notifications")
@@ -94,6 +217,31 @@ class SettingsRepository(
   private val appIconKey = stringPreferencesKey("app_icon")
   private val isOnboardingDoneKey = booleanPreferencesKey("is_onboarding_done_v2")
   private val discoveryFeedsLastFetchTimeKey = longPreferencesKey("discovery_feeds_last_fetch_time")
+  private val followedArchiveKey =
+    androidx.datastore.preferences.core.stringSetPreferencesKey("licht_kreis_followed_v1")
+
+  suspend fun followedArchive() = dataStore.data.first()[followedArchiveKey].orEmpty()
+
+  suspend fun followArchive(links: Set<String>) {
+    dataStore.edit { it[followedArchiveKey] = links }
+  }
+
+  private val archiveDirectoryKey = stringPreferencesKey("licht_kreis_directory_v1")
+
+  suspend fun archiveDirectory() = dataStore.data.first()[archiveDirectoryKey]
+
+  suspend fun updateArchiveDirectory(json: String) {
+    dataStore.edit { it[archiveDirectoryKey] = json }
+  }
+
+  private val plannerKey = stringPreferencesKey("licht_kreis_planner_v1")
+
+  suspend fun archivePlanner() = dataStore.data.first()[plannerKey]
+
+  suspend fun updateArchivePlanner(json: String) {
+    dataStore.edit { it[plannerKey] = json }
+  }
+
   private val discoveryFeedsCacheKey = stringPreferencesKey("discovery_feeds_cache")
   private val discoveryCollectionsLastFetchTimeKey =
     longPreferencesKey("discovery_collections_last_fetch_time")
@@ -886,6 +1034,12 @@ enum class HomeViewMode {
   Default,
   Simple,
   Compact,
+}
+
+enum class FeedLayoutMode(val label: String) {
+  List("List"),
+  Masonry("Masonry"),
+  Square("Square"),
 }
 
 const val APP_FONT_SCALE_MIN = 0.8f

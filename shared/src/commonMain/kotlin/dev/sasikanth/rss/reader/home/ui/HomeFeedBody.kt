@@ -17,6 +17,8 @@
 
 package dev.sasikanth.rss.reader.home.ui
 
+import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,11 +29,20 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import dev.sasikanth.rss.reader.media.InlineAutoplayCoordinator
+import dev.sasikanth.rss.reader.media.LocalInlineAutoplay
+import dev.sasikanth.rss.reader.media.LocalInlineAutoplayEnabled
+import dev.sasikanth.rss.reader.media.forwardBackdropImpulses
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -98,6 +109,21 @@ internal fun HomeFeedBody(
   if (hasFeeds == null || posts == null) return
 
   val scrollbarHoverState = rememberScrollbarHoverState()
+  var mediaFilterName by rememberSaveable { mutableStateOf(FeedMediaFilter.All.name) }
+  var savedOnly by rememberSaveable { mutableStateOf(false) }
+  var showActivityDialog by rememberSaveable { mutableStateOf(false) }
+  val feedLayoutMode = state.feedLayoutMode
+  val mediaFilter =
+    remember(mediaFilterName) {
+      FeedMediaFilter.entries.firstOrNull { it.name == mediaFilterName } ?: FeedMediaFilter.All
+    }
+  val recordPostOpen: (ResolvedPost) -> Unit = { opened ->
+    dispatch(HomeEvent.RecordArchiveOpen(opened.id))
+  }
+  val inlineAutoplayCoordinator = remember { InlineAutoplayCoordinator() }
+  DisposableEffect(inlineAutoplayCoordinator) {
+    onDispose { inlineAutoplayCoordinator.clear() }
+  }
   PullToRefreshContent(
     pullToRefreshState = pullToRefreshState,
     isRefreshing = state.isSyncing,
@@ -140,6 +166,7 @@ internal fun HomeFeedBody(
           }
         val listScrimModifier =
           Modifier.fillMaxSize()
+            .forwardBackdropImpulses()
             .verticalAlphaEdgeFade(
               topFadeSolidPx = topOffsetPx.toFloat(),
               topFadeDistancePx = topFadeDistancePx,
@@ -148,6 +175,10 @@ internal fun HomeFeedBody(
               bottomAlphaProvider = { 1f },
               useAlphaCutoutTopProvider = useAlphaCutoutTopProvider,
             )
+        CompositionLocalProvider(
+          LocalInlineAutoplay provides inlineAutoplayCoordinator,
+          LocalInlineAutoplayEnabled provides state.inlineVideoAutoplay,
+        ) {
         PostsList(
           paddingValues = paddingValues,
           featuredPosts = featuredPosts,
@@ -169,8 +200,14 @@ internal fun HomeFeedBody(
               )
             )
           },
-          onPostClick = { post, _ -> dispatch(HomeEvent.OnPostClicked(post)) },
-          onFeaturedPostClick = { post -> dispatch(HomeEvent.OnPostClicked(post)) },
+          onPostClick = { post, _ ->
+            recordPostOpen(post)
+            dispatch(HomeEvent.OnPostClicked(post))
+          },
+          onFeaturedPostClick = { post ->
+            recordPostOpen(post)
+            dispatch(HomeEvent.OnPostClicked(post))
+          },
           onPostBookmarkClick = { dispatch(HomeEvent.OnPostBookmarkClick(it)) },
           onPostCommentsClick = { commentsLink ->
             coroutineScope.launch { linkHandler.openLink(commentsLink) }
@@ -200,10 +237,26 @@ internal fun HomeFeedBody(
           isProgrammaticScroll = listContext.isProgrammaticScroll,
           listAlphaProvider = listContext.listAlphaProvider,
           onScrollStateChange = listContext.onScrollStateChange,
+          feedLayoutMode = feedLayoutMode,
+          mediaFilter = mediaFilter,
+          savedOnly = savedOnly,
+          inlineAutoplay = state.inlineVideoAutoplay,
+          onFeedLayoutModeChange = { dispatch(HomeEvent.ChangeFeedLayoutMode(it)) },
+          onMediaFilterChange = { mediaFilterName = it.name },
+          onToggleSavedOnly = { savedOnly = !savedOnly },
+          onToggleInlineAutoplay = {
+            dispatch(HomeEvent.UpdateInlineVideoAutoplay(!state.inlineVideoAutoplay))
+          },
+          onOpenActivity = { showActivityDialog = true },
+          onClearArchiveFilters = {
+            mediaFilterName = FeedMediaFilter.All.name
+            savedOnly = false
+          },
           modifier = listScrimModifier,
         )
+        }
 
-        VerticalScrollbar(
+        if (feedLayoutMode == FeedLayoutMode.List) VerticalScrollbar(
           listState = listContext.postsListState,
           hoverState = scrollbarHoverState,
           modifier =
@@ -226,6 +279,22 @@ internal fun HomeFeedBody(
         NoNewPosts()
       }
     }
+  }
+
+  if (showActivityDialog) {
+    val activityPosts =
+      remember(featuredPosts, posts.itemSnapshotList.items) {
+        (featuredPosts.map { it.resolvedPost } + posts.itemSnapshotList.items).distinctBy { it.id }
+      }
+    ArchiveActivityDialog(
+      posts = activityPosts,
+      visits = state.archiveActivity.visits,
+      opens = state.archiveActivity.opens,
+      distinctOpenedCount = state.archiveActivity.openedIds.size,
+      onSelectMediaFilter = { mediaFilterName = it.name },
+      onResetActivity = { dispatch(HomeEvent.ResetArchiveActivity) },
+      onDismiss = { showActivityDialog = false },
+    )
   }
 }
 

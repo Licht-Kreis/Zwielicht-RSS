@@ -53,7 +53,11 @@ internal fun applyAppIconAliases(
 
   allAppIconAliases().forEach { alias ->
     if (alias != enabledAlias && isAliasEnabled(alias)) {
-      runCatching { setAliasEnabled(alias, false) }
+      try {
+        setAliasEnabled(alias, false)
+      } catch (_: Exception) {
+        // Keep reconciling the remaining aliases. The requested alias is already enabled.
+      }
     }
   }
 

@@ -19,7 +19,6 @@ package dev.sasikanth.rss.reader.settings
 import androidx.compose.runtime.Immutable
 import dev.sasikanth.rss.reader.app.AppIcon
 import dev.sasikanth.rss.reader.app.AppInfo
-import dev.sasikanth.rss.reader.billing.SubscriptionResult
 import dev.sasikanth.rss.reader.components.LocalNetworkPermissionPrompt
 import dev.sasikanth.rss.reader.core.model.local.AudioDownloadsSummary
 import dev.sasikanth.rss.reader.core.model.local.NavigationDrawerConfig
@@ -59,8 +58,6 @@ data class SettingsState(
   val markAsReadOn: MarkAsReadOn,
   val audioMarkAsReadThreshold: AudioMarkAsReadThreshold,
   val confirmMarkAllAsRead: Boolean,
-  val subscriptionResult: SubscriptionResult?,
-  val openPaywall: Boolean,
   val homeViewMode: HomeViewMode,
   val blockImages: Boolean,
   val enableNotifications: Boolean,
@@ -73,10 +70,7 @@ data class SettingsState(
   val authUrlToOpen: String?,
   val appIcon: AppIcon,
   val canChangeAppIcon: Boolean,
-  val canSubscribe: Boolean,
   val opmlFeedsToSelect: List<OpmlFeed>?,
-  val opmlFeedSelectionLimit: Int,
-  val showFreeFeedLimitWarning: Boolean,
   val blockedWordsCount: Int,
   val defaultSource: Source?,
   val localNetworkPermissionPrompt: LocalNetworkPermissionPrompt? = null,
@@ -93,9 +87,6 @@ data class SettingsState(
   val showUnreadBadge: Boolean = true,
   val canShowUnreadBadge: Boolean = false,
 ) {
-
-  val isSubscribed: Boolean
-    get() = subscriptionResult == SubscriptionResult.Subscribed
 
   sealed interface SyncProgress {
     data object Idle : SyncProgress
@@ -130,8 +121,6 @@ data class SettingsState(
         markAsReadOn = MarkAsReadOn.Open,
         audioMarkAsReadThreshold = AudioMarkAsReadThreshold.Fifty,
         confirmMarkAllAsRead = true,
-        subscriptionResult = null,
-        openPaywall = false,
         homeViewMode = HomeViewMode.Default,
         blockImages = false,
         enableNotifications = false,
@@ -144,10 +133,7 @@ data class SettingsState(
         authUrlToOpen = null,
         appIcon = AppIcon.Default,
         canChangeAppIcon = true,
-        canSubscribe = false,
         opmlFeedsToSelect = null,
-        opmlFeedSelectionLimit = 0,
-        showFreeFeedLimitWarning = false,
         blockedWordsCount = 0,
         defaultSource = null,
         localNetworkPermissionPrompt = null,

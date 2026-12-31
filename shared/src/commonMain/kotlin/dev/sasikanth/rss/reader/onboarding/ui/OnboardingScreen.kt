@@ -79,17 +79,14 @@ import twine.shared.generated.resources.onboardingSubtitle2
 @Composable
 internal fun OnboardingScreen(
   viewModel: OnboardingViewModel,
-  onNavigateToPlans: () -> Unit,
   onNavigateToAccountSelection: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val currentOnNavigateToPlans by rememberUpdatedState(onNavigateToPlans)
   val currentOnNavigateToAccountSelection by rememberUpdatedState(onNavigateToAccountSelection)
 
   LaunchedEffect(Unit) {
     viewModel.effects.collect { effect ->
       when (effect) {
-        OnboardingEffect.NavigateToPlans -> currentOnNavigateToPlans()
         OnboardingEffect.NavigateToAccountSelection -> currentOnNavigateToAccountSelection()
       }
     }

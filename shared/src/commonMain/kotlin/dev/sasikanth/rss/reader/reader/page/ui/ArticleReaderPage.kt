@@ -619,6 +619,7 @@ internal fun ArticleReaderPage(
   ) {
     item(key = "reader-header", contentType = "reader-header") {
       PostHeader(
+        onVideoClick = postActions.onVideoClick,
         modifier = Modifier.padding(bottom = if (ttsState.isSupported) 16.dp else 36.dp),
         readerPost = readerPost,
         showFullArticle = showFullArticle,

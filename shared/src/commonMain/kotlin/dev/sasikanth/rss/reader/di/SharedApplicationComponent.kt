@@ -16,7 +16,6 @@
  */
 package dev.sasikanth.rss.reader.di
 
-import dev.sasikanth.rss.reader.billing.BillingComponent
 import dev.sasikanth.rss.reader.core.base.widget.di.WidgetComponent
 import dev.sasikanth.rss.reader.core.network.di.NetworkComponent
 import dev.sasikanth.rss.reader.data.di.DataComponent
@@ -36,7 +35,6 @@ abstract class SharedApplicationComponent :
   NetworkComponent,
   LoggingComponent,
   ImageLoaderComponent,
-  BillingComponent,
   NotificationsComponent,
   WidgetComponent,
   PostsComponent,

@@ -51,7 +51,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import me.tatarka.inject.annotations.Assisted
 import me.tatarka.inject.annotations.Inject
@@ -353,7 +354,11 @@ class FeedViewModel(
         .feedWithUnreadCount(
           feedId = feedId,
           postsAfter = postsAfter,
-          postsUpperBound = dateTime.toInstant(TimeZone.currentSystemDefault()),
+          postsUpperBound =
+            dateTime.toInstant(
+              TimeZoneContext.System.currentTimeZone(),
+              TransitionHandler.USE_OFFSET_BEFORE,
+            ),
         )
         .combine(settingsRepository.enableNotifications) { feed, globalNotificationsEnabled ->
           feed to globalNotificationsEnabled

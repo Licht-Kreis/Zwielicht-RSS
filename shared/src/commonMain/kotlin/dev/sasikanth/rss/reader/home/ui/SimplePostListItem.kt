@@ -57,6 +57,8 @@ import dev.sasikanth.rss.reader.app.LocalIsFloatingPane
 import dev.sasikanth.rss.reader.components.image.AsyncImage
 import dev.sasikanth.rss.reader.components.image.FailedImageUrlCache
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
+import dev.sasikanth.rss.reader.media.LiveTile
+import dev.sasikanth.rss.reader.media.rememberTile
 import dev.sasikanth.rss.reader.reader.resolvePostListImageUrl
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.PostItemHighlightAlphaSpec
@@ -97,6 +99,7 @@ internal fun SimplePostListItem(
     )
   var showDropdown by remember(item.id) { mutableStateOf(false) }
   var contextMenuOffset by remember(item.id) { mutableStateOf<Offset?>(null) }
+  val tile = rememberTile(item)
   val thumbnailUrl =
     remember(item.imageUrl, item.audioUrl, item.feedCoverArtUrl) { item.resolvePostListImageUrl() }
   var imageLoadFailed by
@@ -165,7 +168,13 @@ internal fun SimplePostListItem(
           .padding(contentPadding)
           .padding(horizontal = PostItemHighlightHorizontalPadding)
           .clip(PostItemShape)
-          .combinedClickable(onClick = actions.onClick, onLongClick = { showDropdown = true })
+          .combinedClickable(
+            onClick = {
+              tile.open()
+              actions.onClick()
+            },
+            onLongClick = { showDropdown = true },
+          )
           .onPointerContextMenu { offset ->
             contextMenuOffset = offset
             showDropdown = true
@@ -228,6 +237,11 @@ internal fun SimplePostListItem(
                 FailedImageUrlCache.markFailed(url, throwable)
                 imageLoadFailed = true
               },
+            )
+            LiveTile(
+              tile,
+              PostListImageSize,
+              Modifier.fillMaxSize().then(imageTransition.clipModifier),
             )
           }
         }

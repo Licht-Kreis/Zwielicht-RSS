@@ -245,7 +245,7 @@ class ChangelogLoaderTest {
   @Test
   fun loadBundledResourcesProducesMergedChangelogForEveryPlatform() = runTest {
     for (platform in AppPlatform.entries) {
-      val content = ChangelogLoader.load(platform)
+      val content = loadBundledChangelog(platform)
       assertTrue(content.isNotBlank(), "Expected non-blank changelog for $platform")
 
       val headings =
@@ -259,3 +259,5 @@ class ChangelogLoaderTest {
     }
   }
 }
+
+internal expect suspend fun loadBundledChangelog(platform: AppPlatform): String

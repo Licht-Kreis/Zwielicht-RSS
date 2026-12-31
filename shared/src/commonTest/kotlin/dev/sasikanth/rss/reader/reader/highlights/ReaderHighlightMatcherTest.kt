@@ -46,7 +46,7 @@ class ReaderHighlightMatcherTest {
   private val now = Instant.fromEpochMilliseconds(0)
 
   private fun parseDoc(markdown: String): ReaderAnnotatableDocument {
-    val node = parser.buildMarkdownTreeFromString(markdown)
+    val node = parser.buildMarkdownTreeFromString(markdown as CharSequence)
     return ReaderAnnotatableDocument.build(
       markdownNode = node,
       markdownContent = markdown,

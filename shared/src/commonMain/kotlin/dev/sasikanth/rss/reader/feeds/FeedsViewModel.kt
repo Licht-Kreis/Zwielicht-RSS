@@ -28,7 +28,6 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import dev.sasikanth.rss.reader.billing.BillingHandler
 import dev.sasikanth.rss.reader.core.model.local.Feed
 import dev.sasikanth.rss.reader.core.model.local.FeedGroup
 import dev.sasikanth.rss.reader.core.model.local.NavigationDrawerConfig
@@ -47,7 +46,6 @@ import dev.sasikanth.rss.reader.data.repository.SourceRepository
 import dev.sasikanth.rss.reader.data.sync.SyncCoordinator
 import dev.sasikanth.rss.reader.data.utils.PostsFilterUtils
 import dev.sasikanth.rss.reader.util.DispatchersProvider
-import dev.sasikanth.rss.reader.utils.Constants
 import dev.sasikanth.rss.reader.utils.Constants.MINIMUM_REQUIRED_SEARCH_CHARACTERS
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -76,7 +74,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import me.tatarka.inject.annotations.Inject
 
@@ -92,7 +91,6 @@ class FeedsViewModel(
   private val settingsRepository: SettingsRepository,
   private val observableActiveSource: ObservableActiveSource,
   private val refreshPolicy: RefreshPolicy,
-  private val billingHandler: BillingHandler,
   private val audioDownloadRepository: AudioDownloadRepository,
   private val syncCoordinator: SyncCoordinator,
 ) : ViewModel() {
@@ -175,25 +173,13 @@ class FeedsViewModel(
       is FeedsEvent.OnCreateGroup -> onCreateGroup(event.name)
       is FeedsEvent.OnGroupsSelected -> onGroupsSelected(event.groupIds)
       FeedsEvent.OnNewFeedClicked -> {
-        viewModelScope.launch {
-          val feedsCount = state.value.numberOfFeeds
-          val isSubscribed = billingHandler.isSubscribed()
-          if (!isSubscribed && feedsCount >= Constants.MAX_FREE_FEEDS) {
-            _state.update { it.copy(openPaywall = true) }
-            return@launch
-          }
-
-          _state.update { it.copy(openAddFeedScreen = true) }
-        }
+        viewModelScope.launch { _state.update { it.copy(openAddFeedScreen = true) } }
       }
       FeedsEvent.DeleteSelectedSources -> deleteSelectedSources()
       FeedsEvent.OnAddToGroupClicked -> onAddToGroupClicked()
       FeedsEvent.DismissDeleteConfirmation -> dismissDeleteConfirmation()
       is FeedsEvent.OnPinnedSourcePositionChanged ->
         onPinnedSourcePositionChanged(event.newSourcesList)
-      is FeedsEvent.MarkOpenPaywallDone -> {
-        _state.update { it.copy(openPaywall = false) }
-      }
       is FeedsEvent.MarkOpenAddFeedDone -> {
         _state.update { it.copy(openAddFeedScreen = false) }
       }
@@ -651,7 +637,11 @@ class FeedsViewModel(
 
             sourceRepository.source(
               id = activeSource.id,
-              postsUpperBound = lastRefreshedAt.toInstant(TimeZone.currentSystemDefault()),
+              postsUpperBound =
+                lastRefreshedAt.toInstant(
+                  TimeZoneContext.System.currentTimeZone(),
+                  TransitionHandler.USE_OFFSET_BEFORE,
+                ),
               postsAfter = postsAfter,
             )
           }
@@ -686,7 +676,11 @@ class FeedsViewModel(
         val postsAfter = PostsFilterUtils.postsThresholdTime(postsType, dateTime)
         feedRepository.numberOfFeedsWithUnreadPosts(
           postsAfter = postsAfter,
-          postsUpperBound = dateTime.toInstant(TimeZone.currentSystemDefault()),
+          postsUpperBound =
+            dateTime.toInstant(
+              TimeZoneContext.System.currentTimeZone(),
+              TransitionHandler.USE_OFFSET_BEFORE,
+            ),
         )
       }
       .onEach { count -> _state.update { it.copy(numberOfFeedsWithUnreadPosts = count.toInt()) } }
@@ -700,7 +694,11 @@ class FeedsViewModel(
         val postsAfter = PostsFilterUtils.postsThresholdTime(postsType, dateTime)
         sourceRepository.pinnedSources(
           postsAfter = postsAfter,
-          postsUpperBound = dateTime.toInstant(TimeZone.currentSystemDefault()),
+          postsUpperBound =
+            dateTime.toInstant(
+              TimeZoneContext.System.currentTimeZone(),
+              TransitionHandler.USE_OFFSET_BEFORE,
+            ),
         )
       }
       .map { it.toImmutableList() }
@@ -732,7 +730,11 @@ class FeedsViewModel(
           val postsAfter = PostsFilterUtils.postsThresholdTime(params.postsType, params.dateTime)
           sourceRepository.topLevelSources(
             postsAfter = postsAfter,
-            postsUpperBound = params.dateTime.toInstant(TimeZone.currentSystemDefault()),
+            postsUpperBound =
+              params.dateTime.toInstant(
+                TimeZoneContext.System.currentTimeZone(),
+                TransitionHandler.USE_OFFSET_BEFORE,
+              ),
             orderBy = params.feedsSortOrder,
             unreadOnly = params.hideFeedsWithoutUnreadPosts,
           )
@@ -779,7 +781,11 @@ class FeedsViewModel(
           sourceRepository.feedsInGroups(
             groupIds = expandedGroupIds,
             postsAfter = postsAfter,
-            postsUpperBound = params.dateTime.toInstant(TimeZone.currentSystemDefault()),
+            postsUpperBound =
+              params.dateTime.toInstant(
+                TimeZoneContext.System.currentTimeZone(),
+                TransitionHandler.USE_OFFSET_BEFORE,
+              ),
             orderBy = params.feedsSortOrder,
             unreadOnly = params.hideFeedsWithoutUnreadPosts,
           )

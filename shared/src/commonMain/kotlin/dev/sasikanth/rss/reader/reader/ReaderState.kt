@@ -42,8 +42,6 @@ data class ReaderState(
   val selectedThemeVariant: ThemeVariant,
   val readerFontScaleFactor: Float,
   val readerLineHeightScaleFactor: Float,
-  val openPaywall: Boolean,
-  val isSubscribed: Boolean,
   val fromScreen: FromScreen,
   val hasLoadedAppearanceSettings: Boolean = false,
   val audioSeekForwardDuration: AudioSeekDuration = AudioSeekDuration.Default,
@@ -75,8 +73,6 @@ data class ReaderState(
         selectedThemeVariant = ThemeVariant.Dynamic,
         readerFontScaleFactor = 1f,
         readerLineHeightScaleFactor = 1f,
-        openPaywall = false,
-        isSubscribed = false,
         fromScreen = fromScreen,
       )
     }

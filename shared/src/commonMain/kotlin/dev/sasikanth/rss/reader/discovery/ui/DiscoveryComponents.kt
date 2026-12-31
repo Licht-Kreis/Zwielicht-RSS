@@ -110,12 +110,10 @@ import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.Res
 import twine.shared.generated.resources.buttonGoBack
 import twine.shared.generated.resources.discoveryAllCategories
-import twine.shared.generated.resources.discoveryFreeLimitReached
 import twine.shared.generated.resources.discoveryImportOpmlShort
 import twine.shared.generated.resources.discoveryLookupTitle
 import twine.shared.generated.resources.discoveryNoResults
 import twine.shared.generated.resources.discoveryOnboardingContinue
-import twine.shared.generated.resources.discoveryOnboardingLimitOnly
 import twine.shared.generated.resources.discoveryOnboardingSelectMore
 import twine.shared.generated.resources.discoveryOnboardingTitle
 import twine.shared.generated.resources.discoveryRefresh
@@ -123,7 +121,6 @@ import twine.shared.generated.resources.discoverySearchAllCategories
 import twine.shared.generated.resources.discoverySearchHintWithUrl
 import twine.shared.generated.resources.discoveryTitle
 import twine.shared.generated.resources.moreMenuOptions
-import twine.shared.generated.resources.proBadgeLabel
 
 @Composable
 internal fun DiscoveryTopBar(
@@ -132,7 +129,6 @@ internal fun DiscoveryTopBar(
   showOnboardingChrome: Boolean,
   goBack: () -> Unit,
   onImportOpml: () -> Unit,
-  openPaywall: () -> Unit,
   dispatch: (DiscoveryEvent) -> Unit,
   modifier: Modifier = Modifier,
   useMenuIcon: Boolean = false,
@@ -178,21 +174,6 @@ internal fun DiscoveryTopBar(
           style = MaterialTheme.typography.headlineSmall,
           color = colorScheme.onSurface,
         )
-
-        if (!state.isSubscribed) {
-          Spacer(Modifier.height(4.dp))
-
-          Text(
-            text =
-              stringResource(
-                Res.string.discoveryOnboardingLimitOnly,
-                state.addedFeedCount,
-                Constants.MAX_FREE_FEEDS,
-              ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colorScheme.onSurfaceVariant,
-          )
-        }
       }
     } else {
       SimpleTopAppBar(
@@ -239,22 +220,6 @@ internal fun DiscoveryTopBar(
           .widthIn(max = Constants.MAX_CONTENT_WIDTH)
           .fillMaxWidth()
     ) {
-      AnimatedVisibility(
-        visible = state.isFreeLimitReached,
-        enter =
-          fadeIn(animationSpec = FloatingEnterEffectSpec) +
-            expandVertically(animationSpec = floatingSpatialSpring()),
-        exit =
-          fadeOut(animationSpec = FloatingExitEffectSpec) +
-            shrinkVertically(animationSpec = floatingSpatialSpring()),
-      ) {
-        FreeLimitBanner(
-          addedCount = state.addedFeedCount,
-          onUpgradeClick = openPaywall,
-          modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp),
-        )
-      }
-
       DiscoverySearchBar(
         query = state.searchQuery,
         onQueryChange = { dispatch(DiscoveryEvent.SearchQueryChanged(it)) },
@@ -497,44 +462,6 @@ internal fun DiscoveryOnboardingBottomBar(
         }
       }
     }
-  }
-}
-
-@Composable
-private fun FreeLimitBanner(
-  addedCount: Int,
-  onUpgradeClick: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val colorScheme = AppTheme.colorScheme
-  val shape = MaterialTheme.shapes.medium
-
-  Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .clip(shape)
-        .background(colorScheme.surfaceContainerLow, shape)
-        .border(1.dp, colorScheme.outlineVariant, shape)
-        .clickable(onClick = onUpgradeClick)
-        .padding(horizontal = 14.dp, vertical = 10.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    Text(
-      modifier = Modifier.weight(1f),
-      text =
-        stringResource(Res.string.discoveryFreeLimitReached, addedCount, Constants.MAX_FREE_FEEDS),
-      style = MaterialTheme.typography.bodySmall,
-      color = colorScheme.onSurfaceVariant,
-    )
-
-    Text(
-      text = stringResource(Res.string.proBadgeLabel),
-      style = MaterialTheme.typography.labelLarge,
-      fontWeight = FontWeight.SemiBold,
-      color = colorScheme.primary,
-    )
   }
 }
 

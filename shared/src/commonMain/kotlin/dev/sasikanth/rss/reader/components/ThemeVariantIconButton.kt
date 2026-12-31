@@ -22,7 +22,10 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
@@ -45,7 +48,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.MeshGradientPainter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,7 +64,6 @@ import dev.sasikanth.rss.reader.resources.icons.Check
 import dev.sasikanth.rss.reader.resources.icons.DarkMode
 import dev.sasikanth.rss.reader.resources.icons.FormatImageLeft
 import dev.sasikanth.rss.reader.resources.icons.LightMode
-import dev.sasikanth.rss.reader.resources.icons.StarShine
 import dev.sasikanth.rss.reader.resources.icons.TwineIcons
 import dev.sasikanth.rss.reader.resources.icons.Wallpaper
 import dev.sasikanth.rss.reader.ui.AppColorScheme
@@ -84,7 +92,6 @@ import twine.shared.generated.resources.themeVariantSystemDynamic
 fun ThemeVariantIconButton(
   themeVariant: ThemeVariant,
   selected: Boolean,
-  isSubscribed: Boolean,
   useDarkTheme: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
@@ -117,6 +124,14 @@ fun ThemeVariantIconButton(
       ThemeVariant.Sepia -> {
         val colors = themeVariant.cachedColorValues(isDark)!!
         Pair(colors.surfaceContainerHighest, colors.onSurface)
+      }
+
+      ThemeVariant.Metro -> {
+        Pair(Color(0xFF001B2E), Color.White)
+      }
+
+      ThemeVariant.Fluent -> {
+        Pair(Color(0xFF0B0D19), Color.White)
       }
 
       ThemeVariant.Forest,
@@ -200,13 +215,103 @@ fun ThemeVariantIconButton(
             }
 
           Spacer(modifier = Modifier.matchParentSize().paint(meshPainter))
+        } else if (themeVariant == ThemeVariant.Metro) {
+          // Signature Metro checkerbox / Live Tile grid swatch
+          Canvas(modifier = Modifier.fillMaxSize()) {
+            val cols = 3
+            val rows = 4
+            val gap = 1.5.dp.toPx()
+            val cw = (size.width - gap * (cols + 1)) / cols
+            val ch = (size.height - gap * (rows + 1)) / rows
+            drawRect(
+              brush =
+                Brush.linearGradient(
+                  listOf(Color(0xFF00121F), Color(0xFF00263D), Color(0xFF003E59)),
+                  Offset.Zero,
+                  Offset(size.width, size.height),
+                )
+            )
+            for (r in 0 until rows) {
+              for (c in 0 until cols) {
+                val checker = (r + c) % 2 == 0
+                val tileColor =
+                  if (checker) {
+                    if ((r + c) % 4 == 0) Color(0x9920D5FF) else Color(0x8801CFD3)
+                  } else {
+                    Color(0x281EA2DD)
+                  }
+                val topLeft = Offset(gap + c * (cw + gap), gap + r * (ch + gap))
+                drawRect(color = tileColor, topLeft = topLeft, size = Size(cw, ch))
+                drawRect(
+                  color = Color(0x4520D5FF),
+                  topLeft = topLeft,
+                  size = Size(cw, ch),
+                  style = Stroke(width = 0.6.dp.toPx()),
+                )
+              }
+            }
+          }
+        } else if (themeVariant == ThemeVariant.Fluent) {
+          // Signature Fluent flowing silk waves swatch
+          Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            drawRect(
+              brush =
+                Brush.linearGradient(
+                  listOf(Color(0xFF0B0D19), Color(0xFF10162A), Color(0xFF090B15)),
+                  Offset.Zero,
+                  Offset(w, h),
+                )
+            )
+            drawCircle(
+              brush =
+                Brush.radialGradient(
+                  listOf(Color(0x705267AB), Color.Transparent),
+                  center = Offset(w * 0.8f, h * 0.25f),
+                  radius = h * 0.7f,
+                ),
+              radius = h * 0.7f,
+              center = Offset(w * 0.8f, h * 0.25f),
+            )
+            val waveColors = listOf(Color(0xFF976AFA), Color(0xFF3989FC), Color(0xFFFFD68D))
+            val path = Path()
+            waveColors.forEachIndexed { idx, color ->
+              val phase = idx * 1.45f
+              val mid = h * (0.34f + idx * 0.16f)
+              val thickness = h * (0.14f + 0.02f * cos(phase))
+              path.reset()
+              for (k in 0..24) {
+                val x = k / 24f
+                val y = mid + h * (0.11f * sin(phase + x * 4.2f))
+                if (k == 0) path.moveTo(0f, y) else path.lineTo(x * w, y)
+              }
+              drawPath(path, color.copy(alpha = 0.75f), style = Stroke(width = 1.1.dp.toPx()))
+              for (k in 24 downTo 0) {
+                val x = k / 24f
+                val y = mid + h * (0.11f * sin(phase + x * 4.2f + 0.55f)) + thickness
+                path.lineTo(x * w, y)
+              }
+              path.close()
+              drawPath(
+                path,
+                brush =
+                  Brush.verticalGradient(
+                    listOf(Color.Transparent, color.copy(alpha = 0.34f), Color.Transparent),
+                    startY = mid - h * 0.12f,
+                    endY = mid + thickness + h * 0.12f,
+                  ),
+              )
+            }
+          }
         }
 
         val icon =
           when {
-            themeVariant.isPremium && !isSubscribed -> TwineIcons.StarShine
             themeVariant == ThemeVariant.Dynamic -> TwineIcons.FormatImageLeft
             themeVariant == ThemeVariant.SystemDynamic -> TwineIcons.Wallpaper
+            themeVariant == ThemeVariant.Metro || themeVariant == ThemeVariant.Fluent ->
+              if (selected) TwineIcons.Check else null
             themeVariant.isDarkModeOnly -> TwineIcons.DarkMode
             themeVariant.isLightModeOnly -> TwineIcons.LightMode
             selected -> TwineIcons.Check
@@ -214,12 +319,26 @@ fun ThemeVariantIconButton(
           }
 
         if (icon != null) {
-          Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.requiredSize(24.dp),
-          )
+          val isPatterned =
+            selected && (themeVariant == ThemeVariant.Metro || themeVariant == ThemeVariant.Fluent)
+          Box(
+            modifier =
+              if (isPatterned) {
+                Modifier.requiredSize(30.dp)
+                  .clip(CircleShape)
+                  .background(Color.Black.copy(alpha = 0.58f))
+              } else {
+                Modifier
+              },
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              imageVector = icon,
+              contentDescription = null,
+              tint = if (isPatterned) Color.White else contentColor,
+              modifier = Modifier.requiredSize(if (isPatterned) 18.dp else 24.dp),
+            )
+          }
         }
       }
     }
@@ -231,6 +350,8 @@ fun ThemeVariantIconButton(
         when (themeVariant) {
           ThemeVariant.Dynamic -> stringResource(Res.string.themeVariantDynamic)
           ThemeVariant.SystemDynamic -> stringResource(Res.string.themeVariantSystemDynamic)
+          ThemeVariant.Metro -> "Metro"
+          ThemeVariant.Fluent -> "Fluent"
           ThemeVariant.Solarized -> stringResource(Res.string.themeVariantSolarized)
           ThemeVariant.Forest -> stringResource(Res.string.themeVariantForest)
           ThemeVariant.Amber -> stringResource(Res.string.themeVariantAmber)

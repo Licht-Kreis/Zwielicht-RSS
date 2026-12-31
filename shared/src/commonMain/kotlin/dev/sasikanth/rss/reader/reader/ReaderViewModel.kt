@@ -24,7 +24,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
-import dev.sasikanth.rss.reader.billing.BillingHandler
 import dev.sasikanth.rss.reader.core.model.local.HighlightColor
 import dev.sasikanth.rss.reader.core.model.local.MarkdownExportFormat
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
@@ -84,7 +83,6 @@ class ReaderViewModel(
   private val audioDownloadRepository: AudioDownloadRepository,
   private val allPostsPager: AllPostsPager,
   private val settingsRepository: SettingsRepository,
-  private val billingHandler: BillingHandler,
   private val observableSelectedPost: ObservableSelectedPost,
   private val observableActiveReaderPost: ObservableActiveReaderPost,
   private val observableActiveSource: ObservableActiveSource,
@@ -226,9 +224,6 @@ class ReaderViewModel(
       is ReaderEvent.UpdateFontScaleFactor -> updateFontScaleFactor(event.fontScaleFactor)
       is ReaderEvent.UpdateFontLineHeightFactor ->
         updateFontLineHeightFactor(event.fontLineHeightFactor)
-      ReaderEvent.MarkOpenPaywallDone -> {
-        _state.update { it.copy(openPaywall = false) }
-      }
       ReaderEvent.OnInitialTransitionSettled -> sessionCoordinator.onInitialTransitionSettled()
       ReaderEvent.OnUserInteracted -> sessionCoordinator.onUserInteracted()
       is ReaderEvent.OnMarkAsUnread -> onMarkAsUnreadAndExit(postId = event.postId)
@@ -300,13 +295,7 @@ class ReaderViewModel(
   }
 
   private fun updateThemeVariant(themeVariant: ThemeVariant) {
-    viewModelScope.launch {
-      if (themeVariant.isPremium && !billingHandler.isSubscribed()) {
-        _state.update { it.copy(openPaywall = true) }
-      } else {
-        settingsRepository.updateThemeVariant(themeVariant)
-      }
-    }
+    viewModelScope.launch { settingsRepository.updateThemeVariant(themeVariant) }
   }
 
   private fun updatePanelContent(panelContent: ReaderPanelContent) {
@@ -406,9 +395,6 @@ class ReaderViewModel(
 
         _state.update { it.copy(posts = posts) }
       }
-
-      val isSubscribed = billingHandler.isSubscribed()
-      _state.update { it.copy(isSubscribed = isSubscribed) }
 
       combine(
           settingsRepository.readerFontStyle,

@@ -68,7 +68,7 @@ import kotlin.time.Clock
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
@@ -88,7 +88,7 @@ internal fun ReadingActivitySection(
   modifier: Modifier = Modifier,
 ) {
   val colorScheme = AppTheme.colorScheme
-  val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+  val today = remember { Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()) }
   var selectedDate by remember(period, readingTrends) { mutableStateOf<LocalDate?>(null) }
   var hoveredDate by remember(period, readingTrends) { mutableStateOf<LocalDate?>(null) }
 

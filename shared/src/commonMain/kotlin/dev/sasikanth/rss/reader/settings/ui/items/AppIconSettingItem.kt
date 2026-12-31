@@ -26,14 +26,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,8 +48,6 @@ import dev.sasikanth.rss.reader.components.displayName
 import dev.sasikanth.rss.reader.components.rememberScrollbarHoverState
 import dev.sasikanth.rss.reader.components.trackScrollbarHover
 import dev.sasikanth.rss.reader.resources.icons.Platform
-import dev.sasikanth.rss.reader.resources.icons.StarShine
-import dev.sasikanth.rss.reader.resources.icons.TwineIcons
 import dev.sasikanth.rss.reader.resources.icons.platform
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.edgeToEdgeBottomFade
@@ -92,7 +88,6 @@ internal fun AppIconSettingItem(
 @Composable
 internal fun AppIconPickerSheet(
   selectedAppIcon: AppIcon,
-  isSubscribed: Boolean,
   onAppIconChange: (AppIcon) -> Unit,
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
@@ -103,18 +98,13 @@ internal fun AppIconPickerSheet(
     containerColor = AppTheme.colorScheme.surfaceContainerLow,
     contentColor = AppTheme.colorScheme.onSurface,
   ) {
-    AppIconPickerContent(
-      selectedAppIcon = selectedAppIcon,
-      isSubscribed = isSubscribed,
-      onAppIconChange = onAppIconChange,
-    )
+    AppIconPickerContent(selectedAppIcon = selectedAppIcon, onAppIconChange = onAppIconChange)
   }
 }
 
 @Composable
 internal fun AppIconPickerContent(
   selectedAppIcon: AppIcon,
-  isSubscribed: Boolean,
   onAppIconChange: (AppIcon) -> Unit,
   modifier: Modifier = Modifier,
   gridState: LazyGridState = rememberLazyGridState(),
@@ -157,7 +147,6 @@ internal fun AppIconPickerContent(
           if (icons.isEmpty()) return@forEachIndexed
 
           val groupTitleRes = group.titleRes()
-          val isAllPremiumGroup = groupTitleRes != null && icons.all { it.isPremium }
           if (groupTitleRes != null) {
             item(
               key = "group-header-${group.name}",
@@ -174,15 +163,6 @@ internal fun AppIconPickerContent(
                   style = MaterialTheme.typography.titleSmall,
                   color = AppTheme.colorScheme.onSurfaceVariant,
                 )
-
-                if (isAllPremiumGroup && !isSubscribed) {
-                  Icon(
-                    imageVector = TwineIcons.StarShine,
-                    contentDescription = null,
-                    tint = AppTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp),
-                  )
-                }
               }
             }
           }
@@ -191,10 +171,8 @@ internal fun AppIconPickerContent(
             AppIconButton(
               appIcon = appIcon,
               selected = appIcon == selectedAppIcon,
-              isSubscribed = isSubscribed,
               showLabel = true,
               label = appIcon.gridLabel(),
-              showPremiumIndicator = !isAllPremiumGroup && appIcon.isPremium && !isSubscribed,
               foregroundPainter = foregroundPainter,
               classicForegroundPainter = classicForegroundPainter,
               onClick = { onAppIconChange(appIcon) },

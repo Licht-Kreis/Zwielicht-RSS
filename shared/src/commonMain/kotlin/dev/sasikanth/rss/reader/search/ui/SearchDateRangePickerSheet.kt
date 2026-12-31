@@ -46,6 +46,7 @@ import dev.sasikanth.rss.reader.ui.AppTheme
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.stringResource
@@ -63,7 +64,7 @@ internal fun SearchDateRangePickerSheet(
   modifier: Modifier = Modifier,
 ) {
   val colorScheme = AppTheme.colorScheme
-  val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+  val today = remember { Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()) }
   val todayUtcMillis = remember(today) { today.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() }
   val selectableDates =
     remember(today, todayUtcMillis) {

@@ -352,6 +352,8 @@ internal fun ThemeVariant.cachedColorValues(isDark: Boolean): AppColorValues? {
     ThemeVariant.Dynamic -> null
     ThemeVariant.SystemDynamic -> null
     ThemeVariant.Solarized -> if (isDark) solarizedDarkValues else solarizedLightValues
+    ThemeVariant.Metro -> if (isDark) metroDark else metroLight
+    ThemeVariant.Fluent -> if (isDark) fluentDark else fluentLight
     ThemeVariant.Forest -> if (isDark) forestDarkValues else forestLightValues
     ThemeVariant.Amber -> if (isDark) amberDarkValues else amberLightValues
     ThemeVariant.Coral -> if (isDark) coralDarkValues else coralLightValues
@@ -370,6 +372,8 @@ internal fun ThemeVariant.getOverriddenColorScheme(isDark: Boolean): AppColorSch
     ThemeVariant.Dynamic -> null
     ThemeVariant.SystemDynamic -> null // Handled separately in App.kt via composable function
     ThemeVariant.Solarized -> solarizedColorScheme(isDark)
+    ThemeVariant.Metro,
+    ThemeVariant.Fluent -> AppColorScheme(checkNotNull(cachedColorValues(isDark)))
     ThemeVariant.Forest -> forestColorScheme(isDark)
     ThemeVariant.Amber -> amberColorScheme(isDark)
     ThemeVariant.Coral -> coralColorScheme(isDark)
@@ -425,4 +429,116 @@ internal fun slateColorScheme(isDark: Boolean): AppColorScheme {
 
 internal fun lavenderColorScheme(isDark: Boolean): AppColorScheme {
   return if (isDark) lavenderDarkScheme else lavenderLightScheme
+}
+
+private val metroDark by lazy {
+  AppColorValues(
+    Color(0xFFFFD15C),
+    Color(0xFF151000),
+    Color(0xFFFFC048),
+    Color(0xFF888888),
+    Color(0xFF454545),
+    Color(0xFF5E4100),
+    Color(0xFFFFE0A2),
+    Color(0xFF000000),
+    Color(0xFFFFFFFF),
+    Color(0xFFD1D1D1),
+    Color(0xFF191919),
+    Color(0xFF101010),
+    Color(0xFF000000),
+    Color(0xFF252525),
+    Color(0xFF333333),
+    Color(0xFF714B00),
+    Color(0xFFFFFFFF),
+    Color(0xFF121212),
+    Color(0xFF000000),
+    Color(0xFF151515),
+    Color(0xFFFFFFFF),
+    Color(0xFF595959),
+    Color(0xFFFFABA2),
+  )
+}
+
+private val metroLight by lazy {
+  AppColorValues(
+    Color(0xFF845100),
+    Color(0xFFFFFFFF),
+    Color(0xFF965700),
+    Color(0xFF747474),
+    Color(0xFFC2C2C2),
+    Color(0xFFFFE2A0),
+    Color(0xFF2C1900),
+    Color(0xFFFFFFFF),
+    Color(0xFF111111),
+    Color(0xFF444444),
+    Color(0xFFF1F1F1),
+    Color(0xFFF8F8F8),
+    Color(0xFFFFFFFF),
+    Color(0xFFEAEAEA),
+    Color(0xFFDDDDDD),
+    Color(0xFFFFCE5C),
+    Color(0xFF101010),
+    Color(0xFFFFFFFF),
+    Color(0xFFF5F5F5),
+    Color(0xFFFFFFFF),
+    Color(0xFF101010),
+    Color(0xFFC3C3C3),
+    Color(0xFFBA1A1A),
+  )
+}
+
+private val fluentDark by lazy {
+  AppColorValues(
+    Color(0xFF70CBFF),
+    Color(0xFF002E4A),
+    Color(0xFF9CBDEB),
+    Color(0xFF8996A6),
+    Color(0xFF404958),
+    Color(0xFF064D79),
+    Color(0xFFDAEEFF),
+    Color(0xFF161C26),
+    Color(0xFFF6F8FF),
+    Color(0xFFBAC6D8),
+    Color(0xFF242D3B),
+    Color(0xFF1D2531),
+    Color(0xFF111721),
+    Color(0xFF2B3647),
+    Color(0xFF354156),
+    Color(0xFF0065A3),
+    Color(0xFFECF3FA),
+    Color(0xFF132335),
+    Color(0xFF0F1520),
+    Color(0xFF202A39),
+    Color(0xFFEBF1FE),
+    Color(0xFF495465),
+    Color(0xFFFFACA7),
+  )
+}
+
+private val fluentLight by lazy {
+  AppColorValues(
+    Color(0xFF005FB8),
+    Color(0xFFFFFFFF),
+    Color(0xFF275B88),
+    Color(0xFF76808A),
+    Color(0xFFC6D1DF),
+    Color(0xFFD7EBFF),
+    Color(0xFF002F52),
+    Color(0xFFF3F6FC),
+    Color(0xFF151D27),
+    Color(0xFF425166),
+    Color(0xFFFFFFFF),
+    Color(0xFFF7FAFF),
+    Color(0xFFE8EFF8),
+    Color(0xFFE5EFFA),
+    Color(0xFFDCE8F6),
+    Color(0xFF76C7FF),
+    Color(0xFF1B2531),
+    Color(0xFFF1F6FF),
+    Color(0xFFE9EFF8),
+    Color(0xFFF8FBFF),
+    Color(0xFF19232E),
+    Color(0xFFCBD7E8),
+    Color(0xFFB42323),
+  )
 }

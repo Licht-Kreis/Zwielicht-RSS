@@ -421,17 +421,17 @@ internal class AndroidSpeechMediaPlayer(
   }
 
   private fun requestAudioFocus() {
-    runCatching { audioManager.requestAudioFocus(audioFocusRequest) }
+    attemptAudioOperation { audioManager.requestAudioFocus(audioFocusRequest) }
   }
 
   private fun abandonAudioFocus() {
-    runCatching { audioManager.abandonAudioFocusRequest(audioFocusRequest) }
+    attemptAudioOperation { audioManager.abandonAudioFocusRequest(audioFocusRequest) }
   }
 
   private fun registerNoisyReceiver() {
     if (noisyReceiverRegistered) return
     val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-    runCatching {
+    attemptAudioOperation {
       context.registerReceiver(becomingNoisyReceiver, filter)
       noisyReceiverRegistered = true
     }
@@ -439,7 +439,7 @@ internal class AndroidSpeechMediaPlayer(
 
   private fun unregisterNoisyReceiver() {
     if (!noisyReceiverRegistered) return
-    runCatching { context.unregisterReceiver(becomingNoisyReceiver) }
+    attemptAudioOperation { context.unregisterReceiver(becomingNoisyReceiver) }
     noisyReceiverRegistered = false
   }
 
@@ -490,7 +490,7 @@ internal class AndroidSpeechMediaPlayer(
       val t = track ?: return
       val clamped =
         speed.coerceIn(ArticleTtsModelSpec.MIN_SPEECH_SPEED, ArticleTtsModelSpec.MAX_SPEECH_SPEED)
-      runCatching {
+      attemptAudioOperation {
         t.playbackParams =
           PlaybackParams()
             .setSpeed(clamped)
@@ -514,7 +514,7 @@ internal class AndroidSpeechMediaPlayer(
 
     fun pause() {
       paused.set(true)
-      synchronized(outputLock) { runCatching { audioTrack?.pause() } }
+      synchronized(outputLock) { attemptAudioOperation { audioTrack?.pause() } }
       signalStateChanged()
     }
 
@@ -522,7 +522,7 @@ internal class AndroidSpeechMediaPlayer(
       if (stopRequested.get()) return false
       paused.set(false)
       synchronized(outputLock) {
-        runCatching {
+        attemptAudioOperation {
           applyPlaybackSpeed(audioTrack, targetSpeed.get())
           audioTrack?.play()
         }
@@ -535,7 +535,7 @@ internal class AndroidSpeechMediaPlayer(
       val clamped = positionMs.coerceIn(0L, estimatedTotalDurationMs())
       pendingSeekMs.set(clamped)
       synchronized(outputLock) {
-        runCatching {
+        attemptAudioOperation {
           audioTrack?.pause()
           audioTrack?.flush()
           if (!paused.get()) {
@@ -568,7 +568,7 @@ internal class AndroidSpeechMediaPlayer(
       stopRequested.set(true)
       generationEpoch.incrementAndGet()
       synchronized(outputLock) {
-        runCatching {
+        attemptAudioOperation {
           audioTrack?.pause()
           audioTrack?.flush()
         }
@@ -588,7 +588,7 @@ internal class AndroidSpeechMediaPlayer(
       }
       restartCurrentSegment.set(true)
       synchronized(outputLock) {
-        runCatching {
+        attemptAudioOperation {
           audioTrack?.pause()
           audioTrack?.flush()
           if (!paused.get()) {
@@ -808,10 +808,7 @@ internal class AndroidSpeechMediaPlayer(
           }
 
           if (localTrack == null || openSampleRate != audio.sampleRate) {
-            runCatching {
-              localTrack?.stop()
-              localTrack?.release()
-            }
+            releaseTrack(localTrack)
             val minBuffer =
               AudioTrack.getMinBufferSize(
                   audio.sampleRate,
@@ -919,10 +916,7 @@ internal class AndroidSpeechMediaPlayer(
         }
       } finally {
         synchronized(outputLock) { audioTrack = null }
-        runCatching {
-          localTrack?.stop()
-          localTrack?.release()
-        }
+        releaseTrack(localTrack)
         if (finishedNaturally) {
           onFinished()
         }
@@ -966,4 +960,20 @@ internal class AndroidSpeechMediaPlayer(
     private const val FINAL_DRAIN_MAX_WAIT_MS = 600L
     private const val NO_SEEK = -1L
   }
+}
+
+// Focus and the playback thread can race with Android reclaiming an audio track.
+// Ignore platform failures here, but do not swallow VM errors.
+private inline fun attemptAudioOperation(block: () -> Unit) {
+  try {
+    block()
+  } catch (error: RuntimeException) {
+    android.util.Log.w("SpeechPlayer", "Audio state change failed", error)
+  }
+}
+
+private fun releaseTrack(track: AudioTrack?) {
+  if (track == null) return
+  attemptAudioOperation { track.stop() }
+  attemptAudioOperation { track.release() }
 }

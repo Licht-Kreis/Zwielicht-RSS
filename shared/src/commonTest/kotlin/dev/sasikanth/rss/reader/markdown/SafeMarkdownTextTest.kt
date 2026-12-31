@@ -30,16 +30,21 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
+import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.MarkdownParser
 
 class SafeMarkdownTextTest {
 
-  private val parser = MarkdownParser(GFMFlavourDescriptor())
+  private val parser =
+    MarkdownParser(
+      flavour = GFMFlavourDescriptor(),
+      cancellationToken = CancellationToken.NonCancellable,
+    )
 
   @Test
   fun collectImageNodesReturnsEmptyForTextAndLinkParagraphs() {
     val content = "Hello **world** with a [link](https://example.com) and `inline code`."
-    val tree = parser.buildMarkdownTreeFromString(content)
+    val tree = parser.buildMarkdownTreeFromString(content as CharSequence)
 
     assertTrue(collectImageNodes(tree).isEmpty())
   }
@@ -48,7 +53,7 @@ class SafeMarkdownTextTest {
   fun collectImageNodesFindsInlineImagesInParagraph() {
     val content =
       "Paragraph with ![first](https://example.com/1.png) and ![second](https://example.com/2.png)."
-    val tree = parser.buildMarkdownTreeFromString(content)
+    val tree = parser.buildMarkdownTreeFromString(content as CharSequence)
 
     assertEquals(2, collectImageNodes(tree).size)
   }

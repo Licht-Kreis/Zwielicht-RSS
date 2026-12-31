@@ -63,6 +63,7 @@ import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
 import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
 import dev.sasikanth.rss.reader.data.audio.AudioDownloadManager
 import dev.sasikanth.rss.reader.data.repository.AppThemeMode
+import dev.sasikanth.rss.reader.data.repository.SettingsRepository.VisualOptions
 import dev.sasikanth.rss.reader.debug.DebugSettingsViewModel
 import dev.sasikanth.rss.reader.discovery.DiscoveryViewModel
 import dev.sasikanth.rss.reader.downloads.DownloadsViewModel
@@ -77,9 +78,11 @@ import dev.sasikanth.rss.reader.main.ui.KeyboardShortcutsSheet
 import dev.sasikanth.rss.reader.main.ui.MainDestination
 import dev.sasikanth.rss.reader.media.AudioPlayer
 import dev.sasikanth.rss.reader.media.LocalAudioDownloadManager
+import dev.sasikanth.rss.reader.media.LocalLibrary
+import dev.sasikanth.rss.reader.media.LocalVisuals
+import dev.sasikanth.rss.reader.media.Visuals
 import dev.sasikanth.rss.reader.miniflux.MinifluxLoginViewModel
 import dev.sasikanth.rss.reader.nextcloudnews.NextcloudNewsLoginViewModel
-import dev.sasikanth.rss.reader.onboarding.OnboardingPlansViewModel
 import dev.sasikanth.rss.reader.onboarding.OnboardingViewModel
 import dev.sasikanth.rss.reader.opmlimport.OpmlImportViewModel
 import dev.sasikanth.rss.reader.placeholder.PlaceholderViewModel
@@ -89,7 +92,6 @@ import dev.sasikanth.rss.reader.platform.LocalImageDownloader
 import dev.sasikanth.rss.reader.platform.LocalLinkHandler
 import dev.sasikanth.rss.reader.platform.LocalVideoPlayer
 import dev.sasikanth.rss.reader.platform.VideoPlayer
-import dev.sasikanth.rss.reader.premium.PremiumPaywallViewModel
 import dev.sasikanth.rss.reader.reader.ReaderViewModel
 import dev.sasikanth.rss.reader.reader.page.ReaderPageViewModel
 import dev.sasikanth.rss.reader.resources.icons.Platform
@@ -151,7 +153,6 @@ fun App(
   appViewModel: () -> AppViewModel,
   placeholderViewModel: () -> PlaceholderViewModel,
   onboardingViewModel: () -> OnboardingViewModel,
-  onboardingPlansViewModel: () -> OnboardingPlansViewModel,
   homeViewModel: () -> HomeViewModel,
   feedsViewModel: () -> FeedsViewModel,
   readerViewModel: (SavedStateHandle) -> ReaderViewModel,
@@ -175,7 +176,6 @@ fun App(
   statisticsViewModel: () -> StatisticsViewModel,
   discoveryViewModel: () -> DiscoveryViewModel,
   opmlImportViewModel: () -> OpmlImportViewModel,
-  premiumPaywallViewModel: () -> PremiumPaywallViewModel,
   commandPaletteViewModel: () -> CommandPaletteViewModel,
   @Assisted onThemeChange: (useDarkTheme: Boolean) -> Unit,
   @Assisted toggleLightStatusBar: (isLightStatusBar: Boolean) -> Unit,
@@ -185,6 +185,11 @@ fun App(
 
   val appViewModel = viewModel { appViewModel() }
   val appState by appViewModel.state.collectAsStateWithLifecycle()
+  val options by appViewModel.visualOptions.collectAsStateWithLifecycle(VisualOptions())
+  val visuals =
+    remember(appViewModel, options, appState.themeVariant) {
+      Visuals(options, appState.themeVariant, appViewModel::updateVisualOptions)
+    }
   val dynamicColorState =
     rememberDynamicColorState(
       defaultLightAppColorScheme = lightAppColorScheme(),
@@ -236,6 +241,8 @@ fun App(
     LocalAppFont provides appState.appFont,
     LocalAppFontScale provides appState.appFontScaleFactor,
     LocalAudioDownloadManager provides audioDownloadManager,
+    LocalLibrary provides appViewModel.mediaLibrary,
+    LocalVisuals provides visuals,
   ) {
     InterceptPlatformTextInput(interceptor = textInputInterceptor) {
       val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -330,7 +337,11 @@ fun App(
         isOnboardingDone = appViewModel::isOnboardingDone,
       )
 
-      AppTheme(useDarkTheme = useDarkTheme, overriddenColorScheme = overriddenColorScheme) {
+      AppTheme(
+        useDarkTheme = useDarkTheme,
+        variant = appState.themeVariant,
+        overriddenColorScheme = overriddenColorScheme,
+      ) {
         val appColorScheme = AppTheme.colorScheme
         val adaptiveLayout =
           rememberAppAdaptivePaneLayoutState(
@@ -402,7 +413,6 @@ fun App(
                 appNavViewModels(
                   placeholderViewModel = placeholderViewModel,
                   onboardingViewModel = onboardingViewModel,
-                  onboardingPlansViewModel = onboardingPlansViewModel,
                   homeViewModel = homeViewModel,
                   feedsViewModel = feedsViewModel,
                   readerViewModel = readerViewModel,
@@ -426,7 +436,6 @@ fun App(
                   statisticsViewModel = statisticsViewModel,
                   discoveryViewModel = discoveryViewModel,
                   opmlImportViewModel = opmlImportViewModel,
-                  premiumPaywallViewModel = premiumPaywallViewModel,
                 ),
               bindings =
                 AppNavBindings(
@@ -638,11 +647,6 @@ fun App(
           ChangelogSheet(
             versionName = appState.versionName,
             platform = appState.platform,
-            showRegionalPricingBanner = appState.showChangelogPricingBanner,
-            onOpenPaywall = {
-              appViewModel.onChangelogDismissed()
-              navigator.navigate(Screen.Paywall)
-            },
             onDismiss = appViewModel::onChangelogDismissed,
           )
         }

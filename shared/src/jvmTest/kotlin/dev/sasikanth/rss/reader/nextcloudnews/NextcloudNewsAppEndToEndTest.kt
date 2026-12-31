@@ -110,7 +110,6 @@ class NextcloudNewsAppEndToEndTest {
           it.cloudService == ServiceType.NEXTCLOUD_NEWS
         }
       assertNotNull(nextcloudProvider)
-      awaitUntil("subscription status loaded") { accountSelectionVm.state.value.isSubscribed }
 
       val accountEffects = mutableListOf<AccountSelectionEffect>()
       val effectsJob =

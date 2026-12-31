@@ -35,7 +35,9 @@ enum class ThemeVariant(
   Skyline(isPremium = true),
   Lavender(isPremium = true),
   Slate(isPremium = true),
-  Sepia(isPremium = true);
+  Sepia(isPremium = true),
+  Metro(isPremium = false),
+  Fluent(isPremium = false);
 
   fun isDark(isSystemDark: Boolean): Boolean {
     if (isDarkModeOnly) return true

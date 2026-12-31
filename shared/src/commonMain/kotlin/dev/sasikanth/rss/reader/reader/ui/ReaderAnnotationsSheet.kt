@@ -41,6 +41,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -128,13 +131,15 @@ internal fun ReaderAnnotationsSheet(
   val keyboardController = LocalSoftwareKeyboardController.current
   val listState = rememberLazyListState()
   val initialNote = postNote?.note.orEmpty()
-  var noteText by remember(postId) { mutableStateOf(initialNote) }
+  val noteState = remember(postId) { TextFieldState(initialNote) }
+  val noteText = noteState.text.toString()
   var lastSavedNote by remember(postId) { mutableStateOf(initialNote) }
   var showExportMenu by remember { mutableStateOf(false) }
 
   LaunchedEffect(postId, initialNote) {
-    if (noteText.trim() == lastSavedNote.trim()) {
-      noteText = initialNote
+    if (noteState.text.toString().trim() == lastSavedNote.trim()) {
+      if (noteState.text.toString() != initialNote)
+        noteState.setTextAndPlaceCursorAtEnd(initialNote)
       lastSavedNote = initialNote
     }
   }
@@ -143,8 +148,8 @@ internal fun ReaderAnnotationsSheet(
   val hasAnnotations = highlights.isNotEmpty() || noteText.isNotBlank()
 
   val flushSave = {
-    if (noteText.trim() != lastSavedNote.trim()) {
-      val toSave = noteText
+    val toSave = noteState.text.toString()
+    if (toSave.trim() != lastSavedNote.trim()) {
       lastSavedNote = toSave
       onSavePostNote(toSave)
     }
@@ -269,13 +274,11 @@ internal fun ReaderAnnotationsSheet(
           )
         }
         BasicTextField(
-          value = noteText,
-          onValueChange = { noteText = it },
+          state = noteState,
           modifier = Modifier.fillMaxWidth(),
           textStyle = MaterialTheme.typography.bodyMedium.copy(color = colorScheme.onSurface),
           cursorBrush = SolidColor(colorScheme.primary),
-          minLines = 2,
-          maxLines = 6,
+          lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 6),
         )
       }
 

@@ -31,7 +31,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import me.tatarka.inject.annotations.Inject
 
@@ -85,7 +86,11 @@ class PlaceholderViewModel(
         .source(
           id = defaultSourceId,
           postsAfter = postsAfter,
-          postsUpperBound = lastRefreshedAt.toInstant(TimeZone.currentSystemDefault()),
+          postsUpperBound =
+            lastRefreshedAt.toInstant(
+              TimeZoneContext.System.currentTimeZone(),
+              TransitionHandler.USE_OFFSET_BEFORE,
+            ),
         )
         .firstOrNull()
 

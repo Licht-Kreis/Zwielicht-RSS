@@ -29,7 +29,6 @@ import dev.sasikanth.rss.reader.app.AppIconManager
 import dev.sasikanth.rss.reader.app.AppInfo
 import dev.sasikanth.rss.reader.app.isAppIconBadgeSupported
 import dev.sasikanth.rss.reader.app.isBackgroundRunningSupported
-import dev.sasikanth.rss.reader.billing.BillingHandler
 import dev.sasikanth.rss.reader.components.LocalNetworkPermissionPrompt
 import dev.sasikanth.rss.reader.core.model.local.DrawerNavigationItem
 import dev.sasikanth.rss.reader.core.model.local.NavigationDrawerConfig
@@ -41,7 +40,6 @@ import dev.sasikanth.rss.reader.core.network.localnetwork.LocalNetworkPermission
 import dev.sasikanth.rss.reader.core.network.localnetwork.LocalNetworkPermissionResult
 import dev.sasikanth.rss.reader.data.audio.AudioDownloadManager
 import dev.sasikanth.rss.reader.data.opml.OpmlFeed
-import dev.sasikanth.rss.reader.data.opml.OpmlFeedGroup
 import dev.sasikanth.rss.reader.data.opml.OpmlManager
 import dev.sasikanth.rss.reader.data.refreshpolicy.RefreshPolicy
 import dev.sasikanth.rss.reader.data.repository.AppFont
@@ -66,14 +64,12 @@ import dev.sasikanth.rss.reader.data.sync.SyncState
 import dev.sasikanth.rss.reader.data.sync.auth.OAuthManager
 import dev.sasikanth.rss.reader.media.tts.ArticleTtsManager
 import dev.sasikanth.rss.reader.notifications.Notifier
-import dev.sasikanth.rss.reader.utils.Constants
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -95,7 +91,6 @@ class SettingsViewModel(
   private val debugSettingsRepository: DebugSettingsRepository,
   private val userRepository: UserRepository,
   private val opmlManager: OpmlManager,
-  private val billingHandler: BillingHandler,
   private val notifier: Notifier,
   private val syncCoordinator: SyncCoordinator,
   private val oAuthManager: OAuthManager,
@@ -335,13 +330,6 @@ class SettingsViewModel(
       }
       .onEach { defaultSource -> _state.update { it.copy(defaultSource = defaultSource) } }
       .launchIn(viewModelScope)
-
-    if (appInfo.isDebugBuild) {
-      debugSettingsRepository.subscriptionOverride
-        .drop(1)
-        .onEach { loadSubscriptionStatus() }
-        .launchIn(viewModelScope)
-    }
   }
 
   fun dispatch(event: SettingsEvent) {
@@ -369,10 +357,6 @@ class SettingsViewModel(
       is SettingsEvent.ToggleConfirmMarkAllAsRead -> toggleConfirmMarkAllAsRead(event.value)
       is SettingsEvent.AudioMarkAsReadThresholdChanged ->
         audioMarkAsReadThresholdChanged(event.threshold)
-      is SettingsEvent.LoadSubscriptionStatus -> loadSubscriptionStatus()
-      is SettingsEvent.MarkOpenPaywallAsDone -> {
-        _state.update { it.copy(openPaywall = false) }
-      }
       is SettingsEvent.ChangeHomeViewMode -> changeHomeViewMode(event.homeViewMode)
       is SettingsEvent.ToggleBlockImages -> toggleBlockImages(event.value)
       is SettingsEvent.ToggleNotifications -> toggleNotifications(event.value)
@@ -390,9 +374,6 @@ class SettingsViewModel(
       is SettingsEvent.OnOpmlFeedsSelected -> onOpmlFeedsSelected(event.feeds)
       SettingsEvent.ClearOpmlFeedsToSelect -> {
         _state.update { it.copy(opmlFeedsToSelect = null) }
-      }
-      SettingsEvent.MarkFreeFeedLimitWarningAsDone -> {
-        _state.update { it.copy(showFreeFeedLimitWarning = false) }
       }
       is SettingsEvent.OnDefaultSourceChanged -> onDefaultSourceChanged(event.sourceId)
       SettingsEvent.ShowLocalNetworkPermissionPrompt -> {
@@ -452,17 +433,7 @@ class SettingsViewModel(
         return@launch
       }
 
-      val feedsToImport =
-        if (billingHandler.isSubscribed()) {
-          feeds
-        } else {
-          feeds.take(remainingFreeFeeds())
-        }
-
-      if (feedsToImport.isEmpty()) {
-        _state.update { it.copy(showFreeFeedLimitWarning = true) }
-        return@launch
-      }
+      val feedsToImport = feeds
 
       opmlManager.import(feedsToImport)
     }
@@ -572,16 +543,6 @@ class SettingsViewModel(
     viewModelScope.launch { settingsRepository.updateHomeViewMode(homeViewMode) }
   }
 
-  private fun loadSubscriptionStatus() {
-    viewModelScope.launch {
-      val subscriptionResult = billingHandler.customerResult()
-      val canSubscribe = billingHandler.canSubscribe()
-      _state.update {
-        it.copy(subscriptionResult = subscriptionResult, canSubscribe = canSubscribe)
-      }
-    }
-  }
-
   private fun markAsReadOnChanged(markAsReadOn: MarkAsReadOn) {
     viewModelScope.launch { settingsRepository.updateMarkAsReadOn(markAsReadOn) }
   }
@@ -667,38 +628,13 @@ class SettingsViewModel(
 
   private fun importOpmlClicked() {
     viewModelScope.launch {
-      val isSubscribed = billingHandler.isSubscribed()
-      val remainingFreeFeeds = remainingFreeFeeds()
-      if (!isSubscribed && remainingFreeFeeds == 0) {
-        _state.update { it.copy(showFreeFeedLimitWarning = true) }
-        return@launch
-      }
-
       val opmlSources = opmlManager.pickAndDecode()
       if (opmlSources.isNullOrEmpty()) {
         return@launch
       }
 
-      if (isSubscribed) {
-        opmlManager.import(opmlSources)
-      } else {
-        val feeds =
-          opmlSources.flatMap { source ->
-            when (source) {
-              is OpmlFeed -> listOf(source)
-              is OpmlFeedGroup -> source.feeds
-            }
-          }
-        _state.update {
-          it.copy(opmlFeedsToSelect = feeds, opmlFeedSelectionLimit = remainingFreeFeeds)
-        }
-      }
+      opmlManager.import(opmlSources)
     }
-  }
-
-  private suspend fun remainingFreeFeeds(): Int {
-    val feedsCount = feedRepository.numberOfFeeds().first()
-    return (Constants.MAX_FREE_FEEDS - feedsCount).coerceAtLeast(0L).toInt()
   }
 
   private fun onAppIconChanged(appIcon: AppIcon) {

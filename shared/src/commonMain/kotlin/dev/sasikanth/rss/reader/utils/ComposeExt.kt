@@ -55,7 +55,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format.DateTimeFormat
 import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.Padding
@@ -124,7 +124,7 @@ fun Instant.formatRelativeTime(): String {
     else -> {
       val formatter = LocalRelativeDateFormatter.current
       remember(this, formatter) {
-        formatter.format(this.toLocalDateTime(TimeZone.currentSystemDefault()))
+        formatter.format(this.toLocalDateTime(TimeZoneContext.System.currentTimeZone()))
       }
     }
   }

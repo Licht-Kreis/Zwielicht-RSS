@@ -25,8 +25,8 @@ import kotlin.test.assertNull
 class DeepLinkParserTest {
 
   @Test
-  fun parsePaywallUriReturnsPaywallScreen() {
-    assertEquals(Screen.Paywall, DeepLinkParser.parse("twine://paywall"))
+  fun retiredUpgradeLinkIsIgnored() {
+    assertEquals(null, DeepLinkParser.parse("twine://paywall"))
   }
 
   @Test

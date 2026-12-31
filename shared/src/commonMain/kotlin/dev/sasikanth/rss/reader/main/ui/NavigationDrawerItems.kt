@@ -175,7 +175,7 @@ internal fun NavigationDrawerDestinationItem(
 
       Text(
         modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-        text = stringResource(destination.label),
+        text = destination.displayName(),
         style =
           if (selected) {
             MaterialTheme.typography.titleSmall

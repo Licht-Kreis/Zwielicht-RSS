@@ -101,23 +101,10 @@ internal fun AppDeepLinkAndEventsEffect(
           } else {
             val screen = DeepLinkParser.parse(uri)
             if (screen != null) {
-              if (screen is Screen.Paywall && !currentIsOnboardingDone()) {
-                if (
-                  backStack.none {
-                    it is Screen.Onboarding ||
-                      it is Screen.OnboardingPlans ||
-                      it is Screen.AccountSelection
-                  }
-                ) {
-                  navigator.navigateToOnboarding()
-                }
-                navigator.navigate(screen)
-              } else {
-                if (!navigator.popUpTo(Screen.Main::class, inclusive = false)) {
-                  navigator.navigateToMain()
-                }
-                navigator.navigate(screen)
+              if (!navigator.popUpTo(Screen.Main::class, inclusive = false)) {
+                navigator.navigateToMain()
               }
+              navigator.navigate(screen)
             }
           }
           ExternalUriHandler.consume()

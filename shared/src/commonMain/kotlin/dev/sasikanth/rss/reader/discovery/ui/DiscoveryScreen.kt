@@ -40,14 +40,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sasikanth.rss.reader.commands.AppCommand
 import dev.sasikanth.rss.reader.commands.CommandHandler
@@ -83,22 +80,21 @@ fun DiscoveryScreen(
   showDoneButton: Boolean = false,
   onDone: () -> Unit = goBack,
   onImportOpml: () -> Unit = {},
-  openPaywall: () -> Unit = {},
   useMenuIcon: Boolean = false,
   isDrawerOpen: Boolean = false,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
+  val plannerOpen =
+    androidx.compose.runtime.saveable.rememberSaveable {
+      androidx.compose.runtime.mutableStateOf(false)
+    }
+  if (plannerOpen.value)
+    ArchivePlanner(load = viewModel::planner, dismiss = { plannerOpen.value = false })
   val snackbarHostState = remember { SnackbarHostState() }
-  val currentOpenPaywall by rememberUpdatedState(openPaywall)
-
-  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-    viewModel.dispatch(DiscoveryEvent.RefreshSubscription)
-  }
 
   LaunchedEffect(Unit) {
     viewModel.effects.collect { effect ->
       when (effect) {
-        DiscoveryEffect.OpenPaywall -> currentOpenPaywall()
         is DiscoveryEffect.ShowError -> {
           val detail = resolveDiscoveryErrorMessage(effect.errorType)
           val message = getString(Res.string.discoveryFeedError, effect.feedName, detail)
@@ -132,8 +128,8 @@ fun DiscoveryScreen(
     goBack = goBack,
     showDoneButton = showDoneButton,
     onDone = onDone,
+    onOpenPlanner = { plannerOpen.value = true },
     onImportOpml = onImportOpml,
-    openPaywall = openPaywall,
     modifier = modifier,
     useMenuIcon = useMenuIcon,
     isDrawerOpen = isDrawerOpen,
@@ -149,7 +145,7 @@ internal fun DiscoveryContent(
   showDoneButton: Boolean,
   onDone: () -> Unit,
   onImportOpml: () -> Unit,
-  openPaywall: () -> Unit,
+  onOpenPlanner: () -> Unit = {},
   modifier: Modifier = Modifier,
   useMenuIcon: Boolean = false,
   isDrawerOpen: Boolean = false,
@@ -186,7 +182,6 @@ internal fun DiscoveryContent(
         showOnboardingChrome = showDoneButton,
         goBack = goBack,
         onImportOpml = onImportOpml,
-        openPaywall = openPaywall,
         dispatch = dispatch,
         useMenuIcon = useMenuIcon,
         isDrawerOpen = isDrawerOpen,
@@ -257,6 +252,15 @@ internal fun DiscoveryContent(
                 bottom = bottomContentPadding,
               ),
           ) {
+            if (
+              state.searchQuery.text.isBlank() &&
+                (state.selectedCategory == null ||
+                  state.selectedCategory ==
+                    dev.sasikanth.rss.reader.core.network.zwielicht.ARCHIVE_NAME)
+            ) {
+              item(key = "planner") {
+              }
+            }
             if (state.showCollectionsShelf) {
               item(key = "DiscoveryCollectionsShelf", contentType = "CollectionsShelf") {
                 DiscoveryCollectionsShelf(
@@ -385,7 +389,6 @@ internal fun DiscoveryContent(
       collection = selectedCollection,
       state = state,
       onAddFeeds = { feeds -> dispatch(DiscoveryEvent.AddCollectionFeeds(feeds)) },
-      onUpgradeClick = openPaywall,
       dismiss = { dispatch(DiscoveryEvent.HideCollectionPreview) },
     )
   }

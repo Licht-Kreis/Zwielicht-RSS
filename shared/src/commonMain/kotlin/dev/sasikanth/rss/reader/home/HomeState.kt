@@ -27,7 +27,9 @@ import dev.sasikanth.rss.reader.core.model.local.Source
 import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
 import dev.sasikanth.rss.reader.core.model.local.UnreadSinceLastSync
 import dev.sasikanth.rss.reader.data.repository.AudioSeekDuration
+import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
 import dev.sasikanth.rss.reader.data.repository.HomeViewMode
+import dev.sasikanth.rss.reader.data.repository.SettingsRepository.ArchiveActivityStats
 import dev.sasikanth.rss.reader.data.repository.MarkAsReadOn
 import dev.sasikanth.rss.reader.data.sync.SyncState
 import dev.sasikanth.rss.reader.home.ui.HomeScrollAnchor
@@ -71,6 +73,9 @@ data class HomeState(
   val audioSeekForwardDuration: AudioSeekDuration,
   val audioSeekBackwardDuration: AudioSeekDuration,
   val exitingPostIds: ImmutableSet<String> = persistentSetOf(),
+  val feedLayoutMode: FeedLayoutMode = FeedLayoutMode.List,
+  val archiveActivity: ArchiveActivityStats = ArchiveActivityStats(),
+  val inlineVideoAutoplay: Boolean = false,
 ) {
 
   companion object {

@@ -20,9 +20,7 @@ package dev.sasikanth.rss.reader.opmlimport
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.sasikanth.rss.reader.billing.BillingHandler
 import dev.sasikanth.rss.reader.data.opml.OpmlFeed
-import dev.sasikanth.rss.reader.data.opml.OpmlFeedGroup
 import dev.sasikanth.rss.reader.data.opml.OpmlManager
 import dev.sasikanth.rss.reader.data.opml.OpmlResult
 import dev.sasikanth.rss.reader.data.opml.OpmlSource
@@ -30,13 +28,11 @@ import dev.sasikanth.rss.reader.data.repository.FeedRepository
 import dev.sasikanth.rss.reader.data.repository.SettingsRepository
 import dev.sasikanth.rss.reader.data.sync.SyncCoordinator
 import dev.sasikanth.rss.reader.util.DispatchersProvider
-import dev.sasikanth.rss.reader.utils.Constants
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -50,7 +46,6 @@ class OpmlImportViewModel(
   private val feedRepository: FeedRepository,
   private val settingsRepository: SettingsRepository,
   private val syncCoordinator: SyncCoordinator,
-  private val billingHandler: BillingHandler,
   private val dispatchersProvider: DispatchersProvider,
 ) : ViewModel() {
 
@@ -83,10 +78,6 @@ class OpmlImportViewModel(
         viewModelScope.launch { goBack() }
       }
       OpmlImportEvent.CancelClicked -> cancelImport()
-      OpmlImportEvent.UpgradeClicked -> {
-        viewModelScope.launch { _effects.emit(OpmlImportEffect.OpenPaywall) }
-      }
-      OpmlImportEvent.RefreshSubscription -> refreshSubscription()
     }
   }
 
@@ -98,32 +89,7 @@ class OpmlImportViewModel(
         return@launch
       }
 
-      if (billingHandler.isSubscribed()) {
-        startImport(sources)
-      } else {
-        pendingSources = sources
-        val feeds =
-          sources.flatMap { source ->
-            when (source) {
-              is OpmlFeed -> listOf(source)
-              is OpmlFeedGroup -> source.feeds
-            }
-          }
-        _state.update { it.copy(feedsToSelect = feeds, selectionLimit = remainingFreeFeeds()) }
-      }
-    }
-  }
-
-  private fun refreshSubscription() {
-    viewModelScope.launch {
-      val sources = pendingSources ?: return@launch
-      if (_state.value.feedsToSelect == null || _state.value.isImporting) return@launch
-
-      if (billingHandler.isSubscribed()) {
-        pendingSources = null
-        _state.update { it.copy(feedsToSelect = null) }
-        startImport(sources)
-      }
+      startImport(sources)
     }
   }
 
@@ -132,7 +98,7 @@ class OpmlImportViewModel(
       pendingSources = null
       _state.update { it.copy(feedsToSelect = null) }
 
-      val feedsToImport = feeds.take(remainingFreeFeeds())
+      val feedsToImport = feeds
       if (feedsToImport.isEmpty()) {
         goBack()
         return@launch
@@ -165,10 +131,5 @@ class OpmlImportViewModel(
 
   private suspend fun goBack() {
     _effects.emit(OpmlImportEffect.GoBack)
-  }
-
-  private suspend fun remainingFreeFeeds(): Int {
-    val feedsCount = feedRepository.numberOfFeeds().first()
-    return (Constants.MAX_FREE_FEEDS - feedsCount).coerceAtLeast(0L).toInt()
   }
 }

@@ -56,7 +56,6 @@ data class FeedsState(
   val sourceToAddToGroup: Source? = null,
   val moveFromGroupId: String? = null,
   val showDeleteConfirmation: Boolean,
-  val openPaywall: Boolean,
   val openAddFeedScreen: Boolean,
   val openGroupSelection: Set<String>? = null,
   val readingProgress: ReadingProgressSummary = ReadingProgressSummary(),
@@ -104,7 +103,6 @@ data class FeedsState(
         sourceToDelete = null,
         sourceToAddToGroup = null,
         showDeleteConfirmation = false,
-        openPaywall = false,
         openAddFeedScreen = false,
         openGroupSelection = null,
       )

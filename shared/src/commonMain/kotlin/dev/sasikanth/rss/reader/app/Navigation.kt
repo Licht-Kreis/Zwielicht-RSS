@@ -370,7 +370,6 @@ internal fun EntryProviderScope<NavKey>.mainScreen(
               openDataSettings = { openSettingsSection(Screen.SettingsData) },
               openAppInfoSettings = { openSettingsSection(Screen.SettingsAppInfo) },
               openDebugSettings = { openSettingsSection(Screen.SettingsDebug) },
-              openPaywall = { navigator.navigate(Screen.Paywall) },
               modifier = screenModifier,
               useMenuIcon = floatingDrawerEnabled,
               isDrawerOpen = floatingDrawerEnabled && foldablePaneHostState.isDrawerOpen,
@@ -398,7 +397,6 @@ internal fun EntryProviderScope<NavKey>.mainScreen(
             DiscoveryScreen(
               viewModel = viewModel,
               showDoneButton = false,
-              openPaywall = { navigator.navigate(Screen.Paywall) },
               goBack = goBack,
               modifier = screenModifier,
               useMenuIcon = floatingDrawerEnabled,
@@ -420,7 +418,6 @@ internal fun EntryProviderScope<NavKey>.mainScreen(
           openFeedHealth = { navigator.navigate(Screen.FeedHealth) },
           openGroupSelectionSheet = { feedsViewModel.dispatch(FeedsEvent.OnAddToGroupClicked) },
           openAddFeedScreen = { navigator.navigate(Screen.AddFeed) },
-          openPaywall = { navigator.navigate(Screen.Paywall) },
           canHandleBack = canMainHandleBack,
           canResetActiveSourceOnBack = !isDetailOpen,
           isModalOpen = hasBottomSheetOverlay,
@@ -514,7 +511,6 @@ internal fun EntryProviderScope<NavKey>.readerScreen(
             isReaderPaneExpanded.value = false
             navigator.goBack()
           },
-          openPaywall = { navigator.navigate(Screen.Paywall) },
           openCurrentlyPlaying = openCurrentlyPlaying,
           onImageClick = { event ->
             postSharedTransitionState.onImageViewerOpened(event.sharedElementKey)

@@ -82,6 +82,7 @@ import dev.sasikanth.rss.reader.app.FloatingPaneContainer
 import dev.sasikanth.rss.reader.app.FoldablePaneHostState
 import dev.sasikanth.rss.reader.app.LocalSnackbarHostState
 import dev.sasikanth.rss.reader.app.Screen
+import dev.sasikanth.rss.reader.discovery.ui.ArchivePlannerScreen
 import dev.sasikanth.rss.reader.app.inlineNavContentPanePadding
 import dev.sasikanth.rss.reader.app.inlineNavigationPaneWidth
 import dev.sasikanth.rss.reader.app.inlineNavigationSwipeGesture
@@ -136,7 +137,6 @@ internal fun MainScreen(
   openFeedHealth: () -> Unit,
   openGroupSelectionSheet: () -> Unit,
   openAddFeedScreen: () -> Unit,
-  openPaywall: () -> Unit,
   isSideNavigationExpanded: Boolean,
   setSideNavigationExpanded: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
@@ -183,6 +183,7 @@ internal fun MainScreen(
       is Screen.MainDownloads -> MainDestination.Downloads
       is Screen.MainSettings -> MainDestination.Settings
       is Screen.MainDiscovery -> MainDestination.Discovery
+      is Screen.MainPlanner -> MainDestination.Planner
       is Screen.MainInsights -> MainDestination.Insights
       else -> MainDestination.Home
     }
@@ -312,6 +313,7 @@ internal fun MainScreen(
           MainDestination.Downloads -> Screen.MainDownloads
           MainDestination.Settings -> Screen.MainSettings
           MainDestination.Discovery -> Screen.MainDiscovery
+          MainDestination.Planner -> Screen.MainPlanner
           MainDestination.Insights -> Screen.MainInsights
         }
       if (route != null) {
@@ -366,7 +368,6 @@ internal fun MainScreen(
   val currentSettingsContent by rememberUpdatedState(settingsContent)
   val currentDiscoveryContent by rememberUpdatedState(discoveryContent)
   val currentInsightsContent by rememberUpdatedState(insightsContent)
-  val currentOpenPaywall by rememberUpdatedState(openPaywall)
   val currentOpenAddFeedScreen by rememberUpdatedState(openAddFeedScreen)
   val currentHasInlineNavigation by rememberUpdatedState(hasInlineNavigation)
   val currentOpenDrawerState = rememberUpdatedState(openDrawer)
@@ -403,12 +404,8 @@ internal fun MainScreen(
     @Composable { isExpanded: Boolean, expansionProgress: (() -> Float)? ->
       val feedsState by feedsViewModel.state.collectAsStateWithLifecycle()
 
-      LaunchedEffect(feedsState.openPaywall, feedsState.openAddFeedScreen) {
+      LaunchedEffect(feedsState.openAddFeedScreen) {
         when {
-          feedsState.openPaywall -> {
-            currentOpenPaywall()
-            feedsViewModel.dispatch(FeedsEvent.MarkOpenPaywallDone)
-          }
           feedsState.openAddFeedScreen -> {
             currentOpenAddFeedScreen()
             feedsViewModel.dispatch(FeedsEvent.MarkOpenAddFeedDone)
@@ -458,6 +455,7 @@ internal fun MainScreen(
                 MainDestination.Downloads -> Screen.MainDownloads
                 MainDestination.Settings -> Screen.MainSettings
                 MainDestination.Discovery -> Screen.MainDiscovery
+                MainDestination.Planner -> Screen.MainPlanner
                 MainDestination.Insights -> Screen.MainInsights
               }
 
@@ -690,6 +688,7 @@ private fun MainScreenContent(
         entry<Screen.MainDownloads> { currentDownloadsContent() }
         entry<Screen.MainSettings> { currentSettingsContent() }
         entry<Screen.MainDiscovery> { currentDiscoveryContent() }
+        entry<Screen.MainPlanner> { ArchivePlannerScreen() }
         entry<Screen.MainInsights> { currentInsightsContent() }
       }
     }

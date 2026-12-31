@@ -434,7 +434,6 @@ internal fun rememberRevealTopOfList(
         }
         currentOnCaptureAnchor()
       }
-      Unit
     }
   }
 }

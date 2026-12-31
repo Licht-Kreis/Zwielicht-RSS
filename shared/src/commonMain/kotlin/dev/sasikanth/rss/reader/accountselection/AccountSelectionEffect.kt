@@ -21,8 +21,6 @@ sealed interface AccountSelectionEffect {
 
   data object NavigateToDiscovery : AccountSelectionEffect
 
-  data object OpenPaywall : AccountSelectionEffect
-
   data object OpenFreshRssLogin : AccountSelectionEffect
 
   data object OpenMinifluxLogin : AccountSelectionEffect

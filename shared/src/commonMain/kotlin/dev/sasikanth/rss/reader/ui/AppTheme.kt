@@ -20,9 +20,11 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -35,10 +37,26 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
 import dev.sasikanth.rss.reader.utils.LocalAmoledSetting
 import dev.sasikanth.rss.reader.utils.LocalRelativeDateFormatter
 import dev.sasikanth.rss.reader.utils.rememberRelativeDateFormatter
 
+private val LocalPreset = compositionLocalOf<ThemeVariant?> { null }
+
+private fun shapes(sizes: List<Int>) =
+  Shapes(
+    extraSmall = RoundedCornerShape(sizes[0].dp),
+    small = RoundedCornerShape(sizes[1].dp),
+    medium = RoundedCornerShape(sizes[2].dp),
+    large = RoundedCornerShape(sizes[3].dp),
+    extraLarge = RoundedCornerShape(sizes[4].dp),
+  )
+
+private val MetroShapes = shapes(listOf(0, 0, 0, 0, 0))
+private val FluentShapes = shapes(listOf(4, 6, 8, 12, 16))
 private val DarkMaterialColorScheme = darkColorScheme()
 private val LightMaterialColorScheme = lightColorScheme()
 
@@ -47,17 +65,66 @@ internal fun AppTheme(
   useDarkTheme: Boolean = false,
   typography: Typography = DefaultTypography,
   overriddenColorScheme: AppColorScheme? = null,
+  variant: ThemeVariant? = LocalPreset.current,
   content: @Composable () -> Unit,
 ) {
   val useAmoled = LocalAmoledSetting.current
   val isAmoled = useDarkTheme && useAmoled
 
-  CompositionLocalProvider(LocalIsDarkTheme provides useDarkTheme) {
+  val base = if (useDarkTheme) DarkMaterialColorScheme else LightMaterialColorScheme
+  val material =
+    remember(variant, base) {
+      if (variant == ThemeVariant.Metro || variant == ThemeVariant.Fluent) {
+        val c = checkNotNull(variant.cachedColorValues(useDarkTheme))
+        base.copy(
+          primary = c.primary,
+          onPrimary = c.onPrimary,
+          secondary = c.secondary,
+          primaryContainer = c.primaryContainer,
+          onPrimaryContainer = c.onPrimaryContainer,
+          surface = c.surface,
+          onSurface = c.onSurface,
+          onSurfaceVariant = c.onSurfaceVariant,
+          surfaceContainer = c.surfaceContainer,
+          surfaceContainerLowest = c.surfaceContainerLowest,
+          surfaceContainerLow = c.surfaceContainerLow,
+          surfaceContainerHigh = c.surfaceContainerHigh,
+          surfaceContainerHighest = c.surfaceContainerHighest,
+          outline = c.outline,
+          outlineVariant = c.outlineVariant,
+          surfaceVariant = c.surfaceContainer,
+        )
+      } else base
+    }
+  val type =
+    remember(typography, variant) {
+      val weight =
+        when (variant) {
+          ThemeVariant.Metro -> FontWeight.Light
+          ThemeVariant.Fluent -> FontWeight.SemiBold
+          else -> null
+        }
+      if (weight == null) typography
+      else
+        typography.copy(
+          displaySmall = typography.displaySmall.copy(fontWeight = weight),
+          headlineLarge = typography.headlineLarge.copy(fontWeight = weight),
+          headlineMedium = typography.headlineMedium.copy(fontWeight = weight),
+          headlineSmall = typography.headlineSmall.copy(fontWeight = weight),
+          titleLarge = typography.titleLarge.copy(fontWeight = weight),
+        )
+    }
+  CompositionLocalProvider(LocalIsDarkTheme provides useDarkTheme, LocalPreset provides variant) {
     MaterialTheme(
-      colorScheme = if (useDarkTheme) DarkMaterialColorScheme else LightMaterialColorScheme,
+      colorScheme = material,
       motionScheme = TwineMotionScheme,
-      shapes = TwineShapes,
-      typography = typography,
+      shapes =
+        when (variant) {
+          ThemeVariant.Metro -> MetroShapes
+          ThemeVariant.Fluent -> FluentShapes
+          else -> TwineShapes
+        },
+      typography = type,
     ) {
       val dynamicColorState = LocalDynamicColorState.current
       val sourceColorScheme =

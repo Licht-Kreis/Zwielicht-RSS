@@ -279,7 +279,6 @@ internal data class ReaderCustomizationsState(
   val selectedThemeVariant: ThemeVariant,
   val fontScaleFactor: Float,
   val fontLineHeightFactor: Float,
-  val isSubscribed: Boolean,
 )
 
 @Immutable

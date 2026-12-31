@@ -64,7 +64,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import me.tatarka.inject.annotations.Inject
 
@@ -281,13 +282,20 @@ class AllPostsPager(
     dateTime: LocalDateTime,
   ): PostsParameters {
     val postsAfter = PostsFilterUtils.postsThresholdTime(postsType, dateTime)
-    val featuredPostsAfter = dateTime.toInstant(TimeZone.currentSystemDefault()).minus(24.hours)
+    val featuredPostsAfter =
+      dateTime
+        .toInstant(TimeZoneContext.System.currentTimeZone(), TransitionHandler.USE_OFFSET_BEFORE)
+        .minus(24.hours)
 
     return PostsParameters(
       activeSourceIds = activeSourceIds(activeSource),
       postsAfter = postsAfter,
       featuredPostsAfter = featuredPostsAfter,
-      postsUpperBound = dateTime.toInstant(TimeZone.currentSystemDefault()),
+      postsUpperBound =
+        dateTime.toInstant(
+          TimeZoneContext.System.currentTimeZone(),
+          TransitionHandler.USE_OFFSET_BEFORE,
+        ),
       unreadOnly = PostsFilterUtils.shouldGetUnreadPostsOnly(postsType),
       postsSortOrder = postsSortOrder,
     )

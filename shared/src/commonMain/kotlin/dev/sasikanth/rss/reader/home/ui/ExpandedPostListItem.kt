@@ -79,6 +79,8 @@ import dev.sasikanth.rss.reader.components.image.FailedImageUrlCache
 import dev.sasikanth.rss.reader.components.image.resolveCachedImageMemoryKey
 import dev.sasikanth.rss.reader.core.model.local.PostFlag
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
+import dev.sasikanth.rss.reader.media.LiveTile
+import dev.sasikanth.rss.reader.media.rememberTile
 import dev.sasikanth.rss.reader.reader.resolvePostListImageUrl
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.PostItemHighlightAlphaSpec
@@ -97,7 +99,7 @@ import dev.sasikanth.rss.reader.utils.onPointerContextMenu
 import dev.sasikanth.rss.reader.utils.truncateForDisplay
 import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 
 @Composable
@@ -126,6 +128,7 @@ internal fun ExpandedPostListItem(
     )
   var showDropdown by remember(item.id) { mutableStateOf(false) }
   var contextMenuOffset by remember(item.id) { mutableStateOf<Offset?>(null) }
+  val tile = rememberTile(item)
   val thumbnailUrl =
     remember(item.imageUrl, item.audioUrl, item.feedCoverArtUrl) { item.resolvePostListImageUrl() }
   var imageLoadFailed by
@@ -194,7 +197,13 @@ internal fun ExpandedPostListItem(
           .padding(contentPadding)
           .padding(horizontal = PostItemHighlightHorizontalPadding)
           .clip(ExpandedPostItemShape)
-          .combinedClickable(onClick = actions.onClick, onLongClick = { showDropdown = true })
+          .combinedClickable(
+            onClick = {
+              tile.open()
+              actions.onClick()
+            },
+            onLongClick = { showDropdown = true },
+          )
           .onPointerContextMenu { offset ->
             contextMenuOffset = offset
             showDropdown = true
@@ -286,6 +295,11 @@ internal fun ExpandedPostListItem(
               }
             },
           )
+          LiveTile(
+            tile,
+            FeaturedCardImageSize,
+            Modifier.fillMaxSize().then(imageTransition.clipModifier),
+          )
         }
 
         Spacer(Modifier.requiredHeight(14.dp))
@@ -359,7 +373,7 @@ internal fun ExpandedPostListItem(
 @Composable
 private fun ExpandedPostListPreviewContent(useDarkTheme: Boolean) {
   AppTheme(useDarkTheme = useDarkTheme) {
-    val timeZone = TimeZone.currentSystemDefault()
+    val timeZone = TimeZoneContext.System.currentTimeZone()
     val publishedAt = LocalDate(2026, 12, 4).atStartOfDayIn(timeZone)
     val samplePosts =
       listOf(

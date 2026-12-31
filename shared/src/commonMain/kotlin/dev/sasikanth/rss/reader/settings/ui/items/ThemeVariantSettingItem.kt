@@ -47,7 +47,6 @@ import dev.sasikanth.rss.reader.utils.scrollOnMouseWheel
 @Composable
 internal fun ThemeVariantSettingItem(
   selectedThemeVariant: ThemeVariant,
-  isSubscribed: Boolean,
   useDarkTheme: Boolean,
   onThemeVariantChange: (ThemeVariant) -> Unit,
   modifier: Modifier = Modifier,
@@ -77,7 +76,6 @@ internal fun ThemeVariantSettingItem(
         ThemeVariantIconButton(
           themeVariant = themeVariant,
           selected = themeVariant == selectedThemeVariant,
-          isSubscribed = isSubscribed,
           useDarkTheme = useDarkTheme,
           showLabel = true,
           onClick =
@@ -102,7 +100,6 @@ internal fun ThemeVariantSettingItem(
         ThemeVariantIconButton(
           themeVariant = themeVariant,
           selected = themeVariant == selectedThemeVariant,
-          isSubscribed = isSubscribed,
           useDarkTheme = useDarkTheme,
           showLabel = true,
           onClick =

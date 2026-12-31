@@ -77,10 +77,6 @@ sealed interface SettingsEvent {
   data class AudioMarkAsReadThresholdChanged(val threshold: AudioMarkAsReadThreshold) :
     SettingsEvent
 
-  data object LoadSubscriptionStatus : SettingsEvent
-
-  data object MarkOpenPaywallAsDone : SettingsEvent
-
   data class ChangeHomeViewMode(val homeViewMode: HomeViewMode) : SettingsEvent
 
   data class ToggleBlockImages(val value: Boolean) : SettingsEvent
@@ -110,8 +106,6 @@ sealed interface SettingsEvent {
   data class OnOpmlFeedsSelected(val feeds: List<OpmlFeed>) : SettingsEvent
 
   data object ClearOpmlFeedsToSelect : SettingsEvent
-
-  data object MarkFreeFeedLimitWarningAsDone : SettingsEvent
 
   data class OnDefaultSourceChanged(val sourceId: String?) : SettingsEvent
 

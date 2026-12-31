@@ -78,6 +78,10 @@ import dev.sasikanth.rss.reader.core.model.local.AudioDownloadStatus
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
 import dev.sasikanth.rss.reader.data.utils.SEARCH_SNIPPET_HIGHLIGHT_END
 import dev.sasikanth.rss.reader.data.utils.SEARCH_SNIPPET_HIGHLIGHT_START
+import dev.sasikanth.rss.reader.media.LiveTile
+import dev.sasikanth.rss.reader.media.formatMediaCounts
+import dev.sasikanth.rss.reader.media.rememberAttachments
+import dev.sasikanth.rss.reader.media.rememberTile
 import dev.sasikanth.rss.reader.reader.resolvePostListImageUrl
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.PostItemHighlightAlphaSpec
@@ -190,6 +194,7 @@ internal fun PostListItem(
     )
   var showDropdown by remember(item.id) { mutableStateOf(false) }
   var contextMenuOffset by remember(item.id) { mutableStateOf<Offset?>(null) }
+  val tile = rememberTile(item)
   val thumbnailUrl =
     remember(item.imageUrl, item.audioUrl, item.feedCoverArtUrl) { item.resolvePostListImageUrl() }
   var imageLoadFailed by
@@ -258,7 +263,13 @@ internal fun PostListItem(
           .padding(contentPadding)
           .padding(horizontal = PostItemHighlightHorizontalPadding)
           .clip(PostItemShape)
-          .combinedClickable(onClick = actions.onClick, onLongClick = { showDropdown = true })
+          .combinedClickable(
+            onClick = {
+              tile.open()
+              actions.onClick()
+            },
+            onLongClick = { showDropdown = true },
+          )
           .onPointerContextMenu { offset ->
             contextMenuOffset = offset
             showDropdown = true
@@ -306,6 +317,17 @@ internal fun PostListItem(
             }
           val displayDescription =
             remember(item.description) { item.description.truncateForDisplay() }
+          val postAttachments = rememberAttachments(item)
+          val mediaCountSummary = remember(postAttachments) { formatMediaCounts(postAttachments) }
+          if (mediaCountSummary.isNotEmpty()) {
+            Spacer(Modifier.requiredHeight(4.dp))
+            Text(
+              text = mediaCountSummary,
+              style = MaterialTheme.typography.labelSmall,
+              color = { colorScheme.primary },
+              maxLines = 1,
+            )
+          }
           if (displaySnippet != null && displaySnippet.isNotBlank()) {
             Spacer(Modifier.requiredHeight(4.dp))
 
@@ -356,6 +378,11 @@ internal fun PostListItem(
                 FailedImageUrlCache.markFailed(url, throwable)
                 imageLoadFailed = true
               },
+            )
+            LiveTile(
+              tile,
+              PostListImageSize,
+              Modifier.fillMaxSize().then(imageTransition.clipModifier),
             )
           }
         }

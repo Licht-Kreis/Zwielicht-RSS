@@ -216,7 +216,7 @@ internal fun CollapsedDrawerContent(
           }
 
         ActionTooltip(
-          label = stringResource(destination.label),
+          label = destination.displayName(),
           modifier = Modifier.animateItem(),
         ) {
           NavigationRailItem(
@@ -235,7 +235,7 @@ internal fun CollapsedDrawerContent(
               Icon(
                 modifier = Modifier.requiredSize(20.dp),
                 imageVector = icon,
-                contentDescription = stringResource(destination.label),
+                contentDescription = destination.displayName(),
               )
             },
             label = null,
@@ -271,7 +271,7 @@ internal fun CollapsedDrawerContent(
                 resolvedDestinations.hiddenDestinations.forEach { destination ->
                   val isSelected = selectedDestination == destination
                   DropdownMenuItem(
-                    text = stringResource(destination.label),
+                    text = destination.displayName(),
                     leadingIcon = if (isSelected) destination.selectedIcon else destination.icon,
                     selected = isSelected,
                     onClick = {

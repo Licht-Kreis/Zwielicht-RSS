@@ -20,8 +20,6 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import dev.sasikanth.rss.reader.billing.BillingHandler
-import dev.sasikanth.rss.reader.billing.SubscriptionResult
 import dev.sasikanth.rss.reader.core.model.local.Feed
 import dev.sasikanth.rss.reader.core.model.local.FeedGroup
 import dev.sasikanth.rss.reader.core.model.local.PostsType
@@ -32,6 +30,7 @@ import dev.sasikanth.rss.reader.data.repository.AppThemeMode
 import dev.sasikanth.rss.reader.data.repository.DebugSettingsRepository
 import dev.sasikanth.rss.reader.data.repository.FeedRepository
 import dev.sasikanth.rss.reader.data.repository.ObservableActiveSource
+import dev.sasikanth.rss.reader.data.repository.PostContentRepository
 import dev.sasikanth.rss.reader.data.repository.PostRepository
 import dev.sasikanth.rss.reader.data.repository.SettingsRepository
 import dev.sasikanth.rss.reader.data.sync.SyncCoordinator
@@ -41,6 +40,7 @@ import dev.sasikanth.rss.reader.data.sync.auth.OAuthResult
 import dev.sasikanth.rss.reader.data.utils.PostsFilterUtils
 import dev.sasikanth.rss.reader.debug.toKermitSeverity
 import dev.sasikanth.rss.reader.media.AudioPlayer
+import dev.sasikanth.rss.reader.media.MediaLibrary
 import dev.sasikanth.rss.reader.platform.LinkHandler
 import dev.sasikanth.rss.reader.reader.ReaderScreenArgs
 import dev.sasikanth.rss.reader.reader.ReaderScreenArgs.FromScreen
@@ -61,7 +61,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import me.tatarka.inject.annotations.Inject
 
@@ -71,6 +71,7 @@ class AppViewModel(
   private val refreshPolicy: RefreshPolicy,
   private val feedRepository: FeedRepository,
   private val postRepository: PostRepository,
+  postContentRepository: PostContentRepository,
   private val settingsRepository: SettingsRepository,
   private val debugSettingsRepository: DebugSettingsRepository,
   private val observableActiveSource: ObservableActiveSource,
@@ -78,8 +79,14 @@ class AppViewModel(
   private val oAuthManager: OAuthManager,
   private val appInfo: AppInfo,
   private val appIconManager: AppIconManager,
-  private val billingHandler: BillingHandler,
 ) : ViewModel() {
+
+  internal val mediaLibrary = MediaLibrary(postContentRepository)
+  internal val visualOptions = settingsRepository.visualOptions
+
+  internal fun updateVisualOptions(value: SettingsRepository.VisualOptions) {
+    viewModelScope.launch { settingsRepository.updateVisualOptions(value) }
+  }
 
   private val _state =
     MutableStateFlow(
@@ -108,8 +115,6 @@ class AppViewModel(
       val lastSeenChangelogVersion = settingsRepository.lastSeenChangelogVersion.first()
       if (isOnboardingDone && lastSeenChangelogVersion != appInfo.versionName) {
         _state.update { it.copy(showChangelog = true) }
-        val showBanner = shouldShowChangelogPricingBanner()
-        _state.update { it.copy(showChangelogPricingBanner = showBanner) }
       }
     }
 
@@ -230,7 +235,7 @@ class AppViewModel(
   fun onChangelogDismissed() {
     viewModelScope.launch {
       settingsRepository.updateLastSeenChangelogVersion(appInfo.versionName)
-      _state.update { it.copy(showChangelog = false, showChangelogPricingBanner = false) }
+      _state.update { it.copy(showChangelog = false) }
     }
   }
 
@@ -257,7 +262,7 @@ class AppViewModel(
         if (lastRefreshedAt != null) {
           PostsFilterUtils.postsThresholdTime(
             postsType,
-            lastRefreshedAt.toLocalDateTime(TimeZone.currentSystemDefault()),
+            lastRefreshedAt.toLocalDateTime(TimeZoneContext.System.currentTimeZone()),
           )
         } else {
           Instant.DISTANT_PAST
@@ -278,7 +283,7 @@ class AppViewModel(
         if (finalLastRefreshedAt != null) {
           PostsFilterUtils.postsThresholdTime(
             finalPostsType,
-            finalLastRefreshedAt.toLocalDateTime(TimeZone.currentSystemDefault()),
+            finalLastRefreshedAt.toLocalDateTime(TimeZoneContext.System.currentTimeZone()),
           )
         } else {
           Instant.DISTANT_PAST
@@ -345,16 +350,7 @@ class AppViewModel(
   }
 
   fun openChangelog() {
-    viewModelScope.launch {
-      _state.update { it.copy(showChangelog = true) }
-      val showBanner = shouldShowChangelogPricingBanner()
-      _state.update { it.copy(showChangelogPricingBanner = showBanner) }
-    }
-  }
-
-  private suspend fun shouldShowChangelogPricingBanner(): Boolean {
-    if (appInfo.isFoss || !billingHandler.canSubscribe()) return false
-    return billingHandler.customerResult() is SubscriptionResult.NotSubscribed
+    viewModelScope.launch { _state.update { it.copy(showChangelog = true) } }
   }
 
   private fun backfillFeedFavIconDefaults() {

@@ -21,12 +21,8 @@ import androidx.compose.runtime.Immutable
 import dev.sasikanth.rss.reader.core.model.local.User
 
 @Immutable
-data class AccountSelectionState(
-  val isSubscribed: Boolean,
-  val authUrlToOpen: String?,
-  val user: User?,
-) {
+data class AccountSelectionState(val authUrlToOpen: String?, val user: User?) {
   companion object {
-    val DEFAULT = AccountSelectionState(isSubscribed = false, authUrlToOpen = null, user = null)
+    val DEFAULT = AccountSelectionState(authUrlToOpen = null, user = null)
   }
 }

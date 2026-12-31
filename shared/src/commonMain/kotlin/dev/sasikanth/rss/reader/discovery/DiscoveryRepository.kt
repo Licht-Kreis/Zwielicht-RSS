@@ -20,6 +20,7 @@ package dev.sasikanth.rss.reader.discovery
 import co.touchlab.kermit.Logger
 import dev.sasikanth.rss.reader.core.model.DiscoveryCollection
 import dev.sasikanth.rss.reader.core.model.DiscoveryGroup
+import dev.sasikanth.rss.reader.core.network.zwielicht.*
 import dev.sasikanth.rss.reader.data.repository.SettingsRepository
 import dev.sasikanth.rss.reader.di.scopes.AppScope
 import dev.sasikanth.rss.reader.utils.currentMoment
@@ -49,6 +50,23 @@ class DiscoveryRepository(
 ) {
 
   private val json = Json { ignoreUnknownKeys = true }
+
+  suspend fun savePublications(group: DiscoveryGroup) {
+    settingsRepository.updateArchiveDirectory(
+      json.encodeToString(DiscoveryGroup.serializer(), group)
+    )
+  }
+
+  suspend fun lastPublications(): DiscoveryGroup {
+    val stored = settingsRepository.archiveDirectory()
+    return stored?.let { runCatching { json.decodeFromString<DiscoveryGroup>(it) }.getOrNull() }
+      ?: IntelligenceArchive.parse(
+          Res.readBytes("files/initial_publications.json").decodeToString()
+        )
+        .group
+  }
+
+  suspend fun fetchPlanner() = fetchPlannerData(httpClient)
 
   suspend fun groups(forceRefresh: Boolean = false): List<DiscoveryGroup> {
     return loadCachedOrRemote(

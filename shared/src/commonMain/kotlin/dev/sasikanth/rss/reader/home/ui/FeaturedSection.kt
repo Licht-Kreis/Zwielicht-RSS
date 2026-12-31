@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -56,6 +58,8 @@ import dev.sasikanth.rss.reader.core.model.local.FeaturedPostItem
 import dev.sasikanth.rss.reader.core.model.local.PostsType
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
 import dev.sasikanth.rss.reader.data.repository.MarkAsReadOn
+import dev.sasikanth.rss.reader.media.LiveTile
+import dev.sasikanth.rss.reader.media.rememberTile
 import dev.sasikanth.rss.reader.ui.FloatingEnterEffectSpec
 import dev.sasikanth.rss.reader.ui.FloatingExitEffectSpec
 import dev.sasikanth.rss.reader.ui.PostItemCollapseSpring
@@ -250,7 +254,7 @@ internal fun FeaturedSection(
             val activeId = activeFeaturedPostId
             val isExitingActive = activeId != null && exitController.isExiting(activeId)
             val exitingProgress =
-              if (isExitingActive && activeId != null) {
+              if (isExitingActive) {
                 exitController.progressOf(activeId)
               } else {
                 1f
@@ -323,10 +327,14 @@ internal fun FeaturedSection(
                   }
                 }
 
+              val tile = rememberTile(postWithMetadata)
               FeaturedPostItem(
                 item = postWithMetadata,
                 contentAlphaProvider = contentAlphaProvider,
-                onClick = { onItemClick(postWithMetadata, actualIndex) },
+                onClick = {
+                  tile.open()
+                  onItemClick(postWithMetadata, actualIndex)
+                },
                 onBookmarkClick = { onPostBookmarkClick(postWithMetadata) },
                 onCommentsClick = { onPostCommentsClick(postWithMetadata.commentsLink!!) },
                 onSourceClick = { onPostSourceClick(postWithMetadata.sourceId) },
@@ -354,12 +362,20 @@ internal fun FeaturedSection(
                     null
                   },
               ) { cornerRadiusProvider ->
-                FeaturedImage(
-                  imageUrl = postWithMetadata.imageUrl,
-                  alignment = imageAlignment,
-                  isActiveAndSettled = isActiveAndSettled,
-                  externalCornerRadiusProvider = cornerRadiusProvider,
-                )
+                Box {
+                  FeaturedImage(
+                    imageUrl = postWithMetadata.imageUrl,
+                    alignment = imageAlignment,
+                    isActiveAndSettled = isActiveAndSettled,
+                    externalCornerRadiusProvider = cornerRadiusProvider,
+                  )
+                  LiveTile(
+                    tile,
+                    FeaturedCardImageSize,
+                    Modifier.matchParentSize().clip(RoundedCornerShape(28.dp)),
+                    active = isActiveAndSettled(),
+                  )
+                }
               }
             }
           }

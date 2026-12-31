@@ -24,6 +24,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AvailableThemeVariantsTest {
+  @Test
+  fun zwielichtPresetsKeepAdaptiveThemeFirstAndFollowDayNight() {
+    val variants =
+      availableThemeVariants(dynamicThemeSupported = true, systemDynamicColorSupported = true)
+    assertEquals(ThemeVariant.Dynamic, variants.first())
+    for (variant in listOf(ThemeVariant.Metro, ThemeVariant.Fluent)) {
+      assertTrue(variant in variants)
+      assertTrue(variant.isDark(true))
+      assertFalse(variant.isDark(false))
+    }
+  }
 
   @Test
   fun includesAllVariantsWhenBothDynamicAndSystemDynamicAreSupported() {

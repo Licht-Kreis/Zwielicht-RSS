@@ -22,7 +22,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimePeriod
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.todayIn
@@ -43,7 +43,7 @@ fun Period.calculateInstantBeforePeriod(): Instant {
     }
   val currentMoment = Clock.System.now()
 
-  return currentMoment.minus(period, TimeZone.currentSystemDefault())
+  return currentMoment.minus(period, TimeZoneContext.System.currentTimeZone())
 }
 
 fun Instant.Companion.currentMoment(): Instant {
@@ -51,8 +51,8 @@ fun Instant.Companion.currentMoment(): Instant {
 }
 
 internal fun getTodayStartInstant(): Instant {
-  return Clock.System.todayIn(TimeZone.currentSystemDefault())
-    .atStartOfDayIn(TimeZone.currentSystemDefault())
+  return Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
+    .atStartOfDayIn(TimeZoneContext.System.currentTimeZone())
 }
 
 internal fun getLast24HourStart(): Instant {

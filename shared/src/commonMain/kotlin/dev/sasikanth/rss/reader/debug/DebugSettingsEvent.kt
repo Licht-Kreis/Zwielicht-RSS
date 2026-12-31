@@ -17,15 +17,11 @@
 package dev.sasikanth.rss.reader.debug
 
 import dev.sasikanth.rss.reader.data.repository.DebugLogSeverity
-import dev.sasikanth.rss.reader.data.repository.DebugSubscriptionOverride
 
 sealed interface DebugSettingsEvent {
   data class ToggleFpsOverlay(val value: Boolean) : DebugSettingsEvent
 
   data class ToggleWindowSizeOverlay(val value: Boolean) : DebugSettingsEvent
-
-  data class UpdateSubscriptionOverride(val override: DebugSubscriptionOverride) :
-    DebugSettingsEvent
 
   data class UpdateLogSeverity(val severity: DebugLogSeverity) : DebugSettingsEvent
 

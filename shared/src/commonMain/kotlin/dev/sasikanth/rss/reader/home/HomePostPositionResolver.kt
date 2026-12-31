@@ -31,7 +31,8 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 
 internal class HomePostPositionResolver(
@@ -48,7 +49,10 @@ internal class HomePostPositionResolver(
     val activeSourceIds = activeSourceIds(currentState.activeSource)
     val unreadOnly = PostsFilterUtils.shouldGetUnreadPostsOnly(currentState.postsType)
     val postsUpperBound =
-      currentState.lastRefreshedAt?.toInstant(TimeZone.currentSystemDefault()) ?: Clock.System.now()
+      currentState.lastRefreshedAt?.toInstant(
+        TimeZoneContext.System.currentTimeZone(),
+        TransitionHandler.USE_OFFSET_BEFORE,
+      ) ?: Clock.System.now()
 
     return postRepository.postPosition(
       postId = post.id,
@@ -69,7 +73,10 @@ internal class HomePostPositionResolver(
     val activeSourceIds = activeSourceIds(currentState.activeSource)
     val unreadOnly = PostsFilterUtils.shouldGetUnreadPostsOnly(currentState.postsType)
     val lastRefreshedAt =
-      currentState.lastRefreshedAt?.toInstant(TimeZone.currentSystemDefault()) ?: Clock.System.now()
+      currentState.lastRefreshedAt?.toInstant(
+        TimeZoneContext.System.currentTimeZone(),
+        TransitionHandler.USE_OFFSET_BEFORE,
+      ) ?: Clock.System.now()
 
     val sessionPostIds =
       (observableActiveReaderPost.allPinnedPostIds() + exitingPostIdsProvider()).toList()

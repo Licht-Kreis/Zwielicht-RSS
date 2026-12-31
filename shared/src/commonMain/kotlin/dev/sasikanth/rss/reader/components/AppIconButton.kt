@@ -64,8 +64,6 @@ import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.rectangle
 import dev.sasikanth.rss.reader.app.AppIcon
-import dev.sasikanth.rss.reader.resources.icons.StarShine
-import dev.sasikanth.rss.reader.resources.icons.TwineIcons
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.aquaColorScheme
 import dev.sasikanth.rss.reader.ui.floatingQuickSpring
@@ -106,12 +104,10 @@ import twine.shared.generated.resources.themeVariantSkyline
 fun AppIconButton(
   appIcon: AppIcon,
   selected: Boolean,
-  isSubscribed: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   showLabel: Boolean = false,
   label: String? = null,
-  showPremiumIndicator: Boolean = appIcon.isPremium && !isSubscribed,
   foregroundPainter: Painter? = null,
   classicForegroundPainter: Painter? = null,
 ) {
@@ -176,15 +172,6 @@ fun AppIconButton(
           overflow = TextOverflow.Ellipsis,
           textAlign = TextAlign.Center,
         )
-
-        if (showPremiumIndicator) {
-          Icon(
-            imageVector = TwineIcons.StarShine,
-            contentDescription = null,
-            tint = AppTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(12.dp),
-          )
-        }
       }
     }
   }
@@ -751,7 +738,6 @@ private fun HalftoneAppIconsPreview() {
             AppIconButton(
               appIcon = icon,
               selected = icon == AppIcon.HalftoneLight,
-              isSubscribed = false,
               showLabel = true,
               onClick = {},
             )
@@ -787,7 +773,6 @@ private fun AquaAppIconPreview() {
           AppIconButton(
             appIcon = icon,
             selected = icon == AppIcon.Aqua,
-            isSubscribed = true,
             showLabel = true,
             onClick = {},
           )

@@ -42,12 +42,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,8 +56,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import dev.sasikanth.rss.reader.components.DropdownMenu
@@ -78,6 +74,7 @@ import dev.sasikanth.rss.reader.data.repository.APP_FONT_SCALE_MIN
 import dev.sasikanth.rss.reader.data.repository.AppThemeMode
 import dev.sasikanth.rss.reader.data.repository.HomeViewMode
 import dev.sasikanth.rss.reader.home.ui.isFeaturedSectionSupported
+import dev.sasikanth.rss.reader.media.LocalVisuals
 import dev.sasikanth.rss.reader.resources.icons.ArrowDown
 import dev.sasikanth.rss.reader.resources.icons.Platform
 import dev.sasikanth.rss.reader.resources.icons.TwineIcons
@@ -102,11 +99,17 @@ import dev.sasikanth.rss.reader.utils.restrictContentWidth
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.Res
+import twine.shared.generated.resources.amoledSceneHint
+import twine.shared.generated.resources.animateScene
 import twine.shared.generated.resources.homeViewMode
 import twine.shared.generated.resources.homeViewModeCompact
 import twine.shared.generated.resources.homeViewModeDefault
 import twine.shared.generated.resources.homeViewModeExpanded
 import twine.shared.generated.resources.homeViewModeSimple
+import twine.shared.generated.resources.livePostTiles
+import twine.shared.generated.resources.livePostTilesHint
+import twine.shared.generated.resources.panoramaHint
+import twine.shared.generated.resources.rotationSeconds
 import twine.shared.generated.resources.settingsAmoledSubtitle
 import twine.shared.generated.resources.settingsAmoledTitle
 import twine.shared.generated.resources.settingsAppearanceAndLayout
@@ -124,6 +127,8 @@ import twine.shared.generated.resources.settingsShowUnreadCountTitle
 import twine.shared.generated.resources.settingsThemeAuto
 import twine.shared.generated.resources.settingsThemeDark
 import twine.shared.generated.resources.settingsThemeLight
+import twine.shared.generated.resources.silkHint
+import twine.shared.generated.resources.siteBackdrop
 import twine.shared.generated.resources.themeVariantAmber
 import twine.shared.generated.resources.themeVariantAqua
 import twine.shared.generated.resources.themeVariantCoral
@@ -141,34 +146,22 @@ import twine.shared.generated.resources.themeVariantSlate
 import twine.shared.generated.resources.themeVariantSolarized
 import twine.shared.generated.resources.themeVariantSystemDynamic
 import twine.shared.generated.resources.themeVariantSystemDynamicDescription
+import twine.shared.generated.resources.turnstileHint
+import twine.shared.generated.resources.turnstileTiles
 
 @Composable
 internal fun SettingsAppearanceScreen(
   viewModel: SettingsViewModel,
   goBack: () -> Unit,
-  openPaywall: () -> Unit,
   modifier: Modifier = Modifier,
   showNavigationIcon: Boolean = true,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  val currentOpenPaywall by rememberUpdatedState(openPaywall)
-
-  LaunchedEffect(state.openPaywall) {
-    if (state.openPaywall) {
-      currentOpenPaywall()
-      viewModel.dispatch(SettingsEvent.MarkOpenPaywallAsDone)
-    }
-  }
-
-  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-    viewModel.dispatch(SettingsEvent.LoadSubscriptionStatus)
-  }
 
   SettingsAppearanceContent(
     state = state,
     dispatch = viewModel::dispatch,
     goBack = goBack,
-    openPaywall = openPaywall,
     modifier = modifier,
     showNavigationIcon = showNavigationIcon,
   )
@@ -179,7 +172,6 @@ internal fun SettingsAppearanceContent(
   state: SettingsState,
   dispatch: (SettingsEvent) -> Unit,
   goBack: () -> Unit,
-  openPaywall: () -> Unit,
   modifier: Modifier = Modifier,
   showNavigationIcon: Boolean = true,
   listState: LazyListState = rememberLazyListState(),
@@ -211,15 +203,7 @@ internal fun SettingsAppearanceContent(
       if (showAppIconPicker) {
         AppIconPickerSheet(
           selectedAppIcon = state.appIcon,
-          isSubscribed = state.isSubscribed,
-          onAppIconChange = {
-            if (it.isPremium && !state.isSubscribed) {
-              showAppIconPicker = false
-              openPaywall()
-            } else {
-              dispatch(SettingsEvent.OnAppIconChanged(it))
-            }
-          },
+          onAppIconChange = { dispatch(SettingsEvent.OnAppIconChanged(it)) },
           onDismiss = { showAppIconPicker = false },
         )
       }
@@ -269,17 +253,69 @@ internal fun SettingsAppearanceContent(
           item(key = "theme-variant", contentType = "theme-variant") {
             ThemeVariantSettingItem(
               selectedThemeVariant = state.themeVariant,
-              isSubscribed = state.isSubscribed,
               useDarkTheme = AppTheme.isDark,
               availableVariants = availableVariants,
-              onThemeVariantChange = {
-                if (it.isPremium && !state.isSubscribed) {
-                  openPaywall()
-                } else {
-                  dispatch(SettingsEvent.OnThemeVariantChanged(it))
-                }
-              },
+              onThemeVariantChange = { dispatch(SettingsEvent.OnThemeVariantChanged(it)) },
             )
+          }
+
+          item(key = "post-tiles") {
+            val style = LocalVisuals.current
+            val options = style.options
+            Column {
+              SettingsSwitchItem(
+                title = stringResource(Res.string.livePostTiles),
+                subtitle = stringResource(Res.string.livePostTilesHint),
+                checked = options.tiles,
+                onValueChange = { style.update(options.copy(tiles = it)) },
+              )
+              if (options.tiles) {
+                SettingsSwitchItem(
+                  title = stringResource(Res.string.turnstileTiles),
+                  subtitle = stringResource(Res.string.turnstileHint),
+                  checked = options.turnstile,
+                  onValueChange = { style.update(options.copy(turnstile = it)) },
+                )
+                androidx.compose.material3.TextButton(
+                  onClick = {
+                    val next =
+                      when (options.interval) {
+                        4 -> 6
+                        6 -> 10
+                        10 -> 15
+                        15 -> 30
+                        else -> 4
+                      }
+                    style.update(options.copy(interval = next))
+                  }
+                ) {
+                  Text(stringResource(Res.string.rotationSeconds, options.interval))
+                }
+              }
+              dev.sasikanth.rss.reader.media.MediaTools(null, emptyList(), 0)
+              if (style.supportsScene) {
+                SettingsSwitchItem(
+                  title = stringResource(Res.string.siteBackdrop),
+                  subtitle =
+                    stringResource(
+                      when {
+                        AppTheme.isDark && state.useAmoled -> Res.string.amoledSceneHint
+                        style.variant == ThemeVariant.Metro -> Res.string.panoramaHint
+                        else -> Res.string.silkHint
+                      }
+                    ),
+                  checked = options.scene,
+                  onValueChange = { style.update(options.copy(scene = it)) },
+                )
+                if (options.scene && !(AppTheme.isDark && state.useAmoled)) {
+                  SettingsSwitchItem(
+                    title = stringResource(Res.string.animateScene),
+                    checked = options.motion,
+                    onValueChange = { style.update(options.copy(motion = it)) },
+                  )
+                }
+              }
+            }
           }
 
           item(key = "amoled", contentType = "amoled-switch") {
@@ -509,6 +545,8 @@ internal fun ThemeVariant.displayName(): String {
   return when (this) {
     ThemeVariant.Dynamic -> stringResource(Res.string.themeVariantDynamic)
     ThemeVariant.SystemDynamic -> stringResource(Res.string.themeVariantSystemDynamic)
+    ThemeVariant.Metro -> "Metro"
+    ThemeVariant.Fluent -> "Fluent"
     ThemeVariant.Solarized -> stringResource(Res.string.themeVariantSolarized)
     ThemeVariant.Forest -> stringResource(Res.string.themeVariantForest)
     ThemeVariant.Amber -> stringResource(Res.string.themeVariantAmber)

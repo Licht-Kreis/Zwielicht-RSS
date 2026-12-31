@@ -57,17 +57,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sasikanth.rss.reader.app.AppInfo
 import dev.sasikanth.rss.reader.app.AppPlatform
-import dev.sasikanth.rss.reader.billing.SubscriptionResult
 import dev.sasikanth.rss.reader.components.DropdownMenu
 import dev.sasikanth.rss.reader.components.DropdownMenuItem
 import dev.sasikanth.rss.reader.components.SimpleTopAppBar
 import dev.sasikanth.rss.reader.components.SubHeader
-import dev.sasikanth.rss.reader.components.ToggleableButtonGroup
-import dev.sasikanth.rss.reader.components.ToggleableButtonItem
 import dev.sasikanth.rss.reader.components.TranslucentButton
 import dev.sasikanth.rss.reader.data.repository.DatabaseStats
 import dev.sasikanth.rss.reader.data.repository.DebugLogSeverity
-import dev.sasikanth.rss.reader.data.repository.DebugSubscriptionOverride
 import dev.sasikanth.rss.reader.data.sync.SyncState
 import dev.sasikanth.rss.reader.debug.DebugSettingsEffect
 import dev.sasikanth.rss.reader.debug.DebugSettingsEvent
@@ -85,14 +81,13 @@ import dev.sasikanth.rss.reader.utils.toClipEntry
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
 internal fun DebugSettingsScreen(
   viewModel: DebugSettingsViewModel,
   goBack: () -> Unit,
-  openPaywall: () -> Unit,
   openChangelog: () -> Unit,
   navigateToOnboarding: () -> Unit,
   modifier: Modifier = Modifier,
@@ -122,7 +117,6 @@ internal fun DebugSettingsScreen(
     dispatch = viewModel::dispatch,
     snackbarHostState = snackbarHostState,
     goBack = goBack,
-    openPaywall = openPaywall,
     openChangelog = openChangelog,
     onTriggerInAppRating = {
       coroutineScope.launch {
@@ -149,7 +143,6 @@ private fun DebugSettingsContent(
   dispatch: (DebugSettingsEvent) -> Unit,
   snackbarHostState: SnackbarHostState,
   goBack: () -> Unit,
-  openPaywall: () -> Unit,
   openChangelog: () -> Unit,
   onTriggerInAppRating: () -> Unit,
   onCopyDiagnostics: () -> Unit,
@@ -218,24 +211,6 @@ private fun DebugSettingsContent(
             subtitle = "Display current WindowSizeClass and window dp dimensions",
             checked = state.showWindowSizeOverlay,
             onValueChange = { dispatch(DebugSettingsEvent.ToggleWindowSizeOverlay(it)) },
-          )
-        }
-
-        item { SubHeader(text = "Billing & Subscription") }
-
-        item {
-          SubscriptionOverrideSettingItem(
-            subscriptionOverride = state.subscriptionOverride,
-            effectiveSubscriptionResult = state.effectiveSubscriptionResult,
-            onOverrideChange = { dispatch(DebugSettingsEvent.UpdateSubscriptionOverride(it)) },
-          )
-        }
-
-        item {
-          SettingItem(
-            title = "Open paywall",
-            subtitle = "Preview the Twine Pro paywall screen",
-            onClick = openPaywall,
           )
         }
 
@@ -381,61 +356,6 @@ private fun DebugSettingsContent(
 }
 
 @Composable
-private fun SubscriptionOverrideSettingItem(
-  subscriptionOverride: DebugSubscriptionOverride,
-  effectiveSubscriptionResult: SubscriptionResult?,
-  onOverrideChange: (DebugSubscriptionOverride) -> Unit,
-) {
-  val effectiveStatus =
-    when (effectiveSubscriptionResult) {
-      SubscriptionResult.Subscribed -> "Subscribed"
-      SubscriptionResult.NotSubscribed -> "Not subscribed"
-      is SubscriptionResult.Error -> "Error (${effectiveSubscriptionResult.e.message ?: "unknown"})"
-      null -> "Checking…"
-    }
-
-  Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
-    Text(
-      text = "Subscription override",
-      style = MaterialTheme.typography.titleMedium,
-      color = AppTheme.colorScheme.onSurface,
-    )
-    Text(
-      text = "Effective status: $effectiveStatus",
-      style = MaterialTheme.typography.bodyMedium,
-      color = AppTheme.colorScheme.onSurfaceVariant,
-    )
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    val items =
-      remember(subscriptionOverride) {
-        DebugSubscriptionOverride.entries.map { override ->
-          ToggleableButtonItem(
-            label =
-              when (override) {
-                DebugSubscriptionOverride.Default -> "Default"
-                DebugSubscriptionOverride.ForcePro -> "Force Pro"
-                DebugSubscriptionOverride.ForceFree -> "Force Free"
-              },
-            isSelected = override == subscriptionOverride,
-            identifier = override,
-          )
-        }
-      }
-
-    ToggleableButtonGroup(
-      modifier = Modifier.fillMaxWidth(),
-      items = items,
-      onItemSelect = { item ->
-        val selected = item.identifier as DebugSubscriptionOverride
-        onOverrideChange(selected)
-      },
-    )
-  }
-}
-
-@Composable
 private fun LogSeveritySettingItem(
   logSeverity: DebugLogSeverity,
   onSeverityChange: (DebugLogSeverity) -> Unit,
@@ -555,7 +475,7 @@ private fun DiagnosticsRow(label: String, value: String) {
 }
 
 private fun formatInstant(instant: Instant?): String {
-  return instant?.toLocalDateTime(TimeZone.currentSystemDefault())?.toString() ?: "Never"
+  return instant?.toLocalDateTime(TimeZoneContext.System.currentTimeZone())?.toString() ?: "Never"
 }
 
 @Preview(locale = "en")
@@ -577,7 +497,6 @@ private fun DebugSettingsPreview() {
               )
           )
           .copy(
-            effectiveSubscriptionResult = SubscriptionResult.Subscribed,
             databaseStats =
               DatabaseStats(
                 feedsCount = 42,
@@ -586,12 +505,11 @@ private fun DebugSettingsPreview() {
                 unreadPostsCount = 194,
                 bookmarksCount = 27,
                 cachedArticlesCount = 86,
-              ),
+              )
           ),
       dispatch = {},
       snackbarHostState = remember { SnackbarHostState() },
       goBack = {},
-      openPaywall = {},
       openChangelog = {},
       onTriggerInAppRating = {},
       onCopyDiagnostics = {},

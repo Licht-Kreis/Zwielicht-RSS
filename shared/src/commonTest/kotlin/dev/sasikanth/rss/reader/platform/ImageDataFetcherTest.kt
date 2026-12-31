@@ -17,8 +17,11 @@
 
 package dev.sasikanth.rss.reader.platform
 
+import coil3.ComponentRegistry
 import coil3.ImageLoader
-import coil3.PlatformContext
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import coil3.request.ImageRequest
 import dev.sasikanth.rss.reader.util.DispatchersProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -111,7 +114,25 @@ class ImageDataFetcherTest {
       ) -> io.ktor.client.request.HttpResponseData,
   ): ImageDataFetcher {
     val httpClient = HttpClient(MockEngine { request -> handler(request) })
-    val imageLoader = ImageLoader.Builder(PlatformContext.INSTANCE).build()
+    val imageLoader =
+      object : ImageLoader {
+        override val diskCache: DiskCache? = null
+        override val memoryCache: MemoryCache? = null
+        override val defaults: ImageRequest.Defaults
+          get() = error("Unexpected image request")
+
+        override val components: ComponentRegistry
+          get() = error("Unexpected image request")
+
+        override fun enqueue(request: ImageRequest): Nothing = error("Use the mock HTTP client")
+
+        override suspend fun execute(request: ImageRequest): Nothing =
+          error("Use the mock HTTP client")
+
+        override fun shutdown() = Unit
+
+        override fun newBuilder(): Nothing = error("Unexpected builder request")
+      }
     val dispatchersProvider =
       object : DispatchersProvider {
         override val main: CoroutineDispatcher = dispatcher

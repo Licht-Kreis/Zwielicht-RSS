@@ -36,9 +36,7 @@ import dev.sasikanth.rss.reader.miniflux.ui.MinifluxLoginScreen
 import dev.sasikanth.rss.reader.nextcloudnews.NextcloudNewsLoginViewModel
 import dev.sasikanth.rss.reader.nextcloudnews.ui.NEXTCLOUD_NEWS_LOGIN_SUCCESS_KEY
 import dev.sasikanth.rss.reader.nextcloudnews.ui.NextcloudNewsLoginScreen
-import dev.sasikanth.rss.reader.onboarding.OnboardingPlansViewModel
 import dev.sasikanth.rss.reader.onboarding.OnboardingViewModel
-import dev.sasikanth.rss.reader.onboarding.ui.OnboardingPlansScreen
 import dev.sasikanth.rss.reader.onboarding.ui.OnboardingScreen
 import dev.sasikanth.rss.reader.placeholder.PlaceholderScreen
 import dev.sasikanth.rss.reader.placeholder.PlaceholderViewModel
@@ -69,29 +67,7 @@ fun EntryProviderScope<NavKey>.onboardingScreen(
     OnboardingScreen(
       modifier = modifier,
       viewModel = viewModel,
-      onNavigateToPlans = { navigator.navigate(Screen.OnboardingPlans) },
       onNavigateToAccountSelection = { navigator.navigate(Screen.AccountSelection) },
-    )
-  }
-}
-
-fun EntryProviderScope<NavKey>.onboardingPlansScreen(
-  onboardingPlansViewModel: () -> OnboardingPlansViewModel,
-  navigator: AppNavigator,
-  modifier: Modifier = Modifier,
-) {
-  entry<Screen.OnboardingPlans> {
-    val viewModel = viewModel { onboardingPlansViewModel() }
-    OnboardingPlansScreen(
-      modifier = modifier,
-      viewModel = viewModel,
-      onContinueFree = { navigator.navigate(Screen.AccountSelection) },
-      onExplorePro = { navigator.navigate(Screen.Paywall) },
-      onSubscribedContinue = {
-        navigator.goBack()
-        navigator.navigate(Screen.AccountSelection)
-      },
-      goBack = { navigator.goBack() },
     )
   }
 }
@@ -109,7 +85,6 @@ fun EntryProviderScope<NavKey>.accountSelectionScreen(
       viewModel = viewModel,
       onNavigateToHome = { navigator.navigateToMain(triggerSync = true) },
       onNavigateToDiscovery = { navigator.navigate(Screen.Discovery(isFromOnboarding = true)) },
-      openPaywall = { navigator.navigate(Screen.Paywall) },
       openFreshRssLogin = { navigator.navigate(Screen.FreshRssLogin) },
       openMinifluxLogin = { navigator.navigate(Screen.MinifluxLogin) },
       openBazQuxLogin = { navigator.navigate(Screen.BazQuxLogin) },

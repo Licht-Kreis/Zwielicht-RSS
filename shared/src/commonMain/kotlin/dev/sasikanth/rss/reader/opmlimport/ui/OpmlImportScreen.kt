@@ -36,8 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -46,7 +44,6 @@ import dev.sasikanth.rss.reader.components.SimpleTopAppBar
 import dev.sasikanth.rss.reader.opmlimport.OpmlImportEffect
 import dev.sasikanth.rss.reader.opmlimport.OpmlImportEvent
 import dev.sasikanth.rss.reader.opmlimport.OpmlImportViewModel
-import dev.sasikanth.rss.reader.settings.ui.items.OpmlFeedSelectionSheet
 import dev.sasikanth.rss.reader.ui.AppTheme
 import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.Res
@@ -59,24 +56,17 @@ internal fun OpmlImportScreen(
   viewModel: OpmlImportViewModel,
   goBack: () -> Unit,
   onImportComplete: () -> Unit,
-  openPaywall: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val currentGoBack by rememberUpdatedState(goBack)
   val currentOnImportComplete by rememberUpdatedState(onImportComplete)
-  val currentOpenPaywall by rememberUpdatedState(openPaywall)
-
-  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-    viewModel.dispatch(OpmlImportEvent.RefreshSubscription)
-  }
 
   LaunchedEffect(Unit) {
     viewModel.effects.collect { effect ->
       when (effect) {
         OpmlImportEffect.GoBack -> currentGoBack()
         OpmlImportEffect.ImportComplete -> currentOnImportComplete()
-        OpmlImportEffect.OpenPaywall -> currentOpenPaywall()
       }
     }
   }
@@ -105,17 +95,6 @@ internal fun OpmlImportScreen(
       )
     },
   ) { paddingValues ->
-    val feedsToSelect = state.feedsToSelect
-    if (feedsToSelect != null) {
-      OpmlFeedSelectionSheet(
-        feeds = feedsToSelect,
-        selectionLimit = state.selectionLimit,
-        onFeedsSelect = { viewModel.dispatch(OpmlImportEvent.FeedsSelected(it)) },
-        onDismiss = { viewModel.dispatch(OpmlImportEvent.SelectionDismissed) },
-        onUpgradeClick = { viewModel.dispatch(OpmlImportEvent.UpgradeClicked) },
-      )
-    }
-
     Column(
       modifier = Modifier.fillMaxSize().padding(paddingValues),
       verticalArrangement = Arrangement.Center,

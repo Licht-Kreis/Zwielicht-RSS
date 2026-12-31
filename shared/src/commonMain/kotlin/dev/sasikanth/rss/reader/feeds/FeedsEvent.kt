@@ -93,8 +93,6 @@ sealed interface FeedsEvent {
 
   data class OnPinnedSourcePositionChanged(val newSourcesList: List<Source>) : FeedsEvent
 
-  data object MarkOpenPaywallDone : FeedsEvent
-
   data object MarkOpenAddFeedDone : FeedsEvent
 
   data object MarkOpenGroupSelectionDone : FeedsEvent

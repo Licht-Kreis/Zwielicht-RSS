@@ -37,7 +37,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,8 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sasikanth.rss.reader.app.AppInfo
 import dev.sasikanth.rss.reader.app.AppPlatform
@@ -113,7 +110,6 @@ import twine.shared.generated.resources.switchServiceTitle
 internal fun SettingsServicesScreen(
   viewModel: SettingsViewModel,
   goBack: () -> Unit,
-  openPaywall: () -> Unit,
   openFreshRssLogin: () -> Unit,
   openMinifluxLogin: () -> Unit,
   openBazQuxLogin: () -> Unit,
@@ -123,7 +119,6 @@ internal fun SettingsServicesScreen(
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val linkHandler = LocalLinkHandler.current
-  val currentOpenPaywall by rememberUpdatedState(openPaywall)
 
   LaunchedEffect(state.authUrlToOpen) {
     state.authUrlToOpen?.let { url ->
@@ -132,23 +127,11 @@ internal fun SettingsServicesScreen(
     }
   }
 
-  LaunchedEffect(state.openPaywall) {
-    if (state.openPaywall) {
-      currentOpenPaywall()
-      viewModel.dispatch(SettingsEvent.MarkOpenPaywallAsDone)
-    }
-  }
-
-  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-    viewModel.dispatch(SettingsEvent.LoadSubscriptionStatus)
-  }
-
   SettingsServicesContent(
     state = state,
     dispatch = viewModel::dispatch,
     availableProviders = viewModel.availableProviders,
     goBack = goBack,
-    openPaywall = openPaywall,
     openFreshRssLogin = openFreshRssLogin,
     openMinifluxLogin = openMinifluxLogin,
     openBazQuxLogin = openBazQuxLogin,
@@ -164,7 +147,6 @@ private fun SettingsServicesContent(
   dispatch: (SettingsEvent) -> Unit,
   availableProviders: Set<CloudServiceProvider>,
   goBack: () -> Unit,
-  openPaywall: () -> Unit,
   openFreshRssLogin: () -> Unit,
   openMinifluxLogin: () -> Unit,
   openBazQuxLogin: () -> Unit,
@@ -272,34 +254,26 @@ private fun SettingsServicesContent(
           val feedServiceProviders = availableProviders.filterIsInstance<APIServiceProvider>()
 
           val onSyncClicked: (CloudServiceProvider) -> Unit = { provider ->
-            if (provider.isPremium && !state.isSubscribed) {
-              openPaywall()
+            if (state.hasCloudServiceSignedIn && state.signedInService != provider.cloudService) {
+              showSwitchServiceDialog = provider
             } else {
-              if (state.hasCloudServiceSignedIn && state.signedInService != provider.cloudService) {
-                showSwitchServiceDialog = provider
-              } else {
-                dispatch(SettingsEvent.SyncClicked(provider))
-              }
+              dispatch(SettingsEvent.SyncClicked(provider))
             }
           }
 
           val onAPIServiceClicked: (APIServiceProvider) -> Unit = { provider ->
-            if (provider.isPremium && !state.isSubscribed) {
-              openPaywall()
+            if (state.hasCloudServiceSignedIn && state.signedInService != provider.cloudService) {
+              showSwitchServiceDialog = provider
             } else {
-              if (state.hasCloudServiceSignedIn && state.signedInService != provider.cloudService) {
-                showSwitchServiceDialog = provider
-              } else {
-                when (provider.cloudService) {
-                  ServiceType.FRESH_RSS -> openFreshRssLogin()
-                  ServiceType.MINIFLUX -> openMinifluxLogin()
-                  ServiceType.BAZQUX -> openBazQuxLogin()
-                  ServiceType.NEXTCLOUD_NEWS -> openNextcloudNewsLogin()
-                  else -> {
-                    throw IllegalStateException(
-                      "Unknown cloud service type: ${provider.cloudService}"
-                    )
-                  }
+              when (provider.cloudService) {
+                ServiceType.FRESH_RSS -> openFreshRssLogin()
+                ServiceType.MINIFLUX -> openMinifluxLogin()
+                ServiceType.BAZQUX -> openBazQuxLogin()
+                ServiceType.NEXTCLOUD_NEWS -> openNextcloudNewsLogin()
+                else -> {
+                  throw IllegalStateException(
+                    "Unknown cloud service type: ${provider.cloudService}"
+                  )
                 }
               }
             }
@@ -314,7 +288,6 @@ private fun SettingsServicesContent(
                 lastSyncedAt = state.lastSyncedAt,
                 signedInService = state.signedInService,
                 availableProviders = cloudStorageProviders,
-                isSubscribed = state.isSubscribed,
                 onSyncClick = onSyncClicked,
                 onApiServiceClick = onAPIServiceClicked,
                 onSignOutClick = { dispatch(SettingsEvent.SignOutClicked) },
@@ -338,7 +311,6 @@ private fun SettingsServicesContent(
                 lastSyncedAt = state.lastSyncedAt,
                 signedInService = state.signedInService,
                 availableProviders = feedServiceProviders,
-                isSubscribed = state.isSubscribed,
                 onSyncClick = onSyncClicked,
                 onApiServiceClick = onAPIServiceClicked,
                 onSignOutClick = { dispatch(SettingsEvent.SignOutClicked) },
@@ -442,10 +414,8 @@ private fun serviceName(serviceType: ServiceType?): String {
   }
 }
 
-private class PreviewCloudServiceProvider(
-  override val cloudService: ServiceType,
-  override val isPremium: Boolean = false,
-) : CloudServiceProvider {
+private class PreviewCloudServiceProvider(override val cloudService: ServiceType) :
+  CloudServiceProvider {
   override fun isSignedIn(): Flow<Boolean> = flowOf(false)
 
   override suspend fun isSignedInImmediate(): Boolean = false
@@ -453,10 +423,8 @@ private class PreviewCloudServiceProvider(
   override suspend fun signOut() = Unit
 }
 
-private class PreviewApiServiceProvider(
-  override val cloudService: ServiceType,
-  override val isPremium: Boolean = true,
-) : APIServiceProvider {
+private class PreviewApiServiceProvider(override val cloudService: ServiceType) :
+  APIServiceProvider {
   override fun isSignedIn(): Flow<Boolean> = flowOf(false)
 
   override suspend fun isSignedInImmediate(): Boolean = false
@@ -497,7 +465,6 @@ private fun SettingsServicesPreview() {
         dispatch = {},
         availableProviders = previewProviders,
         goBack = {},
-        openPaywall = {},
         openFreshRssLogin = {},
         openMinifluxLogin = {},
         openBazQuxLogin = {},

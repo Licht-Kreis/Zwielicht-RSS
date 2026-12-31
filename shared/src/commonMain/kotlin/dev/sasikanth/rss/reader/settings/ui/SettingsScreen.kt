@@ -16,11 +16,6 @@
  */
 package dev.sasikanth.rss.reader.settings.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -42,12 +37,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sasikanth.rss.reader.app.AppInfo
 import dev.sasikanth.rss.reader.app.AppPlatform
-import dev.sasikanth.rss.reader.billing.SubscriptionResult
 import dev.sasikanth.rss.reader.components.SimpleTopAppBar
 import dev.sasikanth.rss.reader.components.VerticalScrollbar
 import dev.sasikanth.rss.reader.components.rememberScrollbarHoverState
@@ -62,16 +54,11 @@ import dev.sasikanth.rss.reader.resources.icons.Storage
 import dev.sasikanth.rss.reader.resources.icons.Sync
 import dev.sasikanth.rss.reader.resources.icons.Tune
 import dev.sasikanth.rss.reader.resources.icons.TwineIcons
-import dev.sasikanth.rss.reader.settings.SettingsEvent
 import dev.sasikanth.rss.reader.settings.SettingsState
 import dev.sasikanth.rss.reader.settings.SettingsViewModel
 import dev.sasikanth.rss.reader.settings.ui.items.SettingsNavigationItem
-import dev.sasikanth.rss.reader.settings.ui.items.TwinePremiumBanner
 import dev.sasikanth.rss.reader.ui.AppTheme
-import dev.sasikanth.rss.reader.ui.FloatingEnterEffectSpec
-import dev.sasikanth.rss.reader.ui.FloatingExitEffectSpec
 import dev.sasikanth.rss.reader.ui.edgeToEdgeBottomFade
-import dev.sasikanth.rss.reader.ui.floatingSpatialSpring
 import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.Res
 import twine.shared.generated.resources.buttonGoBack
@@ -98,7 +85,6 @@ internal fun SettingsScreen(
   openDataSettings: () -> Unit,
   openAppInfoSettings: () -> Unit,
   openDebugSettings: () -> Unit,
-  openPaywall: () -> Unit,
   modifier: Modifier = Modifier,
   useMenuIcon: Boolean = false,
   isDrawerOpen: Boolean = false,
@@ -108,18 +94,6 @@ internal fun SettingsScreen(
   onAutoSelectInitialSection: () -> Unit = {},
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  val currentOpenPaywall by rememberUpdatedState(openPaywall)
-
-  LaunchedEffect(state.openPaywall) {
-    if (state.openPaywall) {
-      currentOpenPaywall()
-      viewModel.dispatch(SettingsEvent.MarkOpenPaywallAsDone)
-    }
-  }
-
-  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-    viewModel.dispatch(SettingsEvent.LoadSubscriptionStatus)
-  }
 
   SettingsContent(
     state = state,
@@ -130,7 +104,6 @@ internal fun SettingsScreen(
     openDataSettings = openDataSettings,
     openAppInfoSettings = openAppInfoSettings,
     openDebugSettings = openDebugSettings,
-    openPaywall = openPaywall,
     modifier = modifier,
     useMenuIcon = useMenuIcon,
     isDrawerOpen = isDrawerOpen,
@@ -151,7 +124,6 @@ private fun SettingsContent(
   openDataSettings: () -> Unit,
   openAppInfoSettings: () -> Unit,
   openDebugSettings: () -> Unit,
-  openPaywall: () -> Unit,
   modifier: Modifier = Modifier,
   useMenuIcon: Boolean = false,
   isDrawerOpen: Boolean = false,
@@ -264,30 +236,6 @@ private fun SettingsContent(
               )
             }
           }
-
-          item {
-            if (!state.appInfo.isFoss && state.subscriptionResult != null) {
-              SettingsDivider(horizontalInsets = 24.dp)
-            }
-          }
-
-          item {
-            AnimatedVisibility(
-              visible = !state.appInfo.isFoss && state.subscriptionResult != null,
-              enter =
-                fadeIn(animationSpec = FloatingEnterEffectSpec) +
-                  expandVertically(animationSpec = floatingSpatialSpring()),
-              exit =
-                fadeOut(animationSpec = FloatingExitEffectSpec) +
-                  shrinkVertically(animationSpec = floatingSpatialSpring()),
-            ) {
-              TwinePremiumBanner(
-                modifier = Modifier.animateItem(),
-                subscriptionResult = state.subscriptionResult,
-                onClick = { openPaywall() },
-              )
-            }
-          }
         }
 
         VerticalScrollbar(
@@ -317,18 +265,17 @@ private fun SettingsPreview() {
       SettingsContent(
         state =
           SettingsState.default(
-              appInfo =
-                AppInfo(
-                  versionCode = 120,
-                  versionName = "3.15.0",
-                  isDebugBuild = false,
-                  isFoss = false,
-                  isGoogleDriveSupported = true,
-                  cachePath = { "" },
-                  platform = AppPlatform.Android,
-                )
-            )
-            .copy(subscriptionResult = SubscriptionResult.NotSubscribed),
+            appInfo =
+              AppInfo(
+                versionCode = 120,
+                versionName = "3.15.0",
+                isDebugBuild = false,
+                isFoss = false,
+                isGoogleDriveSupported = true,
+                cachePath = { "" },
+                platform = AppPlatform.Android,
+              )
+          ),
         goBack = {},
         openAppearanceSettings = {},
         openBehaviorSettings = {},
@@ -336,7 +283,6 @@ private fun SettingsPreview() {
         openDataSettings = {},
         openAppInfoSettings = {},
         openDebugSettings = {},
-        openPaywall = {},
       )
     }
   }

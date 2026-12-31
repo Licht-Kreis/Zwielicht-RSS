@@ -1,11 +1,21 @@
 ## Features
 
+- **Media galleries** — Tap a thumbnail to select a photo or video, then open the gallery to swipe through the post. The strip moves to the side on wider screens.
+- **Live tiles** — In Appearance, choose moving feed previews with slides or turnstile flips and set the rotation interval. Videos show a still cover until you play them.
+- **Licht Kreis backgrounds** — Metro adds a tiled panorama and Fluent adds silk ribbons. You can keep either scene still or enable motion.
+
+- **Licht Kreis Archive** — Choose publications in Discover, find events, copy redeem codes and check character and equipment banners.
+- **Free access** — Use all themes, app icons, widgets, sync options and feed imports without an in-app purchase.
+- **Metro and Fluent** — Choose either preset in Appearance or keep the default theme.
+
 - **Highlights & Notes**: Select text in articles, podcast show notes, or video descriptions to highlight passages in four colors and attach notes to highlights or articles. Browse everything in the new Highlights screen, export to Markdown (Obsidian or Logseq formats, as a single file, `.zip`, or copied to clipboard), and sync annotations with cloud file sync.
 - **Custom Feed & Group Ordering**: Organize your sidebar with a new Custom sort option and drag-and-drop reordering for feeds and groups, drag feeds or groups onto the Pinned section to pin them, create groups inline, and preserve your feed and group order across OPML imports and exports.
 - **Content Filters**: Blocked words have been expanded into Content Filters. Match words or phrases in titles, article bodies, or authors, optionally require whole-word matches, and apply rules globally or to specific feeds and groups, or manage them directly from a feed's details sheet.
 - **Find in Article**: Search inside the open article, podcast show notes, or video description from the Reader top bar or with Cmd+F / Ctrl+F. Global search is now Cmd+Shift+F / Ctrl+Shift+F.
 
 ## Changes
+
+- Split views remember separate divider positions for book, landscape and wide navigation layouts.
 
 - **Free Custom Fonts**: All reading fonts are now free for everyone.
 - **Faster, More Reliable Syncing**: Feed refreshes now skip unchanged feeds, initial and ongoing syncing with FreshRSS, Miniflux, and Nextcloud News is faster, read changes sync promptly when you mark articles read or leave the app, and the manual "Refresh all" cooldown is capped at five minutes.

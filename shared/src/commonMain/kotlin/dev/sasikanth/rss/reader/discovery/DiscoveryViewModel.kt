@@ -21,18 +21,19 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.sasikanth.rss.reader.addfeed.AddFeedErrorType
-import dev.sasikanth.rss.reader.billing.BillingHandler
+import dev.sasikanth.rss.reader.core.model.DiscoveryCollection
 import dev.sasikanth.rss.reader.core.model.DiscoveryFeed
 import dev.sasikanth.rss.reader.core.network.fetcher.FeedFetchResult
 import dev.sasikanth.rss.reader.core.network.fetcher.FeedFetcher
 import dev.sasikanth.rss.reader.core.network.utils.UrlUtils
+import dev.sasikanth.rss.reader.core.network.zwielicht.*
 import dev.sasikanth.rss.reader.data.refreshpolicy.RefreshPolicy
+import dev.sasikanth.rss.reader.data.repository.FeedGroupRepository
 import dev.sasikanth.rss.reader.data.repository.FeedRepository
 import dev.sasikanth.rss.reader.data.repository.ObservableActiveSource
 import dev.sasikanth.rss.reader.data.repository.SettingsRepository
 import dev.sasikanth.rss.reader.data.sync.SyncCoordinator
 import dev.sasikanth.rss.reader.util.DispatchersProvider
-import dev.sasikanth.rss.reader.utils.Constants
 import kotlin.time.Clock
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
@@ -50,6 +51,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
@@ -60,6 +62,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import me.tatarka.inject.annotations.Inject
 
 private const val RECENTLY_ADDED_DURATION_MS = 1_200L
@@ -74,12 +77,12 @@ private sealed interface FeedAddOutcome {
 @Stable
 @Inject
 class DiscoveryViewModel(
+  private val feedGroupRepository: FeedGroupRepository,
   private val discoveryRepository: DiscoveryRepository,
   private val feedRepository: FeedRepository,
   private val feedFetcher: FeedFetcher,
   private val settingsRepository: SettingsRepository,
   private val dispatchersProvider: DispatchersProvider,
-  private val billingHandler: BillingHandler,
   private val syncCoordinator: SyncCoordinator,
   private val observableActiveSource: ObservableActiveSource,
   private val refreshPolicy: RefreshPolicy,
@@ -92,6 +95,32 @@ class DiscoveryViewModel(
   val effects = _effects.asSharedFlow()
 
   private val previewCache = DiscoveryFeedPreviewCache()
+  private val groupLock = Mutex()
+
+  private suspend fun groupPublication(feedId: String) {
+    groupLock.withLock {
+      val group =
+        feedGroupRepository.allFeedGroupsBlocking().firstOrNull {
+          !it.isDeleted && it.name == ARCHIVE_NAME
+        }
+      val id = group?.id ?: feedGroupRepository.createGroup(ARCHIVE_NAME)
+      feedGroupRepository.addFeedIdsToGroups(setOf(id), listOf(feedId))
+    }
+  }
+
+  internal fun planner() =
+    kotlinx.coroutines.flow
+      .flow {
+        settingsRepository.archivePlanner()?.let { cached ->
+          if (runCatching { plannerItems(cached) }.isSuccess) emit(cached)
+        }
+        val data = discoveryRepository.fetchPlanner()
+        check(plannerItems(data).isNotEmpty())
+        if (data.length < 250000) settingsRepository.updateArchivePlanner(data)
+        emit(data)
+      }
+      .flowOn(dispatchersProvider.io)
+
   private val previewCacheMutex = Mutex()
   private var previewFetchJob: Job? = null
   private var customLookupJob: Job? = null
@@ -100,7 +129,6 @@ class DiscoveryViewModel(
 
   init {
     dispatch(DiscoveryEvent.LoadDiscoveryGroups)
-    refreshSubscription()
 
     feedRepository
       .allFeeds()
@@ -149,14 +177,6 @@ class DiscoveryViewModel(
       }
       is DiscoveryEvent.AddCollectionFeeds -> addCollectionFeeds(event.feeds)
       is DiscoveryEvent.LookupCustomFeed -> lookupCustomFeed(event.query)
-      DiscoveryEvent.RefreshSubscription -> refreshSubscription()
-    }
-  }
-
-  private fun refreshSubscription() {
-    viewModelScope.launch {
-      val isSubscribed = billingHandler.isSubscribed()
-      _state.update { it.copy(isSubscribed = isSubscribed) }
     }
   }
 
@@ -170,14 +190,38 @@ class DiscoveryViewModel(
         _state.update { it.copy(isLoading = true) }
       }
 
-      val (groups, rawCollections) =
+      val (otherGroups, standardCollections, archiveGroup) =
         coroutineScope {
           val groupsDeferred = async { discoveryRepository.groups(forceRefresh = forceRefresh) }
           val collectionsDeferred = async {
             discoveryRepository.collections(forceRefresh = forceRefresh)
           }
-          groupsDeferred.await() to collectionsDeferred.await()
+          val archive = async {
+            try {
+              withTimeoutOrNull(5500L) { feedFetcher.discoverArchive().group }
+                ?.also { discoveryRepository.savePublications(it) }
+            } catch (e: CancellationException) {
+              throw e
+            } catch (_: Exception) {
+              null
+            }
+          }
+          Triple(
+            groupsDeferred.await(),
+            collectionsDeferred.await(),
+            archive.await() ?: discoveryRepository.lastPublications(),
+          )
         }
+      val groups = listOf(archiveGroup) + otherGroups.filterNot { it.name == ARCHIVE_NAME }
+      val rawCollections =
+        listOf(
+          DiscoveryCollection(
+            "licht-kreis-archive",
+            ARCHIVE_NAME,
+            "Select all to include new publications during local sync. Remove a channel to stop automatic additions.",
+            archiveGroup.feeds.map { it.link },
+          )
+        ) + standardCollections.filterNot { it.id == "licht-kreis-archive" }
       val resolvedCollections = resolveDiscoveryCollections(rawCollections, groups)
 
       _state.update { current ->
@@ -371,11 +415,6 @@ class DiscoveryViewModel(
       return
     }
 
-    if (!currentState.isSubscribed && currentState.addedFeedCount >= Constants.MAX_FREE_FEEDS) {
-      viewModelScope.launch { _effects.emit(DiscoveryEffect.OpenPaywall) }
-      return
-    }
-
     viewModelScope.launch {
       _state.update {
         it.copy(
@@ -427,14 +466,6 @@ class DiscoveryViewModel(
           !currentState.isFeedAdded(feed) && !currentState.inProgressFeedLinks.contains(key)
         }
     if (feedsToAdd.isEmpty()) return
-
-    if (!currentState.isSubscribed) {
-      val remaining = currentState.remainingFreeFeeds
-      if (remaining == 0 || feedsToAdd.size > remaining) {
-        viewModelScope.launch { _effects.emit(DiscoveryEffect.OpenPaywall) }
-        return
-      }
-    }
 
     viewModelScope.launch {
       val feedKeys = feedsToAdd.map { normalizeFeedLink(it.link) }
@@ -499,6 +530,13 @@ class DiscoveryViewModel(
         }
 
         if (addedCount > 0) {
+          val archive = currentState.selectedCollection?.takeIf { it.id == "licht-kreis-archive" }
+          if (archive != null && failedCount == 0) {
+            val links = archive.feeds.map { it.link }.toSet()
+            val selected = feedsToAdd.map { it.link }.toSet()
+            if (links.all { it in selected || currentState.addedFeedIdFor(it) != null })
+              settingsRepository.followArchive(links)
+          }
           refreshPolicy.updateLastRefreshedAt()
           hasMutatedFeeds = true
         }
@@ -563,12 +601,14 @@ class DiscoveryViewModel(
       markedRecentlyAdded = true
 
       withContext(dispatchersProvider.io) {
-        feedRepository.upsertFeedWithPosts(
-          title = feed.name.ifBlank { feedPayload.name },
-          feedPayload = feedPayload,
-          showWebsiteFavIcon = showWebsiteFavIcon,
-          alwaysFetchSourceArticle = alwaysFetchSourceArticle,
-        )
+        val newId =
+          feedRepository.upsertFeedWithPosts(
+            title = feed.name.ifBlank { feedPayload.name },
+            feedPayload = feedPayload,
+            showWebsiteFavIcon = showWebsiteFavIcon,
+            alwaysFetchSourceArticle = alwaysFetchSourceArticle,
+          )
+        if (archiveLink(feedPayload.link)) groupPublication(newId)
       }
       scheduleClearRecentlyAdded(normalizedKey, resolvedKey)
       FeedAddOutcome.Success

@@ -20,7 +20,6 @@ package dev.sasikanth.rss.reader.onboarding
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.sasikanth.rss.reader.billing.BillingHandler
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
@@ -28,7 +27,7 @@ import me.tatarka.inject.annotations.Inject
 
 @Stable
 @Inject
-class OnboardingViewModel(private val billingHandler: BillingHandler) : ViewModel() {
+class OnboardingViewModel() : ViewModel() {
 
   private val _effects = MutableSharedFlow<OnboardingEffect>()
   val effects = _effects.asSharedFlow()
@@ -40,12 +39,6 @@ class OnboardingViewModel(private val billingHandler: BillingHandler) : ViewMode
   }
 
   private fun getStartedClicked() {
-    viewModelScope.launch {
-      if (billingHandler.isSubscribed()) {
-        _effects.emit(OnboardingEffect.NavigateToAccountSelection)
-      } else {
-        _effects.emit(OnboardingEffect.NavigateToPlans)
-      }
-    }
+    viewModelScope.launch { _effects.emit(OnboardingEffect.NavigateToAccountSelection) }
   }
 }

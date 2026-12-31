@@ -28,8 +28,6 @@ sealed interface Screen : NavKey {
 
   @Serializable data object Onboarding : Screen
 
-  @Serializable data object OnboardingPlans : Screen
-
   @Serializable
   data class Main(val startTab: String? = null) : Screen {
     companion object {
@@ -98,8 +96,6 @@ sealed interface Screen : NavKey {
 
   @Serializable data object NextcloudNewsLogin : Screen
 
-  @Serializable data object Paywall : Screen
-
   @Serializable data object OpmlImport : Screen
 
   @Serializable
@@ -126,6 +122,8 @@ sealed interface Screen : NavKey {
   @Serializable data object MainSettings : Screen
 
   @Serializable data object MainDiscovery : Screen
+
+  @Serializable data object MainPlanner : Screen
 
   @Serializable data object MainInsights : Screen
 }

@@ -21,7 +21,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import dev.sasikanth.rss.reader.core.model.DiscoveryCollection
 import dev.sasikanth.rss.reader.core.model.DiscoveryFeed
 import dev.sasikanth.rss.reader.core.model.DiscoveryGroup
-import dev.sasikanth.rss.reader.utils.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -106,7 +105,6 @@ class DiscoveryCollectionsTest {
         resolvedLinkAliases =
           persistentMapOf("http://old.b.example.com/feed" to "https://b.example.com/feed.xml"),
         addedFeedCount = 17,
-        isSubscribed = false,
       )
 
     assertTrue(baseState.showCollectionsShelf)
@@ -116,11 +114,6 @@ class DiscoveryCollectionsTest {
 
     assertEquals(2, baseState.addedCountForCollection(collection))
     assertTrue(baseState.isCollectionFullyAdded(collection))
-    assertEquals(Constants.MAX_FREE_FEEDS - 17, baseState.remainingFreeFeeds)
-
-    val overFreeCap = baseState.copy(addedFeedCount = Constants.MAX_FREE_FEEDS + 5)
-    assertEquals(0, overFreeCap.remainingFreeFeeds)
-    assertEquals(Int.MAX_VALUE, overFreeCap.copy(isSubscribed = true).remainingFreeFeeds)
   }
 
   @Test

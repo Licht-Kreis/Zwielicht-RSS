@@ -16,7 +16,6 @@ import dev.sasikanth.rss.reader.app.AppInfo
 import dev.sasikanth.rss.reader.app.AppPlatform
 import dev.sasikanth.rss.reader.app.isFoss
 import dev.sasikanth.rss.reader.app.isGoogleDriveSupported
-import dev.sasikanth.rss.reader.billing.BillingHandler
 import dev.sasikanth.rss.reader.core.base.widget.di.WidgetPlatformComponent
 import dev.sasikanth.rss.reader.data.repository.FeedGroupRepository
 import dev.sasikanth.rss.reader.data.repository.FeedRepository
@@ -57,8 +56,6 @@ abstract class ApplicationComponent : SharedApplicationComponent(), WidgetPlatfo
   abstract val newArticleNotifier: NewArticleNotifier
 
   abstract val feedsRefreshInitializer: FeedsRefreshInitializer
-
-  abstract val billingHandler: BillingHandler
 
   abstract val dataStore: DataStore<Preferences>
 
