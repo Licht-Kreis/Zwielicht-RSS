@@ -15,3 +15,13 @@ internal expect val archiveRenderer: Boolean
 @Composable internal expect fun MediaTools(post: ResolvedPost?, media: List<Attachment>, index: Int)
 
 @Composable internal expect fun MutedClip(url: String, modifier: Modifier)
+
+@Composable
+internal expect fun InlineVideoPlayer(
+  url: String,
+  modifier: Modifier = Modifier,
+  videoModifier: Modifier = Modifier,
+  rotationDegrees: Float = 0f,
+  controlsVisible: Boolean = true,
+  onFallback: () -> Unit = {},
+)

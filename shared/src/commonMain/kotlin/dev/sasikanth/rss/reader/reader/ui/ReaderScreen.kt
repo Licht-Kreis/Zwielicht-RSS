@@ -777,7 +777,7 @@ private fun rememberWatchVideoHandler(onPauseAudio: () -> Unit): (String, Boolea
   val coroutineScope = rememberCoroutineScope()
   return remember(videoPlayer, linkHandler, onPauseAudio, coroutineScope) {
     { url, isDirect ->
-      if (isDirect || UrlUtils.isDirectVideoUrl(url)) {
+      if (isDirect || UrlUtils.isDirectVideoUrl(url) || platform is Platform.Android) {
         onPauseAudio()
         videoPlayer.play(url)
       } else {

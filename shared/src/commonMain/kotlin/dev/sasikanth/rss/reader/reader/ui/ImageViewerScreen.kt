@@ -26,6 +26,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -460,7 +461,25 @@ private fun ImageViewerContent(
           }
         }
   ) {
-    Box(modifier = Modifier.fillMaxSize().then(wheelZoomModifier)) {
+    val doubleTapResetModifier =
+      Modifier.pointerInput(zoomableState) {
+        detectTapGestures(
+          onDoubleTap = { offset ->
+            coroutineScope.launch {
+              if (zoomableState.isZoomed) {
+                zoomableState.resetZoom()
+              } else {
+                val targetScale =
+                  (zoomableState.config.minZoom.coerceAtLeast(1f) * 2.5f).coerceAtMost(
+                    zoomableState.config.maxZoom
+                  )
+                zoomableState.zoomTo(scale = targetScale, centroid = offset)
+              }
+            }
+          }
+        )
+      }
+    Box(modifier = Modifier.fillMaxSize().then(wheelZoomModifier).then(doubleTapResetModifier)) {
       zoomablePlugin.compose {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           Image(
@@ -501,31 +520,31 @@ private fun ImageViewerContent(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          if (platform is Platform.Desktop) {
-            val currentScale = zoomableState.transformation.scaleValue
-            val minZoom = zoomableState.config.minZoom
-            val maxZoom = zoomableState.config.maxZoom
-
-            if (zoomableState.isZoomed) {
-              ActionTooltip(label = stringResource(Res.string.imageViewerResetZoom)) {
-                Box(
-                  modifier =
-                    Modifier.height(40.dp)
-                      .clip(CircleShape)
-                      .background(ImageViewerButtonScrim)
-                      .pointerHoverIcon(PointerIcon.Hand)
-                      .clickable { coroutineScope.launch { zoomableState.resetZoom() } }
-                      .padding(horizontal = 12.dp),
-                  contentAlignment = Alignment.Center,
-                ) {
-                  Text(
-                    text = "${(currentScale * 100).roundToInt()}%",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White,
-                  )
-                }
+          val currentScale = zoomableState.transformation.scaleValue
+          if (zoomableState.isZoomed) {
+            ActionTooltip(label = stringResource(Res.string.imageViewerResetZoom)) {
+              Box(
+                modifier =
+                  Modifier.height(40.dp)
+                    .clip(CircleShape)
+                    .background(ImageViewerButtonScrim)
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .clickable { coroutineScope.launch { zoomableState.resetZoom() } }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = "${(currentScale * 100).roundToInt()}%",
+                  style = MaterialTheme.typography.labelLarge,
+                  color = Color.White,
+                )
               }
             }
+          }
+
+          if (platform is Platform.Desktop) {
+            val minZoom = zoomableState.config.minZoom
+            val maxZoom = zoomableState.config.maxZoom
 
             CircularIconButton(
               icon = TwineIcons.Remove,

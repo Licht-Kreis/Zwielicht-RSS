@@ -69,6 +69,10 @@ class AndroidLinkHandler(
 
     try {
       val resolvedLink = UrlUtils.normalizeYouTubeEmbedUrl(link)
+      if (isDirectVideoLink(resolvedLink)) {
+        activity.startActivity(VideoPlayerActivity.createIntent(activity, resolvedLink))
+        return
+      }
       if (UrlUtils.youTubeVideoId(resolvedLink) != null && openInExternalApp(resolvedLink)) return
 
       val browserType = settingsRepository.browserType.first()
@@ -85,8 +89,25 @@ class AndroidLinkHandler(
     }
   }
 
+  override suspend fun openExternalLink(link: String?) {
+    if (link.isNullOrBlank()) return
+
+    try {
+      val resolvedLink = UrlUtils.normalizeYouTubeEmbedUrl(link)
+      openDefaultBrowserIfExists(resolvedLink, useInAppBrowser = false)
+    } catch (e: Exception) {
+      // TODO: Show error if it fails to open URL
+    }
+  }
+
   override suspend fun close() {
     // no-op
+  }
+
+  private fun isDirectVideoLink(url: String): Boolean {
+    val clean = url.substringBefore('#').substringBefore('?').lowercase()
+    val ext = clean.substringAfterLast('.', "")
+    return ext in DIRECT_VIDEO_EXTENSIONS || url.contains("video.twimg.com/", ignoreCase = true)
   }
 
   private fun openDefaultBrowserIfExists(link: String, useInAppBrowser: Boolean) {
@@ -116,5 +137,10 @@ class AndroidLinkHandler(
   private fun openCustomTab(url: String) {
     val intent = CustomTabsIntent.Builder().build()
     intent.launchUrl(activity, url.toUri())
+  }
+
+  private companion object {
+    val DIRECT_VIDEO_EXTENSIONS =
+      setOf("mp4", "m4v", "webm", "mov", "mkv", "avi", "ogv", "ogg", "3gp", "m3u8", "mpd")
   }
 }

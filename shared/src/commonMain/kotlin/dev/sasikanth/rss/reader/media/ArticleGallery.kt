@@ -159,7 +159,13 @@ internal fun GalleryPages(
   val zoomed = remember { mutableStateMapOf<Int, Boolean>() }
   var viewerZoom by remember(pager.settledPage) { mutableFloatStateOf(1f) }
   var viewerAngle by remember(pager.settledPage) { mutableFloatStateOf(0f) }
+  var resetNonce by remember(pager.settledPage) { mutableIntStateOf(0) }
   var feedback by remember { mutableStateOf<String?>(null) }
+  var fallbackVideoUrls by remember { mutableStateOf(setOf<String>()) }
+  var videoControlsVisible by remember { mutableStateOf(true) }
+  LaunchedEffect(current) {
+    videoControlsVisible = true
+  }
   val favorites = remember { mutableStateMapOf<String, Boolean>() }
   val isFav = favorites[activeEntry.url] == true
   var fileMeta by remember(activeEntry.url) { mutableStateOf<MediaFileMeta?>(null) }
@@ -258,80 +264,80 @@ internal fun GalleryPages(
           ),
     ) { page ->
       val entry = media[page]
-      val transformMod =
-        if (page == current) {
-          Modifier.graphicsLayer {
+      DisposableEffect(page) { onDispose { zoomed.remove(page) } }
+      var panX by remember(page) { mutableFloatStateOf(0f) }
+      var panY by remember(page) { mutableFloatStateOf(0f) }
+      val isPageZoomed = page == current && viewerZoom > 1.01f
+      LaunchedEffect(isPageZoomed, resetNonce) {
+        zoomed[page] = isPageZoomed
+        if (!isPageZoomed) {
+          panX = 0f
+          panY = 0f
+        }
+      }
+      LaunchedEffect(resetNonce) {
+        if (page == current && resetNonce > 0) {
+          panX = 0f
+          panY = 0f
+        }
+      }
+      val isPlayingInline =
+        entry.video &&
+          page == pager.settledPage &&
+          !pager.isScrollInProgress &&
+          entry.url !in fallbackVideoUrls
+      val mediaTransformMod =
+        Modifier.graphicsLayer {
+          if (page == current) {
             scaleX = animZoom
             scaleY = animZoom
             rotationZ = animAngle
+            translationX = panX
+            translationY = panY
             if (isMetro) {
               cameraDistance = 16f * density
             }
           }
-        } else {
-          Modifier
         }
-      if (entry.video) {
-        Box(Modifier.fillMaxSize().then(transformMod)) {
-          Preview(entry, page, media.size, Modifier.fillMaxSize()) { play(entry.asVideo()) }
-          if (autoplay && page == pager.settledPage && !pager.isScrollInProgress) {
-            MutedClip(entry.url, Modifier.fillMaxSize().clickable { play(entry.asVideo()) })
-          }
-        }
-      } else {
-        DisposableEffect(page) { onDispose { zoomed.remove(page) } }
-        var panX by remember(page) { mutableFloatStateOf(0f) }
-        var panY by remember(page) { mutableFloatStateOf(0f) }
-        val isPageZoomed = page == current && viewerZoom > 1.01f
-        LaunchedEffect(isPageZoomed) {
-          zoomed[page] = isPageZoomed
-          if (!isPageZoomed) {
-            panX = 0f
-            panY = 0f
-          }
-        }
-        Box(
-          modifier =
-            Modifier.fillMaxSize()
-              .pointerInput(page, current) {
-                detectTapGestures(
-                  onDoubleTap = {
-                    if (page == current) {
-                      if (viewerZoom > 1.01f) {
-                        viewerZoom = 1f
+      Box(
+        modifier =
+          Modifier.fillMaxSize()
+            .pointerInput(page, current, isPlayingInline) {
+              var lastTapUpTimeMs = 0L
+              val doubleTapTimeoutMs = viewConfiguration.doubleTapTimeoutMillis
+              val touchSlop = viewConfiguration.touchSlop
+              awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val downPos = down.position
+                val downTimeMs = down.uptimeMillis
+                var totalMove = 0f
+                var isMultiTouch = false
+                var upTimeMs = downTimeMs
+                do {
+                  val event = awaitPointerEvent()
+                  val pressedChanges = event.changes.filter { it.pressed }
+                  val pressedCount = pressedChanges.size
+                  if (page == current) {
+                    if (pressedCount >= 2) {
+                      isMultiTouch = true
+                      val zoomChange = event.calculateZoom()
+                      val panChange = event.calculatePan()
+                      val nextZoom = (viewerZoom * zoomChange).coerceIn(0.5f, 4f)
+                      viewerZoom = nextZoom
+                      if (nextZoom > 1.01f) {
+                        val maxX = size.width * (nextZoom - 1f) * 0.6f
+                        val maxY = size.height * (nextZoom - 1f) * 0.6f
+                        panX = (panX + panChange.x).coerceIn(-maxX, maxX)
+                        panY = (panY + panChange.y).coerceIn(-maxY, maxY)
+                      } else {
                         panX = 0f
                         panY = 0f
-                      } else {
-                        viewerZoom = 2.5f
                       }
-                    }
-                  }
-                )
-              }
-              .pointerInput(page, current) {
-                awaitEachGesture {
-                  awaitFirstDown(requireUnconsumed = false)
-                  do {
-                    val event = awaitPointerEvent()
-                    val pressedCount = event.changes.count { it.pressed }
-                    if (page == current) {
-                      if (pressedCount >= 2) {
-                        val zoomChange = event.calculateZoom()
-                        val panChange = event.calculatePan()
-                        val nextZoom = (viewerZoom * zoomChange).coerceIn(0.5f, 4f)
-                        viewerZoom = nextZoom
-                        if (nextZoom > 1.01f) {
-                          val maxX = size.width * (nextZoom - 1f) * 0.6f
-                          val maxY = size.height * (nextZoom - 1f) * 0.6f
-                          panX = (panX + panChange.x).coerceIn(-maxX, maxX)
-                          panY = (panY + panChange.y).coerceIn(-maxY, maxY)
-                        } else {
-                          panX = 0f
-                          panY = 0f
-                        }
-                        event.changes.forEach { if (it.pressed) it.consume() }
-                      } else if (pressedCount == 1 && viewerZoom > 1.01f) {
-                        val panChange = event.calculatePan()
+                      event.changes.forEach { if (it.pressed) it.consume() }
+                    } else if (pressedCount == 1) {
+                      val panChange = event.calculatePan()
+                      totalMove += kotlin.math.hypot(panChange.x, panChange.y)
+                      if (viewerZoom > 1.01f && totalMove > touchSlop * 0.5f) {
                         val maxX = size.width * (viewerZoom - 1f) * 0.6f
                         val maxY = size.height * (viewerZoom - 1f) * 0.6f
                         panX = (panX + panChange.x).coerceIn(-maxX, maxX)
@@ -339,29 +345,93 @@ internal fun GalleryPages(
                         event.changes.forEach { if (it.pressed) it.consume() }
                       }
                     }
-                  } while (event.changes.any { it.pressed })
+                  }
+                  event.changes.firstOrNull()?.let { upTimeMs = it.uptimeMillis }
+                } while (pressedCount > 0)
+
+                if (
+                  page == current &&
+                    !isMultiTouch &&
+                    totalMove <= touchSlop &&
+                    (upTimeMs - downTimeMs) < 350L
+                ) {
+                  if (lastTapUpTimeMs > 0L && (upTimeMs - lastTapUpTimeMs) <= doubleTapTimeoutMs) {
+                    lastTapUpTimeMs = 0L
+                    val angleNorm = ((viewerAngle % 360f) + 360f) % 360f
+                    val needsReset =
+                      viewerZoom > 1.01f ||
+                        viewerZoom < 0.99f ||
+                        kotlin.math.abs(panX) > 2f ||
+                        kotlin.math.abs(panY) > 2f ||
+                        angleNorm > 0.5f
+                    if (needsReset) {
+                      viewerZoom = 1f
+                      viewerAngle = 0f
+                      panX = 0f
+                      panY = 0f
+                      resetNonce++
+                      feedback = "Reset view"
+                    } else {
+                      viewerZoom = 2.5f
+                      val maxX = size.width * (2.5f - 1f) * 0.5f
+                      val maxY = size.height * (2.5f - 1f) * 0.5f
+                      panX = ((size.width * 0.5f - downPos.x) * 1.2f).coerceIn(-maxX, maxX)
+                      panY = ((size.height * 0.5f - downPos.y) * 1.2f).coerceIn(-maxY, maxY)
+                    }
+                  } else {
+                    lastTapUpTimeMs = upTimeMs
+                    if (isPlayingInline) {
+                      videoControlsVisible = !videoControlsVisible
+                    }
+                  }
+                } else if (totalMove > touchSlop || isMultiTouch) {
+                  lastTapUpTimeMs = 0L
                 }
-              },
-          contentAlignment = Alignment.Center,
-        ) {
+              }
+            },
+        contentAlignment = Alignment.Center,
+      ) {
+        if (entry.video) {
+          if (isPlayingInline) {
+            Box(Modifier.fillMaxSize()) {
+              entry.preview
+                ?.takeIf { it.isNotBlank() }
+                ?.let { posterUrl ->
+                  AsyncImage(
+                    url = posterUrl,
+                    contentDescription = entry.alt.ifBlank { mediaLabel(entry, page, media.size) },
+                    contentScale = ContentScale.Fit,
+                    size = Size(2048, 2048),
+                    modifier = Modifier.fillMaxSize().then(mediaTransformMod),
+                  )
+                }
+              InlineVideoPlayer(
+                url = entry.url,
+                modifier = Modifier.fillMaxSize(),
+                videoModifier = mediaTransformMod,
+                rotationDegrees = animAngle,
+                controlsVisible = videoControlsVisible,
+                onFallback = {
+                  fallbackVideoUrls = fallbackVideoUrls + entry.url
+                  play(entry.asVideo())
+                },
+              )
+            }
+          } else {
+            Box(Modifier.fillMaxSize().then(mediaTransformMod)) {
+              Preview(entry, page, media.size, Modifier.fillMaxSize()) {
+                fallbackVideoUrls = fallbackVideoUrls - entry.url
+                videoControlsVisible = true
+              }
+            }
+          }
+        } else {
           AsyncImage(
             url = entry.url,
             contentDescription = entry.alt.ifBlank { mediaLabel(entry, page, media.size) },
             contentScale = ContentScale.Fit,
             size = Size(2048, 2048),
-            modifier =
-              Modifier.fillMaxSize().graphicsLayer {
-                if (page == current) {
-                  scaleX = animZoom
-                  scaleY = animZoom
-                  rotationZ = animAngle
-                  translationX = panX
-                  translationY = panY
-                  if (isMetro) {
-                    cameraDistance = 16f * density
-                  }
-                }
-              },
+            modifier = Modifier.fillMaxSize().then(mediaTransformMod),
           )
         }
       }
@@ -429,7 +499,7 @@ internal fun GalleryPages(
       ) {
         Icon(TwineIcons.CopyLink, "Copy link", tint = Color.White)
       }
-      IconButton(onClick = { scope.launch { links.openLink(activeEntry.url) } }) {
+      IconButton(onClick = { scope.launch { links.openExternalLink(activeEntry.url) } }) {
         Icon(TwineIcons.Website, "Open original", tint = Color.White)
       }
     }
@@ -500,6 +570,8 @@ internal fun GalleryPages(
               .clickable {
                 viewerZoom = 1f
                 viewerAngle = 0f
+                resetNonce++
+                feedback = "Reset view"
               }
               .padding(horizontal = 10.dp, vertical = 5.dp),
         )

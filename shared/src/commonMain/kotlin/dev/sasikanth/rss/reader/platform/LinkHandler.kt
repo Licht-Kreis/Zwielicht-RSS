@@ -33,6 +33,10 @@ interface LinkHandler {
 
   suspend fun openLink(link: String?, useInAppBrowser: Boolean = false)
 
+  suspend fun openExternalLink(link: String?) {
+    openLink(link, useInAppBrowser = false)
+  }
+
   suspend fun close()
 }
 

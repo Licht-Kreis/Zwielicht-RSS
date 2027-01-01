@@ -32,3 +32,6 @@ core/network/http_requests/http-client.private.env.json
 gradle.xml
 *.iml
 .idea/runConfigurations/
+keystore.properties
+*.jks
+*.keystore

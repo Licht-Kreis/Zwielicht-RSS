@@ -85,6 +85,7 @@ import dev.sasikanth.rss.reader.components.image.AsyncImage
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
 import dev.sasikanth.rss.reader.media.LocalVisuals
 import dev.sasikanth.rss.reader.platform.LocalLinkHandler
+import dev.sasikanth.rss.reader.platform.LocalVideoPlayer
 import dev.sasikanth.rss.reader.reader.resolvePostListImageUrl
 import dev.sasikanth.rss.reader.resources.icons.Bookmark
 import dev.sasikanth.rss.reader.resources.icons.Bookmarked
@@ -253,6 +254,7 @@ private fun MasonryPostCard(
   val blockImages = LocalBlockImage.current
   val haptics = LocalHapticFeedback.current
   val linkHandler = LocalLinkHandler.current
+  val videoPlayer = LocalVideoPlayer.current
   val scope = rememberCoroutineScope()
 
   val imageUrl =
@@ -330,12 +332,15 @@ private fun MasonryPostCard(
               }
         ) {
           val previewUrl = imageUrl ?: firstVideo?.preview ?: firstPhoto?.url
+          if (shouldPlayInlineVideo) {
+            Box(modifier = Modifier.matchParentSize().background(Color.Black))
+          }
           if (!previewUrl.isNullOrBlank()) {
             AsyncImage(
               url = previewUrl,
               contentDescription = post.title,
               modifier = Modifier.fillMaxSize(),
-              contentScale = ContentScale.Crop,
+              contentScale = if (shouldPlayInlineVideo) ContentScale.Fit else ContentScale.Crop,
               size = Size(540, 720),
             )
           }
@@ -474,7 +479,7 @@ private fun MasonryPostCard(
         initial = 0,
         select = {},
         close = { showLightbox = false },
-        play = { video -> scope.launch { linkHandler.openLink(video.src) } },
+        play = { video -> videoPlayer.play(video.src) },
       )
     }
   }
@@ -496,6 +501,7 @@ private fun SquarePostCard(
   val blockImages = LocalBlockImage.current
   val haptics = LocalHapticFeedback.current
   val linkHandler = LocalLinkHandler.current
+  val videoPlayer = LocalVideoPlayer.current
   val scope = rememberCoroutineScope()
 
   val imageUrl =
@@ -570,12 +576,15 @@ private fun SquarePostCard(
       ) {
         if (showImage) {
           val previewUrl = imageUrl ?: firstVideo?.preview ?: firstPhoto?.url
+          if (shouldPlayInlineVideo) {
+            Box(modifier = Modifier.matchParentSize().background(Color.Black))
+          }
           if (!previewUrl.isNullOrBlank()) {
             AsyncImage(
               url = previewUrl,
               contentDescription = post.title,
               modifier = Modifier.fillMaxSize(),
-              contentScale = ContentScale.Crop,
+              contentScale = if (shouldPlayInlineVideo) ContentScale.Fit else ContentScale.Crop,
               size = Size(480, 480),
             )
           }
@@ -738,7 +747,7 @@ private fun SquarePostCard(
         initial = 0,
         select = {},
         close = { showLightbox = false },
-        play = { video -> scope.launch { linkHandler.openLink(video.src) } },
+        play = { video -> videoPlayer.play(video.src) },
       )
     }
   }

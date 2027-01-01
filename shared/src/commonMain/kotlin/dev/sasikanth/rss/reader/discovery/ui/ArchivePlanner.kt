@@ -36,6 +36,7 @@ import dev.sasikanth.rss.reader.components.image.AsyncImage
 import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
 import dev.sasikanth.rss.reader.core.network.zwielicht.*
 import dev.sasikanth.rss.reader.media.LocalVisuals
+import dev.sasikanth.rss.reader.media.siteSceneActive
 import dev.sasikanth.rss.reader.platform.LocalLinkHandler
 import dev.sasikanth.rss.reader.resources.icons.ArrowBack
 import dev.sasikanth.rss.reader.resources.icons.CalendarClock
@@ -74,6 +75,22 @@ private object PlannerMemoryCache {
   var updated: String = ""
   var bannerSchedule: BannerSchedule = BannerSchedule()
   var entriesByRegion: MutableMap<String, List<PlannerItem>> = mutableMapOf()
+  var redeemedCodes: MutableSet<String> = mutableSetOf()
+}
+
+private fun formatPlannerUpdated(raw: String): String {
+  if (raw.isBlank()) return ""
+  return runCatching {
+    val instant = Instant.parse(raw)
+    val local = instant.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+    val hh = local.hour.toString().padStart(2, '0')
+    val mm = local.minute.toString().padStart(2, '0')
+    val mon = local.month.number.toString().padStart(2, '0')
+    val day = local.day.toString().padStart(2, '0')
+    "${local.year}-$mon-$day $hh:$mm"
+  }.getOrElse {
+    raw.substringBefore(".").replace("T", " ")
+  }
 }
 
 
@@ -105,11 +122,16 @@ internal fun ArchivePlannerScreen(
     }
   }
   val colors = AppTheme.colorScheme
-  val visuals = LocalVisuals.current
-  val hasScene = visuals.supportsScene && visuals.options.scene
+  val hasScene = siteSceneActive()
+  val isDark = AppTheme.isDark
   Surface(
     modifier = modifier.fillMaxSize(),
-    color = if (hasScene) colors.surfaceContainerLowest.copy(alpha = 0.94f) else colors.surfaceContainerLowest,
+    color =
+      when {
+        !hasScene -> colors.surfaceContainerLowest
+        isDark -> Color.Black.copy(alpha = 0.24f)
+        else -> colors.surfaceContainerLowest.copy(alpha = 0.48f)
+      },
     contentColor = colors.onSurface,
   ) {
     ArchivePlannerContent(
@@ -178,7 +200,19 @@ private fun ArchivePlannerContent(
   var failed by remember { mutableStateOf(false) }
   var bannersFailed by remember { mutableStateOf(false) }
   var loading by remember { mutableStateOf(PlannerMemoryCache.data.isEmpty()) }
-  val redeemed = remember { mutableStateMapOf<String, Boolean>() }
+  val kvStore = rememberArchiveKvStore()
+  var showHealthDialog by remember { mutableStateOf(false) }
+  var showShareDialog by remember { mutableStateOf(false) }
+  var showBackupDialog by remember { mutableStateOf(false) }
+  val redeemed = remember {
+    mutableStateMapOf<String, Boolean>().apply {
+      if (PlannerMemoryCache.redeemedCodes.isEmpty()) {
+        val saved = decodeArchiveStringSet(kvStore.read(REDEEMED_CODES_STORAGE_KEY))
+        PlannerMemoryCache.redeemedCodes.addAll(saved)
+      }
+      PlannerMemoryCache.redeemedCodes.forEach { put(it, true) }
+    }
+  }
 
   LaunchedEffect(retry) {
     val forceRefresh = retry > 0
@@ -284,7 +318,7 @@ private fun ArchivePlannerContent(
         )
         Text(
           text =
-            if (updated.isNotBlank()) "Updated $updated · Local time"
+            if (updated.isNotBlank()) "Updated ${formatPlannerUpdated(updated)} · Local time"
             else "Events, redeem codes & native banners",
           style = MaterialTheme.typography.bodySmall,
           color = colors.onSurfaceVariant,
@@ -296,6 +330,63 @@ private fun ArchivePlannerContent(
       if (showDoneButton) {
         TextButton(onClick = onDismiss) { Text("Done", color = colors.primary) }
       }
+    }
+
+    if (loading) {
+      LinearProgressIndicator(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        color = colors.primary,
+        trackColor = colors.surfaceContainerHighest.copy(alpha = 0.45f),
+      )
+    }
+
+    if (showHealthDialog) {
+      ArchiveHealthDialog(
+        plannerUpdated = formatPlannerUpdated(updated),
+        plannerFailed = failed,
+        bannersFailed = bannersFailed,
+        entries = entries,
+        bannerSchedule = bannerSchedule,
+        redeemedCount = redeemed.size,
+        onRecheck = { retry++ },
+        onDismiss = { showHealthDialog = false },
+      )
+    }
+    if (showShareDialog) {
+      ArchiveShareCardDialog(
+        selectedGame = selectedGame,
+        tab = tab,
+        plannerUpdated = formatPlannerUpdated(updated),
+        entries = entries,
+        bannerSchedule = bannerSchedule,
+        onDismiss = { showShareDialog = false },
+      )
+    }
+    if (showBackupDialog) {
+      ArchiveStateBackupDialog(
+        redeemedCodes = PlannerMemoryCache.redeemedCodes.toSet(),
+        updatedIso = updated,
+        onImportCodes = { imported ->
+          PlannerMemoryCache.redeemedCodes.addAll(imported)
+          imported.forEach { redeemed[it] = true }
+          kvStore.write(
+            REDEEMED_CODES_STORAGE_KEY,
+            encodeArchiveStringSet(PlannerMemoryCache.redeemedCodes),
+          )
+        },
+        onDismiss = { showBackupDialog = false },
+      )
+    }
+
+    // Compact utility actions matching website (#health, #share-dialog, #export-state/#import-state)
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      TextButton(onClick = { showHealthDialog = true }) { Text("Health") }
+      TextButton(onClick = { showShareDialog = true }) { Text("Share card") }
+      TextButton(onClick = { showBackupDialog = true }) { Text("Backup / Import") }
     }
 
     // Primary tabs: Events | Codes | Banners
@@ -323,8 +414,14 @@ private fun ArchivePlannerContent(
                 showPast = false
               },
         ) {
+          val tabCount =
+            when (option) {
+              PlannerTab.Events -> entries.count { it.tab == PlannerTab.Events }
+              PlannerTab.Codes -> entries.count { it.tab == PlannerTab.Codes }
+              PlannerTab.Banners -> bannerSchedule.banners.size
+            }
           Text(
-            text = option.name,
+            text = if (tabCount > 0) "${option.name} ($tabCount)" else option.name,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
@@ -579,8 +676,17 @@ private fun ArchivePlannerContent(
                   isRedeemed = redeemed[item.key] == true,
                   isExpired = item.ended(now),
                   onToggleRedeemed = {
-                    if (redeemed[item.key] == true) redeemed.remove(item.key)
-                    else redeemed[item.key] = true
+                    if (redeemed[item.key] == true) {
+                      redeemed.remove(item.key)
+                      PlannerMemoryCache.redeemedCodes.remove(item.key)
+                    } else {
+                      redeemed[item.key] = true
+                      PlannerMemoryCache.redeemedCodes.add(item.key)
+                    }
+                    kvStore.write(
+                      REDEEMED_CODES_STORAGE_KEY,
+                      encodeArchiveStringSet(PlannerMemoryCache.redeemedCodes),
+                    )
                   },
                 )
               }
@@ -598,8 +704,17 @@ private fun ArchivePlannerContent(
                         isRedeemed = redeemed[item.key] == true,
                         isExpired = item.ended(now),
                         onToggleRedeemed = {
-                          if (redeemed[item.key] == true) redeemed.remove(item.key)
-                          else redeemed[item.key] = true
+                          if (redeemed[item.key] == true) {
+                            redeemed.remove(item.key)
+                            PlannerMemoryCache.redeemedCodes.remove(item.key)
+                          } else {
+                            redeemed[item.key] = true
+                            PlannerMemoryCache.redeemedCodes.add(item.key)
+                          }
+                          kvStore.write(
+                            REDEEMED_CODES_STORAGE_KEY,
+                            encodeArchiveStringSet(PlannerMemoryCache.redeemedCodes),
+                          )
                         },
                       )
                     }

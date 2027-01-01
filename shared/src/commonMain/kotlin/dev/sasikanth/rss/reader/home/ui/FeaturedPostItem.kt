@@ -56,6 +56,7 @@ import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
 import dev.sasikanth.rss.reader.media.GalleryPages
 import dev.sasikanth.rss.reader.media.rememberAttachments
 import dev.sasikanth.rss.reader.platform.LocalLinkHandler
+import dev.sasikanth.rss.reader.platform.LocalVideoPlayer
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.number
@@ -95,6 +96,7 @@ internal fun FeaturedPostItem(
   val attachments = rememberAttachments(item)
   val scope = rememberCoroutineScope()
   val linkHandler = LocalLinkHandler.current
+  val videoPlayer = LocalVideoPlayer.current
   val readAlpha =
     rememberLazyAnimatedFloat(
       key = item.id,
@@ -303,7 +305,7 @@ internal fun FeaturedPostItem(
         initial = 0,
         select = {},
         close = { showLightbox = false },
-        play = { video -> scope.launch { linkHandler.openLink(video.src) } },
+        play = { video -> videoPlayer.play(video.src) },
       )
     }
   }
