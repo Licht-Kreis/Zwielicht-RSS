@@ -115,10 +115,16 @@ internal fun AppTheme(
           titleLarge = typography.titleLarge.copy(fontWeight = weight),
         )
     }
-  CompositionLocalProvider(LocalIsDarkTheme provides useDarkTheme, LocalPreset provides variant) {
+  CompositionLocalProvider(LocalIsDarkTheme provides useDarkTheme, LocalPreset provides variant, LocalActiveThemeVariant provides variant) {
     MaterialTheme(
       colorScheme = material,
-      motionScheme = if (isEInkMode) EInkMotionScheme else TwineMotionScheme,
+      motionScheme =
+        when {
+          isEInkMode -> EInkMotionScheme
+          variant == ThemeVariant.Metro -> MetroMotionScheme
+          variant == ThemeVariant.Fluent -> FluentMotionScheme
+          else -> TwineMotionScheme
+        },
       shapes =
         when (variant) {
           ThemeVariant.Metro -> MetroShapes

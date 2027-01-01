@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed as staggeredItemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -117,9 +120,17 @@ internal fun PostsMasonryGrid(
   val bottomPadding =
     PINNED_SOURCES_BOTTOM_BAR_HEIGHT + 120.dp + paddingValues.calculateBottomPadding()
 
-  LazyVerticalStaggeredGrid(
-    columns = StaggeredGridCells.Adaptive(minSize = 168.dp),
-    modifier = modifier.fillMaxSize(),
+  // Key grid + state on explicit laneCount so Compose never reuses a wider lane cache
+  // (fixes ArrayIndexOutOfBoundsException when dual-pane/resize drops 3 -> 2 columns).
+  BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    val availableWidth = maxWidth - 24.dp - DesktopScrollbarContentEndPadding
+    val laneCount = (availableWidth / 178.dp).toInt().coerceAtLeast(1)
+    key(laneCount) {
+      val gridState = rememberLazyStaggeredGridState()
+      LazyVerticalStaggeredGrid(
+        state = gridState,
+        columns = StaggeredGridCells.Fixed(laneCount),
+        modifier = Modifier.fillMaxSize(),
     contentPadding =
       PaddingValues(
         start = 12.dp,
@@ -155,6 +166,8 @@ internal fun PostsMasonryGrid(
           onBookmarkClick = { onPostBookmarkClick(post) },
           onToggleRead = { onToggleRead(post.id, !post.read) },
         )
+      }
+    }
       }
     }
   }
@@ -922,19 +935,27 @@ internal fun ArchiveFilteredEmptyState(
  * Subtle fade + small upward slide entrance animation, intentionally capped at the first
  * [MAX_SUBTLE_ENTRANCE_CARDS] cards per Zwielicht-RSS UI preferences.
  */
+private var archiveEntrancePlayed = false
+
 @Composable
 private fun Modifier.subtleCardEntrance(index: Int): Modifier {
-  if (index >= MAX_SUBTLE_ENTRANCE_CARDS) return this
+  if (archiveEntrancePlayed || index >= MAX_SUBTLE_ENTRANCE_CARDS) return this
   val progress = remember { Animatable(0f) }
   LaunchedEffect(Unit) {
     progress.animateTo(
       targetValue = 1f,
-      animationSpec = tween(durationMillis = 220, delayMillis = index * 28),
+      animationSpec = tween(durationMillis = 200, delayMillis = index * 22),
     )
+    if (index == 0) {
+      archiveEntrancePlayed = true
+    }
   }
   return this.graphicsLayer {
-    alpha = 0.25f + (0.75f * progress.value)
-    translationY = (1f - progress.value) * 14f
+    val p = progress.value
+    if (p < 0.999f) {
+      alpha = 0.35f + (0.65f * p)
+      translationY = (1f - p) * 10f
+    }
   }
 }
 

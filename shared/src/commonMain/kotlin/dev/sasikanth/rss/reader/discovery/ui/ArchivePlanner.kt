@@ -50,7 +50,10 @@ import dev.sasikanth.rss.reader.utils.toClipEntry
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -64,6 +67,15 @@ import kotlinx.datetime.toLocalDateTime
 
 private const val FULL_BANNERS_URL = "https://licht-kreis.github.io/archive/banners/"
 private const val SILVER_PALACE_REDEEM_URL = "https://silverpalace.elementagames.com/special/gift/"
+
+private object PlannerMemoryCache {
+  var data: String = ""
+  var bannersRaw: String = ""
+  var updated: String = ""
+  var bannerSchedule: BannerSchedule = BannerSchedule()
+  var entriesByRegion: MutableMap<String, List<PlannerItem>> = mutableMapOf()
+}
+
 
 @Composable
 internal fun PlannerEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -93,9 +105,11 @@ internal fun ArchivePlannerScreen(
     }
   }
   val colors = AppTheme.colorScheme
+  val visuals = LocalVisuals.current
+  val hasScene = visuals.supportsScene && visuals.options.scene
   Surface(
     modifier = modifier.fillMaxSize(),
-    color = Color.Transparent,
+    color = if (hasScene) colors.surfaceContainerLowest.copy(alpha = 0.94f) else colors.surfaceContainerLowest,
     contentColor = colors.onSurface,
   ) {
     ArchivePlannerContent(
@@ -155,35 +169,63 @@ private fun ArchivePlannerContent(
   var codeFilter by rememberSaveable { mutableStateOf("all") }
   var bannerKind by rememberSaveable { mutableStateOf("character") }
   var showPast by rememberSaveable { mutableStateOf(false) }
-  var data by remember { mutableStateOf("") }
-  var bannersRaw by remember { mutableStateOf("") }
+  var data by remember { mutableStateOf(PlannerMemoryCache.data) }
+  var bannersRaw by remember { mutableStateOf(PlannerMemoryCache.bannersRaw) }
+  var updated by remember { mutableStateOf(PlannerMemoryCache.updated) }
+  var bannerSchedule by remember { mutableStateOf(PlannerMemoryCache.bannerSchedule) }
+  var entries by remember { mutableStateOf(PlannerMemoryCache.entriesByRegion[region].orEmpty()) }
   var retry by remember { mutableIntStateOf(0) }
   var failed by remember { mutableStateOf(false) }
   var bannersFailed by remember { mutableStateOf(false) }
-  var loading by remember { mutableStateOf(true) }
+  var loading by remember { mutableStateOf(PlannerMemoryCache.data.isEmpty()) }
   val redeemed = remember { mutableStateMapOf<String, Boolean>() }
 
   LaunchedEffect(retry) {
+    val forceRefresh = retry > 0
+    if (!forceRefresh && PlannerMemoryCache.data.isNotEmpty() && PlannerMemoryCache.bannersRaw.isNotEmpty()) {
+      loading = false
+      return@LaunchedEffect
+    }
     loading = true
     failed = false
     bannersFailed = false
     try {
-      launch {
-        try {
-          load().collect { data = it }
-        } catch (e: CancellationException) {
-          throw e
-        } catch (_: Throwable) {
-          failed = true
+      coroutineScope {
+        launch {
+          try {
+            load().collect { raw ->
+              data = raw
+              PlannerMemoryCache.data = raw
+              val parsedUpdated =
+                withContext(Dispatchers.Default) {
+                  runCatching { plannerUpdatedDate(raw) }.getOrDefault("")
+                }
+              updated = parsedUpdated
+              PlannerMemoryCache.updated = parsedUpdated
+              PlannerMemoryCache.entriesByRegion.clear()
+            }
+          } catch (e: CancellationException) {
+            throw e
+          } catch (_: Throwable) {
+            failed = true
+          }
         }
-      }
-      launch {
-        try {
-          bannersRaw = fetchBannersDataDefault()
-        } catch (e: CancellationException) {
-          throw e
-        } catch (_: Throwable) {
-          bannersFailed = true
+        launch {
+          try {
+            val rawBanners = fetchBannersDataDefault()
+            bannersRaw = rawBanners
+            PlannerMemoryCache.bannersRaw = rawBanners
+            val parsedBanners =
+              withContext(Dispatchers.Default) {
+                runCatching { parseBannerSchedule(rawBanners) }.getOrDefault(BannerSchedule())
+              }
+            bannerSchedule = parsedBanners
+            PlannerMemoryCache.bannerSchedule = parsedBanners
+          } catch (e: CancellationException) {
+            throw e
+          } catch (_: Throwable) {
+            bannersFailed = true
+          }
         }
       }
     } finally {
@@ -191,26 +233,29 @@ private fun ArchivePlannerContent(
     }
   }
 
+  LaunchedEffect(data, region) {
+    if (data.isEmpty()) {
+      entries = emptyList()
+      return@LaunchedEffect
+    }
+    val cached = PlannerMemoryCache.entriesByRegion[region]
+    if (cached != null) {
+      entries = cached
+      return@LaunchedEffect
+    }
+    val parsed =
+      withContext(Dispatchers.Default) {
+        runCatching { plannerItems(data, region) }.getOrDefault(emptyList())
+      }
+    PlannerMemoryCache.entriesByRegion[region] = parsed
+    entries = parsed
+  }
+
   val today = remember {
     Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
   }
   var displayedMonth by remember { mutableStateOf(LocalDate(today.year, today.month, 1)) }
   var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
-
-  val entries =
-    remember(data, region) {
-      if (data.isEmpty()) emptyList()
-      else runCatching { plannerItems(data, region) }.getOrDefault(emptyList())
-    }
-  val updated =
-    remember(data) {
-      if (data.isEmpty()) ""
-      else runCatching { plannerUpdatedDate(data) }.getOrDefault("")
-    }
-  val bannerSchedule =
-    remember(bannersRaw) {
-      runCatching { parseBannerSchedule(bannersRaw) }.getOrDefault(BannerSchedule())
-    }
   val games =
     remember(entries, bannerSchedule, tab) {
       if (tab == PlannerTab.Banners && bannerSchedule.banners.isNotEmpty()) {
