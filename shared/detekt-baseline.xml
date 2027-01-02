@@ -1,0 +1,38 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComposableParamOrder:ArchiveActivityDialog.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun ArchiveActivityDialog</ID>
+    <ID>ComposableParamOrder:ArchiveFeedGrid.kt:@Composable private fun CardQuickActionsRow</ID>
+    <ID>ComposableParamOrder:ArchivePlanner.kt:@Composable internal fun ArchivePlannerScreen</ID>
+    <ID>ComposableParamOrder:ArchivePlanner.kt:@Composable private fun ArchivePlannerContent</ID>
+    <ID>ComposableParamOrder:DiscoveryScreen.kt:@Composable internal fun DiscoveryContent</ID>
+    <ID>ComposableParamOrder:HomeFeedBody.kt:@Composable internal fun HomeFeedBody</ID>
+    <ID>ComposableParamOrder:HomeTopAppBar.kt:@Composable internal fun HomeTopAppBar</ID>
+    <ID>ComposableParamOrder:PostList.kt:@OptIn(FlowPreview::class) @Composable internal fun PostsList</ID>
+    <ID>ComposableParamOrder:PostsPreferencesSheet.kt:@Composable internal fun PostsPreferencesPopover</ID>
+    <ID>ComposableParamOrder:PostsPreferencesSheet.kt:@OptIn(ExperimentalLayoutApi::class) @Composable private fun PostsPreferencesContent</ID>
+    <ID>ComposableParamOrder:PostsPreferencesSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun PostsPreferencesSheet</ID>
+    <ID>ComposableParamOrder:SettingsAppearanceScreen.kt:@Composable internal fun SettingsAppearanceContent</ID>
+    <ID>ComposableParamOrder:SettingsAppearanceScreen.kt:@Composable internal fun SettingsAppearanceScreen</ID>
+    <ID>CompositionLocalAllowlist:AppTheme.kt:private val LocalPreset = compositionLocalOf&lt;ThemeVariant?&gt; { null }</ID>
+    <ID>CompositionLocalAllowlist:InlineAutoplayCoordinator.kt:internal val LocalInlineAutoplay = staticCompositionLocalOf&lt;InlineAutoplayCoordinator?&gt; { null }</ID>
+    <ID>CompositionLocalAllowlist:InlineAutoplayCoordinator.kt:internal val LocalInlineAutoplayEnabled = staticCompositionLocalOf { false }</ID>
+    <ID>CompositionLocalAllowlist:MediaLibrary.kt:internal val LocalLibrary = staticCompositionLocalOf&lt;MediaLibrary?&gt; { null }</ID>
+    <ID>CompositionLocalAllowlist:MediaLibrary.kt:internal val LocalVisuals = compositionLocalOf { Visuals(VisualOptions(), ThemeVariant.Dynamic) {} }</ID>
+    <ID>CompositionLocalAllowlist:MediaPlatform.kt:internal val LocalBrowsePosts = staticCompositionLocalOf&lt;() -&gt; List&lt;ResolvedPost&gt;&gt; { { emptyList() } }</ID>
+    <ID>CompositionLocalAllowlist:ThemeMotion.kt:internal val LocalActiveThemeVariant = compositionLocalOf&lt;ThemeVariant?&gt; { null }</ID>
+    <ID>ContentSlotReused:ThemeMotion.kt:content: @Composable () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ArchivePlanner.kt:load: () -&gt; Flow&lt;String&gt;</ID>
+    <ID>LambdaParameterInRestartableEffect:ArticleGallery.kt:onZoom: (Boolean) -&gt; Unit = {}</ID>
+    <ID>LambdaParameterInRestartableEffect:MediaPlatform.ios.kt:onFallback: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:MediaPlatform.jvm.kt:onFallback: () -&gt; Unit</ID>
+    <ID>ModifierMissing:ArticleGallery.kt:@Composable internal fun GalleryPages</ID>
+    <ID>ModifierMissing:MediaTools.kt:@Composable internal actual fun MediaTools</ID>
+    <ID>ModifierWithoutDefault:MediaPlatform.kt:modifier: Modifier</ID>
+    <ID>MultipleEmitters:PostList.kt:@OptIn(FlowPreview::class) @Composable internal fun PostsList</ID>
+    <ID>MultipleEmitters:ThemeMotion.kt:@Composable internal fun ArchivePostOpenEffect</ID>
+    <ID>ParameterNaming:ArchivePlanner.kt:onToggleRedeemed: () -&gt; Unit</ID>
+    <ID>StateParam:SiteBackdrop.kt:time: FloatState</ID>
+  </CurrentIssues>
+</SmellBaseline>

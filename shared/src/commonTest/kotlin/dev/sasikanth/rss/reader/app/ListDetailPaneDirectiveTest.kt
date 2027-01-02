@@ -299,24 +299,33 @@ class ListDetailPaneDirectiveTest {
       calculateDefaultListPaneContentWidth(usableWindowWidth = 840.dp, hasInlineNavigation = true),
     )
     assertEquals(
-      420.dp,
+      525.dp,
       calculateDefaultListPaneContentWidth(usableWindowWidth = 1050.dp, hasInlineNavigation = true),
     )
     assertEquals(
-      360.dp,
+      380.dp,
       calculateDefaultListPaneContentWidth(usableWindowWidth = 760.dp, hasInlineNavigation = false),
     )
     assertEquals(
-      (840.dp * 0.43f),
+      420.dp,
       calculateDefaultListPaneContentWidth(usableWindowWidth = 840.dp, hasInlineNavigation = false),
     )
     assertEquals(
-      (870.dp * 0.43f),
+      435.dp,
       calculateDefaultListPaneContentWidth(usableWindowWidth = 870.dp, hasInlineNavigation = false),
     )
     assertEquals(
-      420.dp,
+      525.dp,
       calculateDefaultListPaneContentWidth(usableWindowWidth = 1050.dp, hasInlineNavigation = false),
+    )
+    assertEquals(
+      437.dp,
+      calculateDefaultListPaneContentWidth(
+        usableWindowWidth = 1050.dp,
+        hasInlineNavigation = true,
+        navigationWidth = 80.dp,
+        partitionSpacerSize = 16.dp,
+      ),
     )
   }
 

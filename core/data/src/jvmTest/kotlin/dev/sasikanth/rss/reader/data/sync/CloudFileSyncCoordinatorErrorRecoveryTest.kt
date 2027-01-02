@@ -276,6 +276,7 @@ class CloudFileSyncCoordinatorErrorRecoveryTest {
       LocalSyncCoordinator(
         feedFetcher = feedFetcher,
         feedRepository = repos.feedRepository,
+        feedGroupRepository = repos.feedGroupRepository,
         postRepository = repos.postRepository,
         widgetUpdater = NoopWidgetUpdater,
         dispatchersProvider = dispatchersProvider,

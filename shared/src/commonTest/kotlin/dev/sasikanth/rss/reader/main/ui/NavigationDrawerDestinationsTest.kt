@@ -39,6 +39,7 @@ class NavigationDrawerDestinationsTest {
         MainDestination.Highlights,
         MainDestination.Downloads,
         MainDestination.Insights,
+        MainDestination.Planner,
         MainDestination.Settings,
       ),
       resolved.primary,
@@ -71,6 +72,7 @@ class NavigationDrawerDestinationsTest {
         MainDestination.Highlights,
         MainDestination.Insights,
         MainDestination.Search,
+        MainDestination.Planner,
         MainDestination.Settings,
       ),
       resolved.primary,
@@ -87,7 +89,10 @@ class NavigationDrawerDestinationsTest {
 
     val resolved = resolveDrawerDestinations(config = config)
 
-    assertEquals(listOf(MainDestination.Home, MainDestination.Settings), resolved.primary)
+    assertEquals(
+      listOf(MainDestination.Home, MainDestination.Planner, MainDestination.Settings),
+      resolved.primary,
+    )
     assertEquals(DrawerNavigationItem.entries.toList(), resolved.hiddenCustomizable)
   }
 
@@ -117,6 +122,7 @@ class NavigationDrawerDestinationsTest {
         MainDestination.Discovery,
         MainDestination.Downloads,
         MainDestination.Insights,
+        MainDestination.Planner,
         MainDestination.Settings,
       ),
       resolved.primary,
