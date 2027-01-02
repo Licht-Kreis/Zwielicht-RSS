@@ -104,8 +104,11 @@ internal fun ThemeVariantSettingItem(
       horizontalArrangement = Arrangement.spacedBy(12.dp),
       verticalAlignment = Alignment.Top,
     ) {
-      items(items = archiveVariants, key = { it.name }, contentType = { "theme-variant-archive" }) {
-        themeVariant ->
+      items(
+        items = archiveVariants,
+        key = { it.name },
+        contentType = { "theme-variant-archive" },
+      ) { themeVariant ->
         ThemeVariantIconButton(
           themeVariant = themeVariant,
           selected = themeVariant == selectedThemeVariant,
@@ -116,7 +119,10 @@ internal fun ThemeVariantSettingItem(
         )
       }
 
-      if (archiveVariants.isNotEmpty() && (adaptiveVariants.isNotEmpty() || standardVariants.isNotEmpty())) {
+      if (
+        archiveVariants.isNotEmpty() &&
+          (adaptiveVariants.isNotEmpty() || standardVariants.isNotEmpty())
+      ) {
         item(key = "theme-variant-archive-divider", contentType = "theme-variant-divider") {
           Box(modifier = Modifier.height(96.dp), contentAlignment = Alignment.Center) {
             VerticalDivider(

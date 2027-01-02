@@ -32,6 +32,8 @@ import dev.sasikanth.rss.reader.core.network.utils.MAX_FEED_RESPONSE_BYTES
 import dev.sasikanth.rss.reader.core.network.utils.ResponseTooLargeException
 import dev.sasikanth.rss.reader.core.network.utils.UrlUtils
 import dev.sasikanth.rss.reader.core.network.utils.readBytesWithLimit
+import dev.sasikanth.rss.reader.core.network.zwielicht.ArchiveFetch
+import dev.sasikanth.rss.reader.core.network.zwielicht.IntelligenceArchive
 import dev.sasikanth.rss.reader.util.DispatchersProvider
 import dev.sasikanth.rss.reader.util.dateStringToEpochMillis
 import io.ktor.client.HttpClient
@@ -70,8 +72,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
 import kotlinx.io.Source
 import me.tatarka.inject.annotations.Inject
-import dev.sasikanth.rss.reader.core.network.zwielicht.ArchiveFetch
-import dev.sasikanth.rss.reader.core.network.zwielicht.IntelligenceArchive
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Inject

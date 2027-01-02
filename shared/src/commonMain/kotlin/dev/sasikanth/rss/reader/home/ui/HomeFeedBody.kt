@@ -17,7 +17,6 @@
 
 package dev.sasikanth.rss.reader.home.ui
 
-import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,18 +27,12 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import dev.sasikanth.rss.reader.media.InlineAutoplayCoordinator
-import dev.sasikanth.rss.reader.media.LocalInlineAutoplay
-import dev.sasikanth.rss.reader.media.LocalInlineAutoplayEnabled
-import dev.sasikanth.rss.reader.media.forwardBackdropImpulses
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,15 +49,20 @@ import dev.sasikanth.rss.reader.components.trackScrollbarHover
 import dev.sasikanth.rss.reader.core.model.local.FeaturedPostItem
 import dev.sasikanth.rss.reader.core.model.local.PostsType
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
+import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
 import dev.sasikanth.rss.reader.data.sync.auth.OAuthSessionExpiredException
 import dev.sasikanth.rss.reader.home.HomeEvent
 import dev.sasikanth.rss.reader.home.HomeState
+import dev.sasikanth.rss.reader.media.INLINE_AUTOPLAY_LIMIT_MS
+import dev.sasikanth.rss.reader.media.InlineAutoplayCoordinator
+import dev.sasikanth.rss.reader.media.LocalInlineAutoplay
+import dev.sasikanth.rss.reader.media.LocalInlineAutoplayEnabled
+import dev.sasikanth.rss.reader.media.forwardBackdropImpulses
 import dev.sasikanth.rss.reader.platform.LocalLinkHandler
 import dev.sasikanth.rss.reader.resources.icons.Platform
 import dev.sasikanth.rss.reader.resources.icons.platform
 import dev.sasikanth.rss.reader.ui.verticalAlphaEdgeFade
 import kotlinx.collections.immutable.ImmutableList
-import dev.sasikanth.rss.reader.media.INLINE_AUTOPLAY_LIMIT_MS
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -126,14 +124,15 @@ internal fun HomeFeedBody(
     dispatch(HomeEvent.RecordArchiveOpen(opened.id))
   }
   val inlineAutoplayCoordinator = remember { InlineAutoplayCoordinator() }
-  DisposableEffect(inlineAutoplayCoordinator) {
-    onDispose { inlineAutoplayCoordinator.clear() }
-  }
+  DisposableEffect(inlineAutoplayCoordinator) { onDispose { inlineAutoplayCoordinator.clear() } }
   LaunchedEffect(state.inlineVideoAutoplay, inlineAutoplayCoordinator.activePostId) {
     val currentId = inlineAutoplayCoordinator.activePostId
     if (state.inlineVideoAutoplay && currentId != null) {
       delay(INLINE_AUTOPLAY_LIMIT_MS)
-      if (inlineAutoplayCoordinator.activePostId == currentId && inlineAutoplayCoordinator.candidateCount > 1) {
+      if (
+        inlineAutoplayCoordinator.activePostId == currentId &&
+          inlineAutoplayCoordinator.candidateCount > 1
+      ) {
         inlineAutoplayCoordinator.advanceToNext(currentId)
       }
     }
@@ -197,95 +196,96 @@ internal fun HomeFeedBody(
           LocalInlineAutoplay provides inlineAutoplayCoordinator,
           LocalInlineAutoplayEnabled provides state.inlineVideoAutoplay,
         ) {
-        PostsList(
-          paddingValues = paddingValues,
-          featuredPosts = featuredPosts,
-          listState = listContext.postsListState,
-          featuredPostsPagerState = listContext.featuredPostsPagerState,
-          homeViewMode = state.homeViewMode,
-          postsType = state.postsType,
-          postsSortOrder = state.postsSortOrder,
-          activeSourceId = state.activeSource?.id,
-          markAsReadOn = state.markAsReadOn,
-          posts = { posts },
-          markFeaturedPostAsReadOnScroll = { dispatch(HomeEvent.MarkFeaturedPostsAsRead(it)) },
-          onVisiblePostsChange = { visiblePosts, firstVisibleItemIndex, isProgrammaticScroll ->
-            dispatch(
-              HomeEvent.OnVisiblePostsChanged(
-                visiblePosts = visiblePosts,
-                firstVisibleItemIndex = firstVisibleItemIndex,
-                isProgrammaticScroll = isProgrammaticScroll,
+          PostsList(
+            paddingValues = paddingValues,
+            featuredPosts = featuredPosts,
+            listState = listContext.postsListState,
+            featuredPostsPagerState = listContext.featuredPostsPagerState,
+            homeViewMode = state.homeViewMode,
+            postsType = state.postsType,
+            postsSortOrder = state.postsSortOrder,
+            activeSourceId = state.activeSource?.id,
+            markAsReadOn = state.markAsReadOn,
+            posts = { posts },
+            markFeaturedPostAsReadOnScroll = { dispatch(HomeEvent.MarkFeaturedPostsAsRead(it)) },
+            onVisiblePostsChange = { visiblePosts, firstVisibleItemIndex, isProgrammaticScroll ->
+              dispatch(
+                HomeEvent.OnVisiblePostsChanged(
+                  visiblePosts = visiblePosts,
+                  firstVisibleItemIndex = firstVisibleItemIndex,
+                  isProgrammaticScroll = isProgrammaticScroll,
+                )
               )
-            )
-          },
-          onPostClick = { post, _ ->
-            recordPostOpen(post)
-            dispatch(HomeEvent.OnPostClicked(post))
-          },
-          onFeaturedPostClick = { post ->
-            recordPostOpen(post)
-            dispatch(HomeEvent.OnPostClicked(post))
-          },
-          onPostBookmarkClick = { dispatch(HomeEvent.OnPostBookmarkClick(it)) },
-          onPostCommentsClick = { commentsLink ->
-            coroutineScope.launch { linkHandler.openLink(commentsLink) }
-          },
-          onPostSourceClick = { feedId -> dispatch(HomeEvent.OnPostSourceClicked(feedId)) },
-          updateReadStatus = { postId, updatedReadStatus ->
-            dispatch(HomeEvent.UpdatePostReadStatus(postId, updatedReadStatus))
-          },
-          onMarkAboveAsRead = { post, visibleAbove, hasOffscreenAbove ->
-            dispatch(
-              HomeEvent.MarkPostsAboveAsRead(
-                post = post,
-                visiblePostIdsAbove = visibleAbove,
-                hasOffscreenPostsAbove = hasOffscreenAbove,
+            },
+            onPostClick = { post, _ ->
+              recordPostOpen(post)
+              dispatch(HomeEvent.OnPostClicked(post))
+            },
+            onFeaturedPostClick = { post ->
+              recordPostOpen(post)
+              dispatch(HomeEvent.OnPostClicked(post))
+            },
+            onPostBookmarkClick = { dispatch(HomeEvent.OnPostBookmarkClick(it)) },
+            onPostCommentsClick = { commentsLink ->
+              coroutineScope.launch { linkHandler.openLink(commentsLink) }
+            },
+            onPostSourceClick = { feedId -> dispatch(HomeEvent.OnPostSourceClicked(feedId)) },
+            updateReadStatus = { postId, updatedReadStatus ->
+              dispatch(HomeEvent.UpdatePostReadStatus(postId, updatedReadStatus))
+            },
+            onMarkAboveAsRead = { post, visibleAbove, hasOffscreenAbove ->
+              dispatch(
+                HomeEvent.MarkPostsAboveAsRead(
+                  post = post,
+                  visiblePostIdsAbove = visibleAbove,
+                  hasOffscreenPostsAbove = hasOffscreenAbove,
+                )
               )
-            )
-          },
-          onMarkBelowAsRead = { post, visibleBelow ->
-            dispatch(
-              HomeEvent.MarkPostsBelowAsRead(post = post, visiblePostIdsBelow = visibleBelow)
-            )
-          },
-          exitController = listContext.exitController,
-          activeReaderPostId = listContext.activeReaderPostId,
-          selectedPostIndex = listContext.selectedPostIndex,
-          featuredPhaseOffset = listContext.featuredPhaseOffset,
-          isProgrammaticScroll = listContext.isProgrammaticScroll,
-          listAlphaProvider = listContext.listAlphaProvider,
-          onScrollStateChange = listContext.onScrollStateChange,
-          feedLayoutMode = feedLayoutMode,
-          mediaFilter = mediaFilter,
-          savedOnly = savedOnly,
-          inlineAutoplay = state.inlineVideoAutoplay,
-          onFeedLayoutModeChange = { dispatch(HomeEvent.ChangeFeedLayoutMode(it)) },
-          onMediaFilterChange = onMediaFilterChange,
-          onToggleSavedOnly = onToggleSavedOnly,
-          onToggleInlineAutoplay = {
-            dispatch(HomeEvent.UpdateInlineVideoAutoplay(!state.inlineVideoAutoplay))
-          },
-          onOpenActivity = { onShowActivityDialogChange(true) },
-          onClearArchiveFilters = {
-            onMediaFilterChange(FeedMediaFilter.All)
-            if (savedOnly) onToggleSavedOnly()
-          },
-          modifier = listScrimModifier,
-        )
+            },
+            onMarkBelowAsRead = { post, visibleBelow ->
+              dispatch(
+                HomeEvent.MarkPostsBelowAsRead(post = post, visiblePostIdsBelow = visibleBelow)
+              )
+            },
+            exitController = listContext.exitController,
+            activeReaderPostId = listContext.activeReaderPostId,
+            selectedPostIndex = listContext.selectedPostIndex,
+            featuredPhaseOffset = listContext.featuredPhaseOffset,
+            isProgrammaticScroll = listContext.isProgrammaticScroll,
+            listAlphaProvider = listContext.listAlphaProvider,
+            onScrollStateChange = listContext.onScrollStateChange,
+            feedLayoutMode = feedLayoutMode,
+            mediaFilter = mediaFilter,
+            savedOnly = savedOnly,
+            inlineAutoplay = state.inlineVideoAutoplay,
+            onFeedLayoutModeChange = { dispatch(HomeEvent.ChangeFeedLayoutMode(it)) },
+            onMediaFilterChange = onMediaFilterChange,
+            onToggleSavedOnly = onToggleSavedOnly,
+            onToggleInlineAutoplay = {
+              dispatch(HomeEvent.UpdateInlineVideoAutoplay(!state.inlineVideoAutoplay))
+            },
+            onOpenActivity = { onShowActivityDialogChange(true) },
+            onClearArchiveFilters = {
+              onMediaFilterChange(FeedMediaFilter.All)
+              if (savedOnly) onToggleSavedOnly()
+            },
+            modifier = listScrimModifier,
+          )
         }
 
-        if (feedLayoutMode == FeedLayoutMode.List) VerticalScrollbar(
-          listState = listContext.postsListState,
-          hoverState = scrollbarHoverState,
-          modifier =
-            Modifier.align(Alignment.CenterEnd)
-              .fillMaxHeight()
-              .padding(
-                top = topPadding + 4.dp,
-                bottom = paddingValues.calculateBottomPadding() + 8.dp,
-                end = 3.dp,
-              ),
-        )
+        if (feedLayoutMode == FeedLayoutMode.List)
+          VerticalScrollbar(
+            listState = listContext.postsListState,
+            hoverState = scrollbarHoverState,
+            modifier =
+              Modifier.align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .padding(
+                  top = topPadding + 4.dp,
+                  bottom = paddingValues.calculateBottomPadding() + 8.dp,
+                  end = 3.dp,
+                ),
+          )
       }
 
       AnimatedEmptyState(

@@ -115,7 +115,11 @@ internal fun AppTheme(
           titleLarge = typography.titleLarge.copy(fontWeight = weight),
         )
     }
-  CompositionLocalProvider(LocalIsDarkTheme provides useDarkTheme, LocalPreset provides variant, LocalActiveThemeVariant provides variant) {
+  CompositionLocalProvider(
+    LocalIsDarkTheme provides useDarkTheme,
+    LocalPreset provides variant,
+    LocalActiveThemeVariant provides variant,
+  ) {
     MaterialTheme(
       colorScheme = material,
       motionScheme =

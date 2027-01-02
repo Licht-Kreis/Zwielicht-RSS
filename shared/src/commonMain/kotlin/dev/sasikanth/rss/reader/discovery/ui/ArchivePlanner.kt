@@ -46,7 +46,6 @@ import dev.sasikanth.rss.reader.resources.icons.Refresh
 import dev.sasikanth.rss.reader.resources.icons.TwineIcons
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.utils.LocalBlockImage
-import dev.sasikanth.rss.reader.utils.PINNED_SOURCES_BOTTOM_BAR_HEIGHT
 import dev.sasikanth.rss.reader.utils.toClipEntry
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -54,10 +53,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZoneContext
@@ -81,18 +80,16 @@ private object PlannerMemoryCache {
 private fun formatPlannerUpdated(raw: String): String {
   if (raw.isBlank()) return ""
   return runCatching {
-    val instant = Instant.parse(raw)
-    val local = instant.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
-    val hh = local.hour.toString().padStart(2, '0')
-    val mm = local.minute.toString().padStart(2, '0')
-    val mon = local.month.number.toString().padStart(2, '0')
-    val day = local.day.toString().padStart(2, '0')
-    "${local.year}-$mon-$day $hh:$mm"
-  }.getOrElse {
-    raw.substringBefore(".").replace("T", " ")
-  }
+      val instant = Instant.parse(raw)
+      val local = instant.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+      val hh = local.hour.toString().padStart(2, '0')
+      val mm = local.minute.toString().padStart(2, '0')
+      val mon = local.month.number.toString().padStart(2, '0')
+      val day = local.day.toString().padStart(2, '0')
+      "${local.year}-$mon-$day $hh:$mm"
+    }
+    .getOrElse { raw.substringBefore(".").replace("T", " ") }
 }
-
 
 @Composable
 internal fun PlannerEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -104,23 +101,14 @@ internal fun PlannerEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * Full-screen Planner section reachable directly from the main navigation bar.
- * Ports the full feature set from `planner.js` and `banners/boards.js` (Events calendar grid,
- * Redeem codes with search/status/redeemed state, native Banners with artwork, regional windows,
- * Character/Equipment split, and exact per-game daily reset countdowns).
+ * Full-screen Planner section reachable directly from the main navigation bar. Ports the full
+ * feature set from `planner.js` and `banners/boards.js` (Events calendar grid, Redeem codes with
+ * search/status/redeemed state, native Banners with artwork, regional windows, Character/Equipment
+ * split, and exact per-game daily reset countdowns).
  */
 @Composable
-internal fun ArchivePlannerScreen(
-  onBack: (() -> Unit)? = null,
-  modifier: Modifier = Modifier,
-) {
-  val load: () -> Flow<String> = remember {
-    {
-      flow {
-        emit(fetchPlannerDataDefault())
-      }
-    }
-  }
+internal fun ArchivePlannerScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+  val load: () -> Flow<String> = remember { { flow { emit(fetchPlannerDataDefault()) } } }
   val colors = AppTheme.colorScheme
   val hasScene = siteSceneActive()
   val isDark = AppTheme.isDark
@@ -216,7 +204,11 @@ private fun ArchivePlannerContent(
 
   LaunchedEffect(retry) {
     val forceRefresh = retry > 0
-    if (!forceRefresh && PlannerMemoryCache.data.isNotEmpty() && PlannerMemoryCache.bannersRaw.isNotEmpty()) {
+    if (
+      !forceRefresh &&
+        PlannerMemoryCache.data.isNotEmpty() &&
+        PlannerMemoryCache.bannersRaw.isNotEmpty()
+    ) {
       loading = false
       return@LaunchedEffect
     }
@@ -378,7 +370,8 @@ private fun ArchivePlannerContent(
       )
     }
 
-    // Compact utility actions matching website (#health, #share-dialog, #export-state/#import-state)
+    // Compact utility actions matching website (#health, #share-dialog,
+    // #export-state/#import-state)
     Row(
       modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -390,10 +383,7 @@ private fun ArchivePlannerContent(
     }
 
     // Primary tabs: Events | Codes | Banners
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       PlannerTab.entries.forEach { option ->
         val selected = option == tab
         Surface(
@@ -406,13 +396,11 @@ private fun ArchivePlannerContent(
               if (selected) colors.primary else colors.outlineVariant.copy(alpha = 0.55f),
             ),
           modifier =
-            Modifier.weight(1f)
-              .clip(chipShape)
-              .clickable {
-                tab = option
-                selectedGame = ""
-                showPast = false
-              },
+            Modifier.weight(1f).clip(chipShape).clickable {
+              tab = option
+              selectedGame = ""
+              showPast = false
+            },
         ) {
           val tabCount =
             when (option) {
@@ -466,7 +454,10 @@ private fun ArchivePlannerContent(
     if ((tab != PlannerTab.Banners && failed) || (tab == PlannerTab.Banners && bannersFailed)) {
       Text(
         text =
-          if ((tab != PlannerTab.Banners && data.isBlank()) || (tab == PlannerTab.Banners && bannersRaw.isBlank()))
+          if (
+            (tab != PlannerTab.Banners && data.isBlank()) ||
+              (tab == PlannerTab.Banners && bannersRaw.isBlank())
+          )
             "Unable to load live schedule. Tap refresh to retry."
           else "Offline · showing last loaded schedule",
         style = MaterialTheme.typography.bodySmall,
@@ -483,385 +474,391 @@ private fun ArchivePlannerContent(
           maxWidth >= 560.dp -> 2
           else -> 1
         }
-    AnimatedContent(
-      targetState = tab,
-      transitionSpec = { fadeIn() togetherWith fadeOut() },
-      label = "plannerTabContent",
-      modifier = Modifier.fillMaxSize(),
-    ) { activeTab ->
-      when (activeTab) {
-        PlannerTab.Events -> {
-          val eventRows =
-            remember(entries, selectedGame) {
-              entries.filter {
-                it.tab == PlannerTab.Events && (selectedGame.isEmpty() || it.game == selectedGame)
+      AnimatedContent(
+        targetState = tab,
+        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        label = "plannerTabContent",
+        modifier = Modifier.fillMaxSize(),
+      ) { activeTab ->
+        when (activeTab) {
+          PlannerTab.Events -> {
+            val eventRows =
+              remember(entries, selectedGame) {
+                entries.filter {
+                  it.tab == PlannerTab.Events && (selectedGame.isEmpty() || it.game == selectedGame)
+                }
               }
-            }
-          val now = remember { Clock.System.now() }
-          val filtered =
-            remember(eventRows, selectedDate, showPast) {
-              eventRows.filter { item ->
-                val matchesPast = if (selectedDate != null) true else item.ended(now) == showPast
-                val matchesDate =
-                  selectedDate?.let { d ->
-                    val s = item.start.take(10)
-                    val e = item.end.ifBlank { s }.take(10)
-                    val key = d.toString()
-                    (s.isNotBlank() && key >= s && key <= e)
-                  } ?: true
-                matchesPast && matchesDate
+            val now = remember { Clock.System.now() }
+            val filtered =
+              remember(eventRows, selectedDate, showPast) {
+                eventRows.filter { item ->
+                  val matchesPast = if (selectedDate != null) true else item.ended(now) == showPast
+                  val matchesDate =
+                    selectedDate?.let { d ->
+                      val s = item.start.take(10)
+                      val e = item.end.ifBlank { s }.take(10)
+                      val key = d.toString()
+                      (s.isNotBlank() && key >= s && key <= e)
+                    } ?: true
+                  matchesPast && matchesDate
+                }
               }
-            }
-          LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-          ) {
-            item(key = "calendar_grid") {
-              PlannerMonthGrid(
-                displayedMonth = displayedMonth,
-                today = today,
-                selectedDate = selectedDate,
-                events = eventRows,
-                cardShape = cardShape,
-                onPrevMonth = {
-                  displayedMonth = displayedMonth.minus(1, DateTimeUnit.MONTH)
-                  selectedDate = null
-                },
-                onNextMonth = {
-                  displayedMonth = displayedMonth.plus(1, DateTimeUnit.MONTH)
-                  selectedDate = null
-                },
-                onSelectDate = { d ->
-                  selectedDate = if (selectedDate == d) null else d
-                },
-                onJumpToday = {
-                  displayedMonth = LocalDate(today.year, today.month, 1)
-                  selectedDate = today
-                },
-                onFullAgenda = {
-                  selectedDate = null
-                  showPast = false
-                },
-              )
-            }
-            item(key = "events_toggle") {
-              Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                FilterChip(
-                  selected = !showPast && selectedDate == null,
-                  onClick = {
+            LazyColumn(
+              verticalArrangement = Arrangement.spacedBy(10.dp),
+              contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+            ) {
+              item(key = "calendar_grid") {
+                PlannerMonthGrid(
+                  displayedMonth = displayedMonth,
+                  today = today,
+                  selectedDate = selectedDate,
+                  events = eventRows,
+                  cardShape = cardShape,
+                  onPrevMonth = {
+                    displayedMonth = displayedMonth.minus(1, DateTimeUnit.MONTH)
+                    selectedDate = null
+                  },
+                  onNextMonth = {
+                    displayedMonth = displayedMonth.plus(1, DateTimeUnit.MONTH)
+                    selectedDate = null
+                  },
+                  onSelectDate = { d -> selectedDate = if (selectedDate == d) null else d },
+                  onJumpToday = {
+                    displayedMonth = LocalDate(today.year, today.month, 1)
+                    selectedDate = today
+                  },
+                  onFullAgenda = {
+                    selectedDate = null
                     showPast = false
-                    selectedDate = null
                   },
-                  label = { Text("Active & upcoming") },
-                )
-                FilterChip(
-                  selected = showPast && selectedDate == null,
-                  onClick = {
-                    showPast = true
-                    selectedDate = null
-                  },
-                  label = { Text("Past") },
                 )
               }
-            }
-            if (filtered.isEmpty() && !loading) {
-              item(key = "events_empty") {
-                PlannerEmptyCard(
-                  message =
-                    if (selectedDate != null) "No events scheduled on $selectedDate."
-                    else "No matching events.",
-                  cardShape = cardShape,
-                )
-              }
-            } else if (gridColumns == 1) {
-              items(filtered) { item -> PlannerEventCard(item, cardShape) }
-            } else {
-              items(filtered.chunked(gridColumns)) { rowItems ->
+              item(key = "events_toggle") {
                 Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  verticalAlignment = Alignment.CenterVertically,
                 ) {
-                  rowItems.forEach { item ->
-                    Box(modifier = Modifier.weight(1f)) {
-                      PlannerEventCard(item, cardShape)
-                    }
-                  }
-                  repeat(gridColumns - rowItems.size) {
-                    Spacer(modifier = Modifier.weight(1f))
-                  }
-                }
-              }
-            }
-          }
-        }
-
-        PlannerTab.Codes -> {
-          val now = remember { Clock.System.now() }
-          val allCodes =
-            remember(entries, selectedGame) {
-              entries.filter {
-                it.tab == PlannerTab.Codes && (selectedGame.isEmpty() || it.game == selectedGame)
-              }
-            }
-          val filteredCodes =
-            remember(allCodes, codeQuery, codeFilter, redeemed.toMap()) {
-              val q = codeQuery.trim().lowercase()
-              allCodes.filter { item ->
-                val isUsed = redeemed[item.key] == true
-                val isExpired = item.ended(now)
-                val statusMatches =
-                  when (codeFilter) {
-                    "active" -> !isExpired && !isUsed && item.status.lowercase() == "active"
-                    "unverified" -> !isExpired && item.status.lowercase() != "active"
-                    "redeemed" -> isUsed
-                    "expired" -> isExpired
-                    else -> true
-                  }
-                val textMatches =
-                  q.isEmpty() ||
-                    item.title.lowercase().contains(q) ||
-                    item.reward.lowercase().contains(q) ||
-                    item.game.lowercase().contains(q)
-                statusMatches && textMatches
-              }
-            }
-          LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-          ) {
-            item(key = "code_search") {
-              OutlinedTextField(
-                value = codeQuery,
-                onValueChange = { codeQuery = it },
-                placeholder = { Text("Search codes or rewards") },
-                singleLine = true,
-                shape = cardShape,
-                modifier = Modifier.fillMaxWidth(),
-              )
-            }
-            item(key = "code_filters") {
-              LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val options =
-                  listOf(
-                    "all" to "All",
-                    "active" to "Active",
-                    "unverified" to "Unverified",
-                    "redeemed" to "Redeemed",
-                    "expired" to "Expired",
-                  )
-                items(options) { (key, label) ->
                   FilterChip(
-                    selected = codeFilter == key,
-                    onClick = { codeFilter = key },
-                    label = { Text(label) },
+                    selected = !showPast && selectedDate == null,
+                    onClick = {
+                      showPast = false
+                      selectedDate = null
+                    },
+                    label = { Text("Active & upcoming") },
+                  )
+                  FilterChip(
+                    selected = showPast && selectedDate == null,
+                    onClick = {
+                      showPast = true
+                      selectedDate = null
+                    },
+                    label = { Text("Past") },
                   )
                 }
               }
-            }
-            if (filteredCodes.isEmpty() && !loading) {
-              item(key = "codes_empty") {
-                PlannerEmptyCard(
-                  message = "No redeem codes match your filters.",
-                  cardShape = cardShape,
-                )
-              }
-            } else if (gridColumns == 1) {
-              itemsIndexed(filteredCodes, key = { idx, it -> "code_${idx}_${it.key}" }) { _, item ->
-                PlannerCodeCard(
-                  entry = item,
-                  cardShape = cardShape,
-                  isRedeemed = redeemed[item.key] == true,
-                  isExpired = item.ended(now),
-                  onToggleRedeemed = {
-                    if (redeemed[item.key] == true) {
-                      redeemed.remove(item.key)
-                      PlannerMemoryCache.redeemedCodes.remove(item.key)
-                    } else {
-                      redeemed[item.key] = true
-                      PlannerMemoryCache.redeemedCodes.add(item.key)
+              if (filtered.isEmpty() && !loading) {
+                item(key = "events_empty") {
+                  PlannerEmptyCard(
+                    message =
+                      if (selectedDate != null) "No events scheduled on $selectedDate."
+                      else "No matching events.",
+                    cardShape = cardShape,
+                  )
+                }
+              } else if (gridColumns == 1) {
+                items(filtered) { item -> PlannerEventCard(item, cardShape) }
+              } else {
+                items(filtered.chunked(gridColumns)) { rowItems ->
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                  ) {
+                    rowItems.forEach { item ->
+                      Box(modifier = Modifier.weight(1f)) { PlannerEventCard(item, cardShape) }
                     }
-                    kvStore.write(
-                      REDEEMED_CODES_STORAGE_KEY,
-                      encodeArchiveStringSet(PlannerMemoryCache.redeemedCodes),
-                    )
-                  },
-                )
-              }
-            } else {
-              itemsIndexed(filteredCodes.chunked(gridColumns), key = { idx, _ -> "code_row_$idx" }) { _, rowItems ->
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                  rowItems.forEach { item ->
-                    Box(modifier = Modifier.weight(1f)) {
-                      PlannerCodeCard(
-                        entry = item,
-                        cardShape = cardShape,
-                        isRedeemed = redeemed[item.key] == true,
-                        isExpired = item.ended(now),
-                        onToggleRedeemed = {
-                          if (redeemed[item.key] == true) {
-                            redeemed.remove(item.key)
-                            PlannerMemoryCache.redeemedCodes.remove(item.key)
-                          } else {
-                            redeemed[item.key] = true
-                            PlannerMemoryCache.redeemedCodes.add(item.key)
-                          }
-                          kvStore.write(
-                            REDEEMED_CODES_STORAGE_KEY,
-                            encodeArchiveStringSet(PlannerMemoryCache.redeemedCodes),
-                          )
-                        },
-                      )
-                    }
-                  }
-                  repeat(gridColumns - rowItems.size) {
-                    Spacer(modifier = Modifier.weight(1f))
+                    repeat(gridColumns - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
                   }
                 }
               }
             }
           }
-        }
 
-        PlannerTab.Banners -> {
-          val links = LocalLinkHandler.current
-          val scope = rememberCoroutineScope()
-          var nowEpochSec by remember { mutableStateOf(Clock.System.now().epochSeconds) }
-          LaunchedEffect(Unit) {
-            while (true) {
-              delay(1000L)
-              nowEpochSec = Clock.System.now().epochSeconds
+          PlannerTab.Codes -> {
+            val now = remember { Clock.System.now() }
+            val allCodes =
+              remember(entries, selectedGame) {
+                entries.filter {
+                  it.tab == PlannerTab.Codes && (selectedGame.isEmpty() || it.game == selectedGame)
+                }
+              }
+            val filteredCodes =
+              remember(allCodes, codeQuery, codeFilter, redeemed.toMap()) {
+                val q = codeQuery.trim().lowercase()
+                allCodes.filter { item ->
+                  val isUsed = redeemed[item.key] == true
+                  val isExpired = item.ended(now)
+                  val statusMatches =
+                    when (codeFilter) {
+                      "active" -> !isExpired && !isUsed && item.status.lowercase() == "active"
+                      "unverified" -> !isExpired && item.status.lowercase() != "active"
+                      "redeemed" -> isUsed
+                      "expired" -> isExpired
+                      else -> true
+                    }
+                  val textMatches =
+                    q.isEmpty() ||
+                      item.title.lowercase().contains(q) ||
+                      item.reward.lowercase().contains(q) ||
+                      item.game.lowercase().contains(q)
+                  statusMatches && textMatches
+                }
+              }
+            LazyColumn(
+              verticalArrangement = Arrangement.spacedBy(10.dp),
+              contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+            ) {
+              item(key = "code_search") {
+                OutlinedTextField(
+                  value = codeQuery,
+                  onValueChange = { codeQuery = it },
+                  placeholder = { Text("Search codes or rewards") },
+                  singleLine = true,
+                  shape = cardShape,
+                  modifier = Modifier.fillMaxWidth(),
+                )
+              }
+              item(key = "code_filters") {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                  val options =
+                    listOf(
+                      "all" to "All",
+                      "active" to "Active",
+                      "unverified" to "Unverified",
+                      "redeemed" to "Redeemed",
+                      "expired" to "Expired",
+                    )
+                  items(options) { (key, label) ->
+                    FilterChip(
+                      selected = codeFilter == key,
+                      onClick = { codeFilter = key },
+                      label = { Text(label) },
+                    )
+                  }
+                }
+              }
+              if (filteredCodes.isEmpty() && !loading) {
+                item(key = "codes_empty") {
+                  PlannerEmptyCard(
+                    message = "No redeem codes match your filters.",
+                    cardShape = cardShape,
+                  )
+                }
+              } else if (gridColumns == 1) {
+                itemsIndexed(filteredCodes, key = { idx, it -> "code_${idx}_${it.key}" }) { _, item
+                  ->
+                  PlannerCodeCard(
+                    entry = item,
+                    cardShape = cardShape,
+                    isRedeemed = redeemed[item.key] == true,
+                    isExpired = item.ended(now),
+                    onToggleRedeemed = {
+                      if (redeemed[item.key] == true) {
+                        redeemed.remove(item.key)
+                        PlannerMemoryCache.redeemedCodes.remove(item.key)
+                      } else {
+                        redeemed[item.key] = true
+                        PlannerMemoryCache.redeemedCodes.add(item.key)
+                      }
+                      kvStore.write(
+                        REDEEMED_CODES_STORAGE_KEY,
+                        encodeArchiveStringSet(PlannerMemoryCache.redeemedCodes),
+                      )
+                    },
+                  )
+                }
+              } else {
+                itemsIndexed(
+                  filteredCodes.chunked(gridColumns),
+                  key = { idx, _ -> "code_row_$idx" },
+                ) { _, rowItems ->
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                  ) {
+                    rowItems.forEach { item ->
+                      Box(modifier = Modifier.weight(1f)) {
+                        PlannerCodeCard(
+                          entry = item,
+                          cardShape = cardShape,
+                          isRedeemed = redeemed[item.key] == true,
+                          isExpired = item.ended(now),
+                          onToggleRedeemed = {
+                            if (redeemed[item.key] == true) {
+                              redeemed.remove(item.key)
+                              PlannerMemoryCache.redeemedCodes.remove(item.key)
+                            } else {
+                              redeemed[item.key] = true
+                              PlannerMemoryCache.redeemedCodes.add(item.key)
+                            }
+                            kvStore.write(
+                              REDEEMED_CODES_STORAGE_KEY,
+                              encodeArchiveStringSet(PlannerMemoryCache.redeemedCodes),
+                            )
+                          },
+                        )
+                      }
+                    }
+                    repeat(gridColumns - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
+                  }
+                }
+              }
             }
           }
-          val nowInstant = remember(nowEpochSec / 60L) { Clock.System.now() }
-          val filteredBanners =
-            remember(bannerSchedule.banners, selectedGame, bannerKind, showPast, region, nowInstant) {
-              bannerSchedule.banners
-                .filter { b ->
-                  val matchesGame = selectedGame.isEmpty() || b.game == selectedGame
-                  val matchesKind =
-                    when (bannerKind) {
-                      "equipment" -> b.isEquipment
-                      else -> !b.isEquipment
-                    }
-                  val matchesTime = b.isEnded(nowInstant, region) == showPast
-                  matchesGame && matchesKind && matchesTime
-                }
-                .sortedWith(
-                  compareBy<BannerEntry> { it.isEnded(nowInstant, region) }
-                    .thenBy { it.isUpcoming(nowInstant, region) }
-                    .thenBy { it.endInstant(region)?.toEpochMilliseconds() ?: Long.MAX_VALUE }
-                )
+
+          PlannerTab.Banners -> {
+            val links = LocalLinkHandler.current
+            val scope = rememberCoroutineScope()
+            var nowEpochSec by remember { mutableStateOf(Clock.System.now().epochSeconds) }
+            LaunchedEffect(Unit) {
+              while (true) {
+                delay(1000L)
+                nowEpochSec = Clock.System.now().epochSeconds
+              }
             }
-          LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-          ) {
-            item(key = "reset_strip") {
-              ServerResetStrip(
-                servers = bannerSchedule.servers,
-                selectedGame = selectedGame,
-                selectedRegion = region,
-                nowEpochSec = nowEpochSec,
-                cardShape = cardShape,
-                onSelectRegion = { region = it },
-              )
-            }
-            item(key = "banner_filters") {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            val nowInstant = remember(nowEpochSec / 60L) { Clock.System.now() }
+            val filteredBanners =
+              remember(
+                bannerSchedule.banners,
+                selectedGame,
+                bannerKind,
+                showPast,
+                region,
+                nowInstant,
               ) {
-                FilterChip(
-                  selected = bannerKind == "character",
-                  onClick = { bannerKind = "character" },
-                  label = { Text("Characters") },
-                )
-                FilterChip(
-                  selected = bannerKind == "equipment",
-                  onClick = { bannerKind = "equipment" },
-                  label = { Text("Equipment") },
-                )
-                Spacer(Modifier.weight(1f))
-                FilterChip(
-                  selected = showPast,
-                  onClick = { showPast = !showPast },
-                  label = { Text(if (showPast) "Past" else "Live") },
-                )
+                bannerSchedule.banners
+                  .filter { b ->
+                    val matchesGame = selectedGame.isEmpty() || b.game == selectedGame
+                    val matchesKind =
+                      when (bannerKind) {
+                        "equipment" -> b.isEquipment
+                        else -> !b.isEquipment
+                      }
+                    val matchesTime = b.isEnded(nowInstant, region) == showPast
+                    matchesGame && matchesKind && matchesTime
+                  }
+                  .sortedWith(
+                    compareBy<BannerEntry> { it.isEnded(nowInstant, region) }
+                      .thenBy { it.isUpcoming(nowInstant, region) }
+                      .thenBy { it.endInstant(region)?.toEpochMilliseconds() ?: Long.MAX_VALUE }
+                  )
               }
-            }
-            if (filteredBanners.isEmpty() && !loading) {
-              item(key = "banners_empty") {
-                PlannerEmptyCard(
-                  message =
-                    if (bannerSchedule.banners.isEmpty())
-                      "Unable to load live banner schedule yet."
-                    else "No matching ${bannerKind} banners in this window.",
-                  cardShape = cardShape,
-                )
-              }
-            } else if (gridColumns == 1) {
-              itemsIndexed(filteredBanners, key = { idx, it -> "banner_${idx}_${it.id}" }) { _, banner ->
-                NativeBannerCard(
-                  banner = banner,
-                  region = region,
+            LazyColumn(
+              verticalArrangement = Arrangement.spacedBy(10.dp),
+              contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+            ) {
+              item(key = "reset_strip") {
+                ServerResetStrip(
+                  servers = bannerSchedule.servers,
+                  selectedGame = selectedGame,
+                  selectedRegion = region,
                   nowEpochSec = nowEpochSec,
                   cardShape = cardShape,
-                  chipShape = chipShape,
+                  onSelectRegion = { region = it },
                 )
               }
-            } else {
-              itemsIndexed(filteredBanners.chunked(gridColumns), key = { idx, _ -> "banner_row_$idx" }) { _, rowItems ->
+              item(key = "banner_filters") {
                 Row(
                   modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  verticalAlignment = Alignment.CenterVertically,
                 ) {
-                  rowItems.forEach { banner ->
-                    Box(modifier = Modifier.weight(1f)) {
-                      NativeBannerCard(
-                        banner = banner,
-                        region = region,
-                        nowEpochSec = nowEpochSec,
-                        cardShape = cardShape,
-                        chipShape = chipShape,
-                      )
+                  FilterChip(
+                    selected = bannerKind == "character",
+                    onClick = { bannerKind = "character" },
+                    label = { Text("Characters") },
+                  )
+                  FilterChip(
+                    selected = bannerKind == "equipment",
+                    onClick = { bannerKind = "equipment" },
+                    label = { Text("Equipment") },
+                  )
+                  Spacer(Modifier.weight(1f))
+                  FilterChip(
+                    selected = showPast,
+                    onClick = { showPast = !showPast },
+                    label = { Text(if (showPast) "Past" else "Live") },
+                  )
+                }
+              }
+              if (filteredBanners.isEmpty() && !loading) {
+                item(key = "banners_empty") {
+                  PlannerEmptyCard(
+                    message =
+                      if (bannerSchedule.banners.isEmpty())
+                        "Unable to load live banner schedule yet."
+                      else "No matching ${bannerKind} banners in this window.",
+                    cardShape = cardShape,
+                  )
+                }
+              } else if (gridColumns == 1) {
+                itemsIndexed(filteredBanners, key = { idx, it -> "banner_${idx}_${it.id}" }) {
+                  _,
+                  banner ->
+                  NativeBannerCard(
+                    banner = banner,
+                    region = region,
+                    nowEpochSec = nowEpochSec,
+                    cardShape = cardShape,
+                    chipShape = chipShape,
+                  )
+                }
+              } else {
+                itemsIndexed(
+                  filteredBanners.chunked(gridColumns),
+                  key = { idx, _ -> "banner_row_$idx" },
+                ) { _, rowItems ->
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                  ) {
+                    rowItems.forEach { banner ->
+                      Box(modifier = Modifier.weight(1f)) {
+                        NativeBannerCard(
+                          banner = banner,
+                          region = region,
+                          nowEpochSec = nowEpochSec,
+                          cardShape = cardShape,
+                          chipShape = chipShape,
+                        )
+                      }
                     }
-                  }
-                  repeat(gridColumns - rowItems.size) {
-                    Spacer(modifier = Modifier.weight(1f))
+                    repeat(gridColumns - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
                   }
                 }
               }
-            }
-            item(key = "banners_web_link") {
-              Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Text(
-                  text =
-                    if (bannerSchedule.checked.isNotBlank())
-                      "Synced ${localTime(bannerSchedule.checked)}"
-                    else "Schema v${bannerSchedule.schema}",
-                  style = MaterialTheme.typography.labelSmall,
-                  color = colors.onSurfaceVariant,
-                )
-                TextButton(onClick = { scope.launch { links.openLink(FULL_BANNERS_URL) } }) {
-                  Text("Open web tracker ↗")
+              item(key = "banners_web_link") {
+                Row(
+                  modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Text(
+                    text =
+                      if (bannerSchedule.checked.isNotBlank())
+                        "Synced ${localTime(bannerSchedule.checked)}"
+                      else "Schema v${bannerSchedule.schema}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                  )
+                  TextButton(onClick = { scope.launch { links.openLink(FULL_BANNERS_URL) } }) {
+                    Text("Open web tracker ↗")
+                  }
                 }
               }
             }
           }
         }
       }
-    }
     }
   }
 }
@@ -925,7 +922,7 @@ private fun NativeBannerCard(
           modifier =
             Modifier.fillMaxWidth()
               .height(if (banner.poster != null) 168.dp else 188.dp)
-              .clip(cardShape),
+              .clip(cardShape)
         ) {
           AsyncImage(
             url = art,
@@ -1042,19 +1039,44 @@ private fun NativeBannerCard(
           verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
           if (banner.isEquipment) {
-            BannerMetaChip("Equipment", chipShape, colors.primaryContainer, colors.onPrimaryContainer)
+            BannerMetaChip(
+              "Equipment",
+              chipShape,
+              colors.primaryContainer,
+              colors.onPrimaryContainer,
+            )
             if (banner.character.isNotBlank()) {
-              BannerMetaChip("For ${banner.character}", chipShape, colors.surfaceContainerHighest, colors.onSurface)
+              BannerMetaChip(
+                "For ${banner.character}",
+                chipShape,
+                colors.surfaceContainerHighest,
+                colors.onSurface,
+              )
             }
           }
           if (banner.element.isNotBlank()) {
-            BannerMetaChip(banner.element, chipShape, colors.primaryContainer, colors.onPrimaryContainer)
+            BannerMetaChip(
+              banner.element,
+              chipShape,
+              colors.primaryContainer,
+              colors.onPrimaryContainer,
+            )
           }
           if (certaintyLabel.isNotBlank()) {
-            BannerMetaChip(certaintyLabel, chipShape, colors.surfaceContainerHighest, colors.onSurfaceVariant)
+            BannerMetaChip(
+              certaintyLabel,
+              chipShape,
+              colors.surfaceContainerHighest,
+              colors.onSurfaceVariant,
+            )
           }
           if (banner.gear.isNotBlank()) {
-            BannerMetaChip("Gear: ${banner.gear}", chipShape, colors.surfaceContainerHighest, colors.onSurface)
+            BannerMetaChip(
+              "Gear: ${banner.gear}",
+              chipShape,
+              colors.surfaceContainerHighest,
+              colors.onSurface,
+            )
           }
         }
 
@@ -1082,9 +1104,7 @@ private fun NativeBannerCard(
         if (banner.url != null || banner.post != null) {
           Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             banner.url?.let { url ->
-              TextButton(onClick = { scope.launch { links.openLink(url) } }) {
-                Text("Details ↗")
-              }
+              TextButton(onClick = { scope.launch { links.openLink(url) } }) { Text("Details ↗") }
             }
             banner.post?.let { postUrl ->
               if (postUrl != banner.url) {
@@ -1146,8 +1166,18 @@ private fun PlannerMonthGrid(
     remember(displayedMonth) {
       val m =
         listOf(
-          "January", "February", "March", "April", "May", "June",
-          "July", "August", "September", "October", "November", "December",
+          "January",
+          "February",
+          "March",
+          "April",
+          "May",
+          "June",
+          "July",
+          "August",
+          "September",
+          "October",
+          "November",
+          "December",
         )[displayedMonth.month.number - 1]
       "$m ${displayedMonth.year}"
     }
@@ -1166,10 +1196,7 @@ private fun PlannerMonthGrid(
     border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
   ) {
     Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
+      Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onPrevMonth, modifier = Modifier.size(34.dp)) {
           Icon(TwineIcons.ArrowBack, "Previous month", modifier = Modifier.size(18.dp))
         }
@@ -1244,10 +1271,18 @@ private fun PlannerMonthGrid(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                   if (hasStart) {
-                    Box(Modifier.size(4.dp).clip(CircleShape).background(if (isSelected) colors.onPrimary else Color(0xFF20D5FF)))
+                    Box(
+                      Modifier.size(4.dp)
+                        .clip(CircleShape)
+                        .background(if (isSelected) colors.onPrimary else Color(0xFF20D5FF))
+                    )
                   }
                   if (hasEnd) {
-                    Box(Modifier.size(4.dp).clip(CircleShape).background(if (isSelected) colors.onPrimary else Color(0xFFFFB74D)))
+                    Box(
+                      Modifier.size(4.dp)
+                        .clip(CircleShape)
+                        .background(if (isSelected) colors.onPrimary else Color(0xFFFFB74D))
+                    )
                   }
                 }
               }
@@ -1266,7 +1301,11 @@ private fun PlannerMonthGrid(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF20D5FF)))
-          Text("Start", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+          Text(
+            "Start",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
+          )
           Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFFFB74D)))
           Text("End", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
@@ -1312,7 +1351,11 @@ private fun PlannerEventCard(entry: PlannerItem, cardShape: RoundedCornerShape) 
         GameIconBadge(entry.game, sizeDp = 20)
         Text(entry.game, style = MaterialTheme.typography.labelMedium, color = colors.primary)
       }
-      Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+      Text(
+        entry.title,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+      )
       val dates =
         listOf(entry.start, entry.end)
           .filter { it.isNotEmpty() }
@@ -1322,7 +1365,12 @@ private fun PlannerEventCard(entry: PlannerItem, cardShape: RoundedCornerShape) 
         Text(dates, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
       }
       if (entry.detail.isNotEmpty()) {
-        Text(entry.detail, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        Text(
+          entry.detail,
+          style = MaterialTheme.typography.bodySmall,
+          maxLines = 4,
+          overflow = TextOverflow.Ellipsis,
+        )
       }
       Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (links.canCreateCalendarEvent && calendar != null) {
@@ -1343,9 +1391,7 @@ private fun PlannerEventCard(entry: PlannerItem, cardShape: RoundedCornerShape) 
           }
         }
         entry.link?.let { url ->
-          TextButton(onClick = { scope.launch { links.openLink(url) } }) {
-            Text("Source ↗")
-          }
+          TextButton(onClick = { scope.launch { links.openLink(url) } }) { Text("Source ↗") }
         }
       }
     }
@@ -1390,10 +1436,7 @@ private fun PlannerCodeCard(
       modifier = Modifier.fillMaxWidth().padding(14.dp),
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
+      Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
           modifier = Modifier.weight(1f),
           verticalAlignment = Alignment.CenterVertically,
@@ -1427,10 +1470,7 @@ private fun PlannerCodeCard(
           verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
           rewards.forEach { part ->
-            Surface(
-              shape = RoundedCornerShape(6.dp),
-              color = colors.surfaceContainerHighest,
-            ) {
+            Surface(shape = RoundedCornerShape(6.dp), color = colors.surfaceContainerHighest) {
               Text(
                 text = part,
                 style = MaterialTheme.typography.labelSmall,
@@ -1441,9 +1481,17 @@ private fun PlannerCodeCard(
         }
       }
       if (entry.expires.isNotBlank()) {
-        Text("Expires ${entry.expires}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Text(
+          "Expires ${entry.expires}",
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.onSurfaceVariant,
+        )
       } else if (entry.checked.isNotBlank()) {
-        Text("Checked ${entry.checked}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Text(
+          "Checked ${entry.checked}",
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.onSurfaceVariant,
+        )
       }
       FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (!isExpired) {
@@ -1455,7 +1503,11 @@ private fun PlannerCodeCard(
               }
             }
           ) {
-            Icon(if (copied) TwineIcons.Check else TwineIcons.Copy, null, modifier = Modifier.size(16.dp))
+            Icon(
+              if (copied) TwineIcons.Check else TwineIcons.Copy,
+              null,
+              modifier = Modifier.size(16.dp),
+            )
             Spacer(Modifier.width(4.dp))
             Text(if (copied) "Copied" else "Copy")
           }
@@ -1501,9 +1553,7 @@ private fun ServerResetStrip(
 ) {
   val colors = AppTheme.colorScheme
   val activeConfig =
-    servers[selectedGame]
-      ?: servers["NTE"]
-      ?: DEFAULT_SERVER_RESETS.getValue("NTE")
+    servers[selectedGame] ?: servers["NTE"] ?: DEFAULT_SERVER_RESETS.getValue("NTE")
   val regionIds =
     remember(selectedGame) {
       if (selectedGame == "SilverPalace") {
@@ -1515,17 +1565,15 @@ private fun ServerResetStrip(
 
   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     val resetLabel =
-      if (selectedGame.isNotBlank()) "${selectedGame} daily reset (${activeConfig.hour.toString().padStart(2, '0')}:00 server)"
+      if (selectedGame.isNotBlank())
+        "${selectedGame} daily reset (${activeConfig.hour.toString().padStart(2, '0')}:00 server)"
       else "Daily reset · NTE 05:00 · Silver Palace 04:00 server time"
     Text(
       text = resetLabel,
       style = MaterialTheme.typography.labelSmall,
       color = colors.onSurfaceVariant,
     )
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      modifier = Modifier.fillMaxWidth(),
-    ) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
       regionIds.forEach { (id, title) ->
         val utcHour = activeConfig.resetUtcHour(id)
         val daySec = 86_400L
@@ -1582,14 +1630,14 @@ private fun localTime(date: String): String =
     }
     .getOrDefault(date)
 
-
 private const val ARCHIVE_ICONS_BASE = "https://licht-kreis.github.io/archive/icons/"
 
 private fun gameIconUrl(game: String): String? {
   val key = game.lowercase().filter { it.isLetterOrDigit() }
   return when {
     key.contains("nte") || key.contains("neverness") -> "${ARCHIVE_ICONS_BASE}NTE.jpg"
-    key.contains("silverpalace") || key.contains("silver") -> "${ARCHIVE_ICONS_BASE}SilverPalace.jpg"
+    key.contains("silverpalace") || key.contains("silver") ->
+      "${ARCHIVE_ICONS_BASE}SilverPalace.jpg"
     key.contains("ananta") -> "${ARCHIVE_ICONS_BASE}Ananta.jpg"
     key.contains("miresi") -> "${ARCHIVE_ICONS_BASE}Miresi.jpg"
     key.contains("myria") -> "${ARCHIVE_ICONS_BASE}MyriaSands.png"

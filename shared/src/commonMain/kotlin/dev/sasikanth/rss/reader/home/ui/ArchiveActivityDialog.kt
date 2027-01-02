@@ -2,6 +2,7 @@
 package dev.sasikanth.rss.reader.home.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,8 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,9 +37,9 @@ import dev.sasikanth.rss.reader.media.LocalVisuals
 import dev.sasikanth.rss.reader.ui.AppTheme
 
 /**
- * Port of `renderActivity()` from `https://licht-kreis.github.io/archive/reader.js`.
- * Displays personal reading metrics, overall completion, per-channel breakdown, and
- * per-media-type progress for the currently loaded feed posts.
+ * Port of `renderActivity()` from `https://licht-kreis.github.io/archive/reader.js`. Displays
+ * personal reading metrics, overall completion, per-channel breakdown, and per-media-type progress
+ * for the currently loaded feed posts.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,19 +77,20 @@ internal fun ArchiveActivityDialog(
   val byType =
     remember(posts) {
       listOf(
-        FeedMediaFilter.Image,
-        FeedMediaFilter.Video,
-        FeedMediaFilter.Audio,
-        FeedMediaFilter.Text,
-      ).map { filter ->
-        val matching = posts.filter { it.matchesMediaFilter(filter) }
-        TypeProgress(
-          filter = filter,
-          total = matching.size,
-          read = matching.count { it.read },
-          saved = matching.count { it.bookmarked },
+          FeedMediaFilter.Image,
+          FeedMediaFilter.Video,
+          FeedMediaFilter.Audio,
+          FeedMediaFilter.Text,
         )
-      }
+        .map { filter ->
+          val matching = posts.filter { it.matchesMediaFilter(filter) }
+          TypeProgress(
+            filter = filter,
+            total = matching.size,
+            read = matching.count { it.read },
+            saved = matching.count { it.bookmarked },
+          )
+        }
     }
 
   ModalSheet(
@@ -99,13 +99,8 @@ internal fun ArchiveActivityDialog(
     containerColor = colors.surfaceContainerLow,
     contentColor = colors.onSurface,
   ) {
-    Column(
-      modifier = Modifier.fillMaxWidth().fillMaxHeight(0.86f).padding(horizontal = 20.dp)
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
+    Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.86f).padding(horizontal = 20.dp)) {
+      Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
           Text(
             text = "Archive activity",
@@ -118,23 +113,22 @@ internal fun ArchiveActivityDialog(
             color = colors.onSurfaceVariant,
           )
         }
-        TextButton(onClick = onDismiss) {
-          Text("Done", color = colors.primary)
-        }
+        TextButton(onClick = onDismiss) { Text("Done", color = colors.primary) }
       }
 
       var showHealthTab by remember { mutableStateOf(false) }
       Spacer(Modifier.height(10.dp))
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val activeShape = feedChipShape(variant)
         Surface(
           shape = activeShape,
           color = if (!showHealthTab) colors.primaryContainer else colors.surfaceContainer,
           contentColor = if (!showHealthTab) colors.onPrimaryContainer else colors.onSurfaceVariant,
-          border = BorderStroke(1.dp, if (!showHealthTab) colors.primary else colors.outlineVariant.copy(alpha = 0.5f)),
+          border =
+            BorderStroke(
+              1.dp,
+              if (!showHealthTab) colors.primary else colors.outlineVariant.copy(alpha = 0.5f),
+            ),
           modifier = Modifier.weight(1f).clip(activeShape).clickable { showHealthTab = false },
         ) {
           Text(
@@ -149,7 +143,11 @@ internal fun ArchiveActivityDialog(
           shape = activeShape,
           color = if (showHealthTab) colors.primaryContainer else colors.surfaceContainer,
           contentColor = if (showHealthTab) colors.onPrimaryContainer else colors.onSurfaceVariant,
-          border = BorderStroke(1.dp, if (showHealthTab) colors.primary else colors.outlineVariant.copy(alpha = 0.5f)),
+          border =
+            BorderStroke(
+              1.dp,
+              if (showHealthTab) colors.primary else colors.outlineVariant.copy(alpha = 0.5f),
+            ),
           modifier = Modifier.weight(1f).clip(activeShape).clickable { showHealthTab = true },
         ) {
           Text(
@@ -167,13 +165,17 @@ internal fun ArchiveActivityDialog(
       if (showHealthTab) {
         val readPct = if (total > 0) (readCount * 100 / total) else 0
         val savedPct = if (total > 0) (counts.saved * 100 / total) else 0
-        val mediaTotal = counts.countFor(FeedMediaFilter.Image) + counts.countFor(FeedMediaFilter.Video) + counts.countFor(FeedMediaFilter.Audio)
+        val mediaTotal =
+          counts.countFor(FeedMediaFilter.Image) +
+            counts.countFor(FeedMediaFilter.Video) +
+            counts.countFor(FeedMediaFilter.Audio)
         val mediaPct = if (total > 0) (mediaTotal * 100 / total) else 0
-        val healthStatus = when {
-          total == 0 -> "Empty"
-          byChannel.size >= 3 && mediaTotal > 0 -> "Healthy"
-          else -> "Partial"
-        }
+        val healthStatus =
+          when {
+            total == 0 -> "Empty"
+            byChannel.size >= 3 && mediaTotal > 0 -> "Healthy"
+            else -> "Partial"
+          }
         LazyColumn(
           contentPadding = PaddingValues(bottom = 24.dp),
           verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -185,7 +187,12 @@ internal fun ArchiveActivityDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
               ) {
                 ActivityStatTile("Status", healthStatus, cardShape, Modifier.weight(1f))
-                ActivityStatTile("Channels", byChannel.size.toString(), cardShape, Modifier.weight(1f))
+                ActivityStatTile(
+                  "Channels",
+                  byChannel.size.toString(),
+                  cardShape,
+                  Modifier.weight(1f),
+                )
                 ActivityStatTile("Media", "${mediaPct}%", cardShape, Modifier.weight(1f))
               }
               Row(
@@ -221,121 +228,118 @@ internal fun ArchiveActivityDialog(
           }
           item(key = "health_note") {
             Text(
-              text = "Counts reflect all currently loaded posts in memory across ${byChannel.size} active channels.",
+              text =
+                "Counts reflect all currently loaded posts in memory across ${byChannel.size} active channels.",
               style = MaterialTheme.typography.bodySmall,
               color = colors.onSurfaceVariant,
               modifier = Modifier.padding(top = 4.dp),
             )
           }
         }
-      } else LazyColumn(
-        contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        item(key = "kpi_grid") {
-          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-              ActivityStatTile("Loaded", total.toString(), cardShape, Modifier.weight(1f))
-              ActivityStatTile("Read", readCount.toString(), cardShape, Modifier.weight(1f))
-              ActivityStatTile("Unread", counts.unread.toString(), cardShape, Modifier.weight(1f))
-            }
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-              ActivityStatTile("Saved", counts.saved.toString(), cardShape, Modifier.weight(1f))
-              ActivityStatTile("Visits", visits.toString(), cardShape, Modifier.weight(1f))
-              ActivityStatTile("Opens", opens.toString(), cardShape, Modifier.weight(1f))
-            }
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-              ActivityStatTile(
-                "Distinct opened",
-                distinctOpenedCount.toString(),
-                cardShape,
-                Modifier.weight(1f),
-              )
-              if (onResetActivity != null) {
-                TextButton(
-                  onClick = onResetActivity,
-                  modifier = Modifier.align(Alignment.CenterVertically),
-                ) {
-                  Text("Reset stats", color = colors.onSurfaceVariant)
+      } else
+        LazyColumn(
+          contentPadding = PaddingValues(bottom = 24.dp),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          item(key = "kpi_grid") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                ActivityStatTile("Loaded", total.toString(), cardShape, Modifier.weight(1f))
+                ActivityStatTile("Read", readCount.toString(), cardShape, Modifier.weight(1f))
+                ActivityStatTile("Unread", counts.unread.toString(), cardShape, Modifier.weight(1f))
+              }
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                ActivityStatTile("Saved", counts.saved.toString(), cardShape, Modifier.weight(1f))
+                ActivityStatTile("Visits", visits.toString(), cardShape, Modifier.weight(1f))
+                ActivityStatTile("Opens", opens.toString(), cardShape, Modifier.weight(1f))
+              }
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                ActivityStatTile(
+                  "Distinct opened",
+                  distinctOpenedCount.toString(),
+                  cardShape,
+                  Modifier.weight(1f),
+                )
+                if (onResetActivity != null) {
+                  TextButton(
+                    onClick = onResetActivity,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                  ) {
+                    Text("Reset stats", color = colors.onSurfaceVariant)
+                  }
                 }
               }
             }
           }
-        }
 
-        item(key = "overall_progress") {
-          ActivityProgressRow(
-            label = "All transmissions",
-            read = readCount,
-            total = total,
-            saved = counts.saved,
-            cardShape = cardShape,
-          )
-        }
+          item(key = "overall_progress") {
+            ActivityProgressRow(
+              label = "All transmissions",
+              read = readCount,
+              total = total,
+              saved = counts.saved,
+              cardShape = cardShape,
+            )
+          }
 
-        item(key = "by_type_header") {
-          Text(
-            text = "By media type",
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp),
-          )
-        }
-
-        items(items = byType, key = { "type_${it.filter.name}" }) { entry ->
-          ActivityProgressRow(
-            label = entry.filter.label,
-            read = entry.read,
-            total = entry.total,
-            saved = entry.saved,
-            cardShape = cardShape,
-            onClick = {
-              onSelectMediaFilter(entry.filter)
-              onDismiss()
-            },
-          )
-        }
-
-        if (byChannel.isNotEmpty()) {
-          item(key = "by_channel_header") {
+          item(key = "by_type_header") {
             Text(
-              text = "By channel",
+              text = "By media type",
               style = MaterialTheme.typography.titleSmall,
               color = colors.onSurfaceVariant,
               modifier = Modifier.padding(top = 6.dp),
             )
           }
 
-          items(items = byChannel, key = { "channel_${it.name}" }) { ch ->
+          items(items = byType, key = { "type_${it.filter.name}" }) { entry ->
             ActivityProgressRow(
-              label = ch.name,
-              read = ch.read,
-              total = ch.total,
-              saved = ch.saved,
+              label = entry.filter.label,
+              read = entry.read,
+              total = entry.total,
+              saved = entry.saved,
               cardShape = cardShape,
+              onClick = {
+                onSelectMediaFilter(entry.filter)
+                onDismiss()
+              },
             )
           }
+
+          if (byChannel.isNotEmpty()) {
+            item(key = "by_channel_header") {
+              Text(
+                text = "By channel",
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+              )
+            }
+
+            items(items = byChannel, key = { "channel_${it.name}" }) { ch ->
+              ActivityProgressRow(
+                label = ch.name,
+                read = ch.read,
+                total = ch.total,
+                saved = ch.saved,
+                cardShape = cardShape,
+              )
+            }
+          }
         }
-      }
     }
   }
 }
 
-private data class ChannelProgress(
-  val name: String,
-  val total: Int,
-  val read: Int,
-  val saved: Int,
-)
+private data class ChannelProgress(val name: String, val total: Int, val read: Int, val saved: Int)
 
 private data class TypeProgress(
   val filter: FeedMediaFilter,
@@ -400,14 +404,8 @@ private fun ActivityProgressRow(
     onClick = onClick ?: {},
     enabled = onClick != null,
   ) {
-    Column(
-      modifier = Modifier.padding(14.dp),
-      verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
+    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
           text = label,
           style = MaterialTheme.typography.titleSmall,

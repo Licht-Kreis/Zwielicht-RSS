@@ -21,8 +21,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import dev.sasikanth.rss.reader.core.model.local.DrawerNavigationItem
 import dev.sasikanth.rss.reader.core.model.local.NavigationDrawerConfig
 import dev.sasikanth.rss.reader.resources.icons.Bookmark
-import dev.sasikanth.rss.reader.resources.icons.CalendarClock
 import dev.sasikanth.rss.reader.resources.icons.BookmarkFilled
+import dev.sasikanth.rss.reader.resources.icons.CalendarClock
 import dev.sasikanth.rss.reader.resources.icons.DataUsageRoundedFilled
 import dev.sasikanth.rss.reader.resources.icons.Download
 import dev.sasikanth.rss.reader.resources.icons.Home
@@ -91,8 +91,7 @@ internal enum class MainDestination(
     icon = TwineIcons.Settings,
     selectedIcon = TwineIcons.SettingsFilled,
     label = Res.string.settings,
-  ),
-  ;
+  );
 
   @androidx.compose.runtime.Composable
   fun displayName(): String = customLabel ?: org.jetbrains.compose.resources.stringResource(label)

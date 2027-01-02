@@ -22,7 +22,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import dev.sasikanth.rss.reader.core.model.DiscoveryCollection
 import dev.sasikanth.rss.reader.core.model.DiscoveryFeed
 import dev.sasikanth.rss.reader.core.model.DiscoveryGroup
-import dev.sasikanth.rss.reader.utils.Constants
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
@@ -139,7 +138,6 @@ data class DiscoveryState(
 
   val remainingFreeFeeds: Int
     get() = Int.MAX_VALUE
-
 
   val isFreeLimitReached: Boolean
     get() = false

@@ -29,8 +29,8 @@ import dev.sasikanth.rss.reader.core.model.local.UnreadSinceLastSync
 import dev.sasikanth.rss.reader.data.repository.AudioSeekDuration
 import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
 import dev.sasikanth.rss.reader.data.repository.HomeViewMode
-import dev.sasikanth.rss.reader.data.repository.SettingsRepository.ArchiveActivityStats
 import dev.sasikanth.rss.reader.data.repository.MarkAsReadOn
+import dev.sasikanth.rss.reader.data.repository.SettingsRepository.ArchiveActivityStats
 import dev.sasikanth.rss.reader.data.sync.SyncState
 import dev.sasikanth.rss.reader.home.ui.HomeScrollAnchor
 import dev.sasikanth.rss.reader.home.ui.ReaderScrollHandoff

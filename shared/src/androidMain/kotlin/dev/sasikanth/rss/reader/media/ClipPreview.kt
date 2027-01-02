@@ -5,23 +5,23 @@ import android.content.Context
 import android.view.TextureView
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -184,55 +184,58 @@ internal actual fun InlineVideoPlayer(
       label = "inlineVideoFade",
     )
 
-  val exoPlayer = remember(url) {
-    val savedPosition =
-      context
-        .getSharedPreferences("clip-positions", Context.MODE_PRIVATE)
-        .getLong(mediaKey(url), 0L)
-    val audioAttributes =
-      AudioAttributes.Builder()
-        .setUsage(C.USAGE_MEDIA)
-        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-        .build()
+  val exoPlayer =
+    remember(url) {
+      val savedPosition =
+        context
+          .getSharedPreferences("clip-positions", Context.MODE_PRIVATE)
+          .getLong(mediaKey(url), 0L)
+      val audioAttributes =
+        AudioAttributes.Builder()
+          .setUsage(C.USAGE_MEDIA)
+          .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+          .build()
 
-    ExoPlayer.Builder(context)
-      .setMediaSourceFactory(ClipSources.factory(context, url))
-      .setAudioAttributes(audioAttributes, true)
-      .setHandleAudioBecomingNoisy(true)
-      .build()
-      .apply {
-        addListener(
-          object : Player.Listener {
-            override fun onVideoSizeChanged(videoSize: VideoSize) {
-              if (videoSize.width > 0 && videoSize.height > 0) {
-                aspect =
-                  (videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height)
-                    .coerceIn(0.25f, 4f)
+      ExoPlayer.Builder(context)
+        .setMediaSourceFactory(ClipSources.factory(context, url))
+        .setAudioAttributes(audioAttributes, true)
+        .setHandleAudioBecomingNoisy(true)
+        .build()
+        .apply {
+          addListener(
+            object : Player.Listener {
+              override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                  aspect =
+                    (videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height).coerceIn(
+                      0.25f,
+                      4f,
+                    )
+                }
+              }
+
+              override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+              }
+
+              override fun onPlaybackStateChanged(playbackState: Int) {
+                if (duration > 0L) durationMs = duration
+              }
+
+              override fun onRenderedFirstFrame() {
+                firstFrameRendered = true
+              }
+
+              override fun onPlayerError(error: PlaybackException) {
+                currentOnFallback()
               }
             }
-
-            override fun onIsPlayingChanged(playing: Boolean) {
-              isPlaying = playing
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-              if (duration > 0L) durationMs = duration
-            }
-
-            override fun onRenderedFirstFrame() {
-              firstFrameRendered = true
-            }
-
-            override fun onPlayerError(error: PlaybackException) {
-              currentOnFallback()
-            }
-          }
-        )
-        setMediaItem(MediaItem.fromUri(url), savedPosition)
-        playWhenReady = true
-        prepare()
-      }
-  }
+          )
+          setMediaItem(MediaItem.fromUri(url), savedPosition)
+          playWhenReady = true
+          prepare()
+        }
+    }
 
   LaunchedEffect(exoPlayer, isScrubbing) {
     while (true) {
@@ -295,9 +298,7 @@ internal actual fun InlineVideoPlayer(
         }
       },
       update = {},
-      onRelease = { textureView ->
-        exoPlayer.clearVideoTextureView(textureView)
-      },
+      onRelease = { textureView -> exoPlayer.clearVideoTextureView(textureView) },
     )
 
     // Upright Compose playback controls anchored at the bottom (never rotated or zoomed).
@@ -305,19 +306,21 @@ internal actual fun InlineVideoPlayer(
       visible = controlsVisible,
       enter = fadeIn(),
       exit = fadeOut(),
-      modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+      modifier =
+        Modifier.align(Alignment.BottomCenter)
+          .fillMaxWidth()
+          .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
       val safeDuration = durationMs.coerceAtLeast(1L)
       val displayProgress =
         if (isScrubbing) scrubFraction else (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
-      val displayPosition =
-        if (isScrubbing) (scrubFraction * safeDuration).toLong() else positionMs
+      val displayPosition = if (isScrubbing) (scrubFraction * safeDuration).toLong() else positionMs
 
       Column(
         modifier =
           Modifier.fillMaxWidth()
             .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp)
       ) {
         val sliderState = rememberSliderState(value = displayProgress)
         LaunchedEffect(displayProgress, isScrubbing) {
@@ -366,7 +369,8 @@ internal actual fun InlineVideoPlayer(
                 exoPlayer.play()
               }
             },
-            modifier = Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
+            modifier =
+              Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
           ) {
             Icon(
               imageVector = if (isPlaying) TwineIcons.Pause else TwineIcons.Play,

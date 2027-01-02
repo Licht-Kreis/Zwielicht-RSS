@@ -7,17 +7,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.rememberTransformableState
-import androidx.compose.foundation.gestures.transformable
-import androidx.compose.ui.input.pointer.pointerInput
-
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
@@ -35,29 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import dev.sasikanth.rss.reader.platform.LocalLinkHandler
-import dev.sasikanth.rss.reader.resources.icons.ArrowDown
-import dev.sasikanth.rss.reader.resources.icons.Bookmark
-import dev.sasikanth.rss.reader.resources.icons.Bookmarked
-import dev.sasikanth.rss.reader.resources.icons.Close
-import dev.sasikanth.rss.reader.resources.icons.CopyLink
-import dev.sasikanth.rss.reader.resources.icons.Refresh
-import dev.sasikanth.rss.reader.resources.icons.Website
-import dev.sasikanth.rss.reader.utils.toClipEntry
-import io.ktor.client.HttpClient
-import io.ktor.client.request.head
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
-import io.ktor.http.contentLength
-import io.ktor.http.contentType
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -65,15 +43,29 @@ import coil3.size.Size
 import dev.sasikanth.rss.reader.components.image.AsyncImage
 import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
 import dev.sasikanth.rss.reader.markdown.MarkdownVideo
-import dev.sasikanth.rss.reader.reader.ui.ImageViewerScreen
+import dev.sasikanth.rss.reader.platform.LocalLinkHandler
 import dev.sasikanth.rss.reader.resources.icons.ArrowBack
+import dev.sasikanth.rss.reader.resources.icons.Bookmark
+import dev.sasikanth.rss.reader.resources.icons.Bookmarked
+import dev.sasikanth.rss.reader.resources.icons.CopyLink
 import dev.sasikanth.rss.reader.resources.icons.ExpandContent
 import dev.sasikanth.rss.reader.resources.icons.Play
+import dev.sasikanth.rss.reader.resources.icons.Refresh
 import dev.sasikanth.rss.reader.resources.icons.TwineIcons
+import dev.sasikanth.rss.reader.resources.icons.Website
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.LocalPostSharedTransitionState
 import dev.sasikanth.rss.reader.ui.LocalSharedTransitionScope
+import dev.sasikanth.rss.reader.utils.toClipEntry
+import io.ktor.client.HttpClient
+import io.ktor.client.request.head
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentLength
+import io.ktor.http.contentType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.*
 
@@ -163,9 +155,7 @@ internal fun GalleryPages(
   var feedback by remember { mutableStateOf<String?>(null) }
   var fallbackVideoUrls by remember { mutableStateOf(setOf<String>()) }
   var videoControlsVisible by remember { mutableStateOf(true) }
-  LaunchedEffect(current) {
-    videoControlsVisible = true
-  }
+  LaunchedEffect(current) { videoControlsVisible = true }
   val favorites = remember { mutableStateMapOf<String, Boolean>() }
   val isFav = favorites[activeEntry.url] == true
   var fileMeta by remember(activeEntry.url) { mutableStateOf<MediaFileMeta?>(null) }
@@ -186,7 +176,8 @@ internal fun GalleryPages(
     openProgress.animateTo(
       targetValue = 1f,
       animationSpec =
-        if (isMetro) tween(durationMillis = 265, easing = CubicBezierEasing(0.13f, 0.76f, 0.19f, 1f))
+        if (isMetro)
+          tween(durationMillis = 265, easing = CubicBezierEasing(0.13f, 0.76f, 0.19f, 1f))
         else tween(durationMillis = 360, easing = CubicBezierEasing(0.13f, 0.76f, 0.19f, 1f)),
     )
   }
@@ -194,7 +185,8 @@ internal fun GalleryPages(
     animateFloatAsState(
       targetValue = viewerZoom,
       animationSpec =
-        if (isMetro) tween(durationMillis = 210, easing = CubicBezierEasing(0.13f, 0.76f, 0.19f, 1f))
+        if (isMetro)
+          tween(durationMillis = 210, easing = CubicBezierEasing(0.13f, 0.76f, 0.19f, 1f))
         else spring(dampingRatio = 0.78f, stiffness = 360f),
       label = "lightboxZoom",
     )
@@ -202,7 +194,8 @@ internal fun GalleryPages(
     animateFloatAsState(
       targetValue = viewerAngle,
       animationSpec =
-        if (isMetro) tween(durationMillis = 220, easing = CubicBezierEasing(0.13f, 0.76f, 0.19f, 1f))
+        if (isMetro)
+          tween(durationMillis = 220, easing = CubicBezierEasing(0.13f, 0.76f, 0.19f, 1f))
         else spring(dampingRatio = 0.80f, stiffness = 320f),
       label = "lightboxAngle",
     )
@@ -217,11 +210,9 @@ internal fun GalleryPages(
     if (isMetro) Color(0xFF001420).copy(alpha = 0.72f * openProgress.value)
     else Color(0xFF0E1422).copy(alpha = 0.62f * openProgress.value)
   val chromeColor =
-    if (isMetro) Color(0xFF001B2B).copy(alpha = 0.78f)
-    else Color(0xFF172033).copy(alpha = 0.66f)
+    if (isMetro) Color(0xFF001B2B).copy(alpha = 0.78f) else Color(0xFF172033).copy(alpha = 0.66f)
   val chromeBorder =
-    if (isMetro) Color(0xFF20D5FF).copy(alpha = 0.30f)
-    else Color.White.copy(alpha = 0.14f)
+    if (isMetro) Color(0xFF20D5FF).copy(alpha = 0.30f) else Color.White.copy(alpha = 0.14f)
   BoxWithConstraints(
     Modifier.fillMaxSize()
       .background(scrimColor)
@@ -250,10 +241,7 @@ internal fun GalleryPages(
       key = { "${it}_${media[it].url}" },
       beyondViewportPageCount = 1,
       flingBehavior =
-        PagerDefaults.flingBehavior(
-          state = pager,
-          pagerSnapDistance = PagerSnapDistance.atMost(1),
-        ),
+        PagerDefaults.flingBehavior(state = pager, pagerSnapDistance = PagerSnapDistance.atMost(1)),
       userScrollEnabled = zoomed[current] != true && viewerZoom <= 1.01f,
       modifier =
         Modifier.fillMaxSize()
@@ -301,94 +289,93 @@ internal fun GalleryPages(
         }
       Box(
         modifier =
-          Modifier.fillMaxSize()
-            .pointerInput(page, current, isPlayingInline) {
-              var lastTapUpTimeMs = 0L
-              val doubleTapTimeoutMs = viewConfiguration.doubleTapTimeoutMillis
-              val touchSlop = viewConfiguration.touchSlop
-              awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                val downPos = down.position
-                val downTimeMs = down.uptimeMillis
-                var totalMove = 0f
-                var isMultiTouch = false
-                var upTimeMs = downTimeMs
-                do {
-                  val event = awaitPointerEvent()
-                  val pressedChanges = event.changes.filter { it.pressed }
-                  val pressedCount = pressedChanges.size
-                  if (page == current) {
-                    if (pressedCount >= 2) {
-                      isMultiTouch = true
-                      val zoomChange = event.calculateZoom()
-                      val panChange = event.calculatePan()
-                      val nextZoom = (viewerZoom * zoomChange).coerceIn(0.5f, 4f)
-                      viewerZoom = nextZoom
-                      if (nextZoom > 1.01f) {
-                        val maxX = size.width * (nextZoom - 1f) * 0.6f
-                        val maxY = size.height * (nextZoom - 1f) * 0.6f
-                        panX = (panX + panChange.x).coerceIn(-maxX, maxX)
-                        panY = (panY + panChange.y).coerceIn(-maxY, maxY)
-                      } else {
-                        panX = 0f
-                        panY = 0f
-                      }
-                      event.changes.forEach { if (it.pressed) it.consume() }
-                    } else if (pressedCount == 1) {
-                      val panChange = event.calculatePan()
-                      totalMove += kotlin.math.hypot(panChange.x, panChange.y)
-                      if (viewerZoom > 1.01f && totalMove > touchSlop * 0.5f) {
-                        val maxX = size.width * (viewerZoom - 1f) * 0.6f
-                        val maxY = size.height * (viewerZoom - 1f) * 0.6f
-                        panX = (panX + panChange.x).coerceIn(-maxX, maxX)
-                        panY = (panY + panChange.y).coerceIn(-maxY, maxY)
-                        event.changes.forEach { if (it.pressed) it.consume() }
-                      }
-                    }
-                  }
-                  event.changes.firstOrNull()?.let { upTimeMs = it.uptimeMillis }
-                } while (pressedCount > 0)
-
-                if (
-                  page == current &&
-                    !isMultiTouch &&
-                    totalMove <= touchSlop &&
-                    (upTimeMs - downTimeMs) < 350L
-                ) {
-                  if (lastTapUpTimeMs > 0L && (upTimeMs - lastTapUpTimeMs) <= doubleTapTimeoutMs) {
-                    lastTapUpTimeMs = 0L
-                    val angleNorm = ((viewerAngle % 360f) + 360f) % 360f
-                    val needsReset =
-                      viewerZoom > 1.01f ||
-                        viewerZoom < 0.99f ||
-                        kotlin.math.abs(panX) > 2f ||
-                        kotlin.math.abs(panY) > 2f ||
-                        angleNorm > 0.5f
-                    if (needsReset) {
-                      viewerZoom = 1f
-                      viewerAngle = 0f
+          Modifier.fillMaxSize().pointerInput(page, current, isPlayingInline) {
+            var lastTapUpTimeMs = 0L
+            val doubleTapTimeoutMs = viewConfiguration.doubleTapTimeoutMillis
+            val touchSlop = viewConfiguration.touchSlop
+            awaitEachGesture {
+              val down = awaitFirstDown(requireUnconsumed = false)
+              val downPos = down.position
+              val downTimeMs = down.uptimeMillis
+              var totalMove = 0f
+              var isMultiTouch = false
+              var upTimeMs = downTimeMs
+              do {
+                val event = awaitPointerEvent()
+                val pressedChanges = event.changes.filter { it.pressed }
+                val pressedCount = pressedChanges.size
+                if (page == current) {
+                  if (pressedCount >= 2) {
+                    isMultiTouch = true
+                    val zoomChange = event.calculateZoom()
+                    val panChange = event.calculatePan()
+                    val nextZoom = (viewerZoom * zoomChange).coerceIn(0.5f, 4f)
+                    viewerZoom = nextZoom
+                    if (nextZoom > 1.01f) {
+                      val maxX = size.width * (nextZoom - 1f) * 0.6f
+                      val maxY = size.height * (nextZoom - 1f) * 0.6f
+                      panX = (panX + panChange.x).coerceIn(-maxX, maxX)
+                      panY = (panY + panChange.y).coerceIn(-maxY, maxY)
+                    } else {
                       panX = 0f
                       panY = 0f
-                      resetNonce++
-                      feedback = "Reset view"
-                    } else {
-                      viewerZoom = 2.5f
-                      val maxX = size.width * (2.5f - 1f) * 0.5f
-                      val maxY = size.height * (2.5f - 1f) * 0.5f
-                      panX = ((size.width * 0.5f - downPos.x) * 1.2f).coerceIn(-maxX, maxX)
-                      panY = ((size.height * 0.5f - downPos.y) * 1.2f).coerceIn(-maxY, maxY)
                     }
-                  } else {
-                    lastTapUpTimeMs = upTimeMs
-                    if (isPlayingInline) {
-                      videoControlsVisible = !videoControlsVisible
+                    event.changes.forEach { if (it.pressed) it.consume() }
+                  } else if (pressedCount == 1) {
+                    val panChange = event.calculatePan()
+                    totalMove += kotlin.math.hypot(panChange.x, panChange.y)
+                    if (viewerZoom > 1.01f && totalMove > touchSlop * 0.5f) {
+                      val maxX = size.width * (viewerZoom - 1f) * 0.6f
+                      val maxY = size.height * (viewerZoom - 1f) * 0.6f
+                      panX = (panX + panChange.x).coerceIn(-maxX, maxX)
+                      panY = (panY + panChange.y).coerceIn(-maxY, maxY)
+                      event.changes.forEach { if (it.pressed) it.consume() }
                     }
                   }
-                } else if (totalMove > touchSlop || isMultiTouch) {
-                  lastTapUpTimeMs = 0L
                 }
+                event.changes.firstOrNull()?.let { upTimeMs = it.uptimeMillis }
+              } while (pressedCount > 0)
+
+              if (
+                page == current &&
+                  !isMultiTouch &&
+                  totalMove <= touchSlop &&
+                  (upTimeMs - downTimeMs) < 350L
+              ) {
+                if (lastTapUpTimeMs > 0L && (upTimeMs - lastTapUpTimeMs) <= doubleTapTimeoutMs) {
+                  lastTapUpTimeMs = 0L
+                  val angleNorm = ((viewerAngle % 360f) + 360f) % 360f
+                  val needsReset =
+                    viewerZoom > 1.01f ||
+                      viewerZoom < 0.99f ||
+                      kotlin.math.abs(panX) > 2f ||
+                      kotlin.math.abs(panY) > 2f ||
+                      angleNorm > 0.5f
+                  if (needsReset) {
+                    viewerZoom = 1f
+                    viewerAngle = 0f
+                    panX = 0f
+                    panY = 0f
+                    resetNonce++
+                    feedback = "Reset view"
+                  } else {
+                    viewerZoom = 2.5f
+                    val maxX = size.width * (2.5f - 1f) * 0.5f
+                    val maxY = size.height * (2.5f - 1f) * 0.5f
+                    panX = ((size.width * 0.5f - downPos.x) * 1.2f).coerceIn(-maxX, maxX)
+                    panY = ((size.height * 0.5f - downPos.y) * 1.2f).coerceIn(-maxY, maxY)
+                  }
+                } else {
+                  lastTapUpTimeMs = upTimeMs
+                  if (isPlayingInline) {
+                    videoControlsVisible = !videoControlsVisible
+                  }
+                }
+              } else if (totalMove > touchSlop || isMultiTouch) {
+                lastTapUpTimeMs = 0L
               }
-            },
+            }
+          },
         contentAlignment = Alignment.Center,
       ) {
         if (entry.video) {
@@ -522,10 +509,7 @@ internal fun GalleryPages(
       modifier =
         Modifier.align(Alignment.BottomCenter)
           .fillMaxWidth()
-          .padding(
-            end = if (side) strip else 0.dp,
-            bottom = if (side) 0.dp else strip,
-          )
+          .padding(end = if (side) strip else 0.dp, bottom = if (side) 0.dp else strip)
           .background(chromeColor)
           .border(width = 0.5.dp, color = chromeBorder)
           .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -731,10 +715,14 @@ private fun Filmstrip(
     )
   else
     LazyRow(
-      modifier.fillMaxWidth().height(68.dp).background(
-        if (LocalVisuals.current.variant == ThemeVariant.Metro) Color(0xFF001B2B).copy(alpha = 0.74f)
-        else Color(0xFF172033).copy(alpha = 0.60f)
-      ),
+      modifier
+        .fillMaxWidth()
+        .height(68.dp)
+        .background(
+          if (LocalVisuals.current.variant == ThemeVariant.Metro)
+            Color(0xFF001B2B).copy(alpha = 0.74f)
+          else Color(0xFF172033).copy(alpha = 0.60f)
+        ),
       state = state,
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -766,7 +754,6 @@ private fun mediaLabel(item: Attachment, index: Int, count: Int) =
 
 private fun Attachment.asVideo() = MarkdownVideo(src = url, poster = poster, isDirect = true)
 
-
 private data class MediaFileMeta(
   val fileType: String,
   val formattedSize: String? = null,
@@ -777,7 +764,18 @@ private fun guessExtensionFromUrl(url: String, isVideo: Boolean): String {
   val clean = url.substringBefore('?').substringBefore('#')
   val ext = clean.substringAfterLast('.', "").uppercase()
   return when (ext) {
-    "JPG", "JPEG", "PNG", "WEBP", "GIF", "AVIF", "BMP", "SVG", "MP4", "WEBM", "MOV", "M3U8" -> ext
+    "JPG",
+    "JPEG",
+    "PNG",
+    "WEBP",
+    "GIF",
+    "AVIF",
+    "BMP",
+    "SVG",
+    "MP4",
+    "WEBM",
+    "MOV",
+    "M3U8" -> ext
     else -> if (isVideo) "VIDEO" else "IMAGE"
   }
 }
@@ -797,8 +795,8 @@ private suspend fun fetchMediaFileMeta(url: String, isVideo: Boolean): MediaFile
     try {
       val response = client.head(url)
       val cType = response.contentType()?.contentSubtype?.uppercase()
-      val sizeBytes = response.contentLength()
-        ?: response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+      val sizeBytes =
+        response.contentLength() ?: response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
       val resolvedType =
         when {
           !cType.isNullOrBlank() && cType != "OCTET-STREAM" -> cType.replace("JPEG", "JPG")

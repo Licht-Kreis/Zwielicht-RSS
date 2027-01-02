@@ -49,8 +49,8 @@ import dev.sasikanth.rss.reader.resources.icons.TwineIcons
 import dev.sasikanth.rss.reader.ui.AppTheme
 
 /**
- * Compact single-row grouped toolbar for the main feed (no horizontal scrolling required).
- * Groups media filters, saved toggle, and inline autoplay inside a clean Filters sheet.
+ * Compact single-row grouped toolbar for the main feed (no horizontal scrolling required). Groups
+ * media filters, saved toggle, and inline autoplay inside a clean Filters sheet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,12 +105,7 @@ internal fun ArchiveFeedToolbar(
       shape = chipShape,
       leadingIcon = {
         if (activeFilterCount > 0) {
-          Box(
-            modifier =
-              Modifier.size(7.dp)
-                .clip(CircleShape)
-                .background(colors.primary)
-          )
+          Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(colors.primary))
         }
       },
       onClick = {
@@ -148,10 +143,7 @@ internal fun ArchiveFeedToolbar(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
           Text(
             text = "Feed filters & options",
             style = MaterialTheme.typography.titleLarge,
@@ -311,8 +303,7 @@ private fun LayoutModeSwitcher(
   val colors = AppTheme.colorScheme
   val outerShape = feedChipShape(variant)
   val innerShape =
-    if (variant == ThemeVariant.Metro) feedChipShape(ThemeVariant.Metro)
-    else feedChipShape(variant)
+    if (variant == ThemeVariant.Metro) feedChipShape(ThemeVariant.Metro) else feedChipShape(variant)
 
   Surface(
     shape = outerShape,

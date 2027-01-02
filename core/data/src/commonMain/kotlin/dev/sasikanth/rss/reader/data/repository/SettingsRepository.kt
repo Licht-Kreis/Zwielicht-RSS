@@ -165,8 +165,7 @@ class SettingsRepository(
     if (url.isBlank()) return
     dataStore.edit { prefs ->
       val current = prefs[mediaFavoritesKey].orEmpty()
-      prefs[mediaFavoritesKey] =
-        if (url in current) current - url else current + url
+      prefs[mediaFavoritesKey] = if (url in current) current - url else current + url
     }
   }
 

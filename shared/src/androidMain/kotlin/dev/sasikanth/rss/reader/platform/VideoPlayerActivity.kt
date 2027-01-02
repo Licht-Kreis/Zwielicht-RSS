@@ -338,7 +338,8 @@ class VideoPlayerActivity : ComponentActivity() {
           }
 
           AnimatedVisibility(
-            visible = (controlsVisible || playbackFailed || useWebFallback) && customFullscreenView == null,
+            visible =
+              (controlsVisible || playbackFailed || useWebFallback) && customFullscreenView == null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier =

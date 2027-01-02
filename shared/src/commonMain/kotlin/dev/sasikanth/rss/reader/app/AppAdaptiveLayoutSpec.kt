@@ -123,7 +123,6 @@ internal fun calculateAnimatedFirstPaneWidthPx(
   return (drawerSlotWidthPx + listPaneContentWidthPx).coerceIn(minFirstPaneWidthPx, clampedMax)
 }
 
-
 /** Shared reactive toggle allowing users to freely enable or disable dual-pane layout. */
 internal object DualPanePreference {
   val enabled = mutableStateOf(true)

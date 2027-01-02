@@ -1,17 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.sasikanth.rss.reader.home.ui
 
-import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
-
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size as ComposeSize
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,11 +28,10 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed as staggeredItemsIndexed
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,43 +39,49 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onVisibilityChanged
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil3.size.Size
+import dev.sasikanth.rss.reader.components.DesktopScrollbarContentEndPadding
+import dev.sasikanth.rss.reader.components.image.AsyncImage
+import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
+import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
 import dev.sasikanth.rss.reader.media.GalleryPages
 import dev.sasikanth.rss.reader.media.LiveTile
 import dev.sasikanth.rss.reader.media.LocalInlineAutoplay
 import dev.sasikanth.rss.reader.media.LocalInlineAutoplayEnabled
+import dev.sasikanth.rss.reader.media.LocalVisuals
 import dev.sasikanth.rss.reader.media.MutedClip
 import dev.sasikanth.rss.reader.media.formatMediaBadgeLabel
 import dev.sasikanth.rss.reader.media.formatMediaCounts
 import dev.sasikanth.rss.reader.media.rememberAttachments
 import dev.sasikanth.rss.reader.media.rememberTile
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import coil3.size.Size
-import dev.sasikanth.rss.reader.components.DesktopScrollbarContentEndPadding
-import dev.sasikanth.rss.reader.components.image.AsyncImage
-import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
-import dev.sasikanth.rss.reader.media.LocalVisuals
 import dev.sasikanth.rss.reader.platform.LocalLinkHandler
 import dev.sasikanth.rss.reader.platform.LocalVideoPlayer
 import dev.sasikanth.rss.reader.reader.resolvePostListImageUrl
@@ -101,8 +99,8 @@ import dev.sasikanth.rss.reader.utils.formatRelativeTime
 import kotlinx.coroutines.launch
 
 /**
- * Staggered multi-column masonry layout for the main RSS feed, mirroring the Masonry gallery
- * mode on `https://licht-kreis.github.io/archive/`.
+ * Staggered multi-column masonry layout for the main RSS feed, mirroring the Masonry gallery mode
+ * on `https://licht-kreis.github.io/archive/`.
  */
 @Composable
 internal fun PostsMasonryGrid(
@@ -132,51 +130,47 @@ internal fun PostsMasonryGrid(
         state = gridState,
         columns = StaggeredGridCells.Fixed(laneCount),
         modifier = Modifier.fillMaxSize(),
-    contentPadding =
-      PaddingValues(
-        start = 12.dp,
-        end = 12.dp + DesktopScrollbarContentEndPadding,
-        top = 0.dp,
-        bottom = bottomPadding,
-      ),
-    horizontalArrangement = Arrangement.spacedBy(10.dp),
-    verticalItemSpacing = 10.dp,
-  ) {
-    item(key = FEATURED_SECTION_KEY, span = StaggeredGridItemSpan.FullLine) {
-      headerContent()
-    }
-    item(key = ARCHIVE_TOOLBAR_KEY, span = StaggeredGridItemSpan.FullLine) {
-      toolbarContent()
-    }
+        contentPadding =
+          PaddingValues(
+            start = 12.dp,
+            end = 12.dp + DesktopScrollbarContentEndPadding,
+            top = 0.dp,
+            bottom = bottomPadding,
+          ),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalItemSpacing = 10.dp,
+      ) {
+        item(key = FEATURED_SECTION_KEY, span = StaggeredGridItemSpan.FullLine) { headerContent() }
+        item(key = ARCHIVE_TOOLBAR_KEY, span = StaggeredGridItemSpan.FullLine) { toolbarContent() }
 
-    if (posts.isEmpty() && hasActiveFilters) {
-      item(key = ARCHIVE_EMPTY_FILTER_KEY, span = StaggeredGridItemSpan.FullLine) {
-        ArchiveFilteredEmptyState(onClearFilters = onClearFilters)
-      }
-    } else {
-      staggeredItemsIndexed(
-        items = posts,
-        key = { _, post -> "masonry_${post.id}" },
-        contentType = { _, _ -> "archive_masonry_card" },
-      ) { index, post ->
-        MasonryPostCard(
-          post = post,
-          index = index,
-          highlighted = post.id == activeReaderPostId,
-          onClick = { onPostClick(post, index) },
-          onBookmarkClick = { onPostBookmarkClick(post) },
-          onToggleRead = { onToggleRead(post.id, !post.read) },
-        )
-      }
-    }
+        if (posts.isEmpty() && hasActiveFilters) {
+          item(key = ARCHIVE_EMPTY_FILTER_KEY, span = StaggeredGridItemSpan.FullLine) {
+            ArchiveFilteredEmptyState(onClearFilters = onClearFilters)
+          }
+        } else {
+          staggeredItemsIndexed(
+            items = posts,
+            key = { _, post -> "masonry_${post.id}" },
+            contentType = { _, _ -> "archive_masonry_card" },
+          ) { index, post ->
+            MasonryPostCard(
+              post = post,
+              index = index,
+              highlighted = post.id == activeReaderPostId,
+              onClick = { onPostClick(post, index) },
+              onBookmarkClick = { onPostBookmarkClick(post) },
+              onToggleRead = { onToggleRead(post.id, !post.read) },
+            )
+          }
+        }
       }
     }
   }
 }
 
 /**
- * Uniform square-media multi-column grid layout for the main RSS feed, mirroring the Square
- * gallery mode on `https://licht-kreis.github.io/archive/`.
+ * Uniform square-media multi-column grid layout for the main RSS feed, mirroring the Square gallery
+ * mode on `https://licht-kreis.github.io/archive/`.
  */
 @Composable
 internal fun PostsSquareGrid(
@@ -208,12 +202,8 @@ internal fun PostsSquareGrid(
     horizontalArrangement = Arrangement.spacedBy(10.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    item(key = FEATURED_SECTION_KEY, span = { GridItemSpan(maxLineSpan) }) {
-      headerContent()
-    }
-    item(key = ARCHIVE_TOOLBAR_KEY, span = { GridItemSpan(maxLineSpan) }) {
-      toolbarContent()
-    }
+    item(key = FEATURED_SECTION_KEY, span = { GridItemSpan(maxLineSpan) }) { headerContent() }
+    item(key = ARCHIVE_TOOLBAR_KEY, span = { GridItemSpan(maxLineSpan) }) { toolbarContent() }
 
     if (posts.isEmpty() && hasActiveFilters) {
       item(key = ARCHIVE_EMPTY_FILTER_KEY, span = { GridItemSpan(maxLineSpan) }) {
@@ -264,8 +254,12 @@ private fun MasonryPostCard(
   val firstPhoto = remember(attachments) { attachments.firstOrNull { !it.video } }
   val mediaCountText = remember(attachments) { formatMediaCounts(attachments) }
   val mediaBadgeLabel = remember(attachments) { formatMediaBadgeLabel(attachments) }
-  val showImage = !blockImages && (!imageUrl.isNullOrBlank() || firstVideo != null || firstPhoto != null)
-  val channelHandle = remember(post.feedName, post.link, post.feedHomepageLink) { resolveChannelHandle(post.feedName, post.link, post.feedHomepageLink) }
+  val showImage =
+    !blockImages && (!imageUrl.isNullOrBlank() || firstVideo != null || firstPhoto != null)
+  val channelHandle =
+    remember(post.feedName, post.link, post.feedHomepageLink) {
+      resolveChannelHandle(post.feedName, post.link, post.feedHomepageLink)
+    }
   val isVideo =
     firstVideo != null ||
       remember(post.link, post.description, post.imageUrl) { post.hasVideoHint() }
@@ -279,9 +273,7 @@ private fun MasonryPostCard(
   val autoplayCoordinator = LocalInlineAutoplay.current
   val autoplayEnabled = LocalInlineAutoplayEnabled.current
   val shouldPlayInlineVideo =
-    autoplayEnabled &&
-      firstVideo != null &&
-      autoplayCoordinator?.activePostId == post.id
+    autoplayEnabled && firstVideo != null && autoplayCoordinator?.activePostId == post.id
 
   DisposableEffect(post.id, firstVideo?.url, autoplayEnabled) {
     onDispose {
@@ -312,24 +304,21 @@ private fun MasonryPostCard(
     border =
       BorderStroke(
         width = if (highlighted) 1.5.dp else 1.dp,
-        color =
-          if (highlighted) colors.primary else colors.outlineVariant.copy(alpha = 0.55f),
+        color = if (highlighted) colors.primary else colors.outlineVariant.copy(alpha = 0.55f),
       ),
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
       if (showImage) {
         Box(
           modifier =
-            Modifier.fillMaxWidth()
-              .aspectRatio(ratio)
-              .clickable {
-                tile.open()
-                if (attachments.isNotEmpty()) {
-                  showLightbox = true
-                } else {
-                  onClick()
-                }
+            Modifier.fillMaxWidth().aspectRatio(ratio).clickable {
+              tile.open()
+              if (attachments.isNotEmpty()) {
+                showLightbox = true
+              } else {
+                onClick()
               }
+            }
         ) {
           val previewUrl = imageUrl ?: firstVideo?.preview ?: firstPhoto?.url
           if (shouldPlayInlineVideo) {
@@ -397,11 +386,7 @@ private fun MasonryPostCard(
             if (!showImage && !post.read) {
               UnreadDot()
             }
-            FeedCardIcon(
-              iconUrl = post.feedIcon,
-              feedName = post.feedName,
-              sizeDp = 15,
-            )
+            FeedCardIcon(iconUrl = post.feedIcon, feedName = post.feedName, sizeDp = 15)
             Text(
               text = post.feedName.ifBlank { "RSS" },
               style = MaterialTheme.typography.labelSmall,
@@ -412,7 +397,8 @@ private fun MasonryPostCard(
               modifier = Modifier.weight(1f),
             )
           }
-          val metaLine = if (channelHandle != null) "$channelHandle · $relativeTime" else relativeTime
+          val metaLine =
+            if (channelHandle != null) "$channelHandle · $relativeTime" else relativeTime
           Text(
             text = metaLine,
             style = MaterialTheme.typography.labelSmall,
@@ -510,8 +496,12 @@ private fun SquarePostCard(
   val firstVideo = remember(attachments) { attachments.firstOrNull { it.video } }
   val firstPhoto = remember(attachments) { attachments.firstOrNull { !it.video } }
   val mediaBadgeLabel = remember(attachments) { formatMediaBadgeLabel(attachments) }
-  val showImage = !blockImages && (!imageUrl.isNullOrBlank() || firstVideo != null || firstPhoto != null)
-  val channelHandle = remember(post.feedName, post.link, post.feedHomepageLink) { resolveChannelHandle(post.feedName, post.link, post.feedHomepageLink) }
+  val showImage =
+    !blockImages && (!imageUrl.isNullOrBlank() || firstVideo != null || firstPhoto != null)
+  val channelHandle =
+    remember(post.feedName, post.link, post.feedHomepageLink) {
+      resolveChannelHandle(post.feedName, post.link, post.feedHomepageLink)
+    }
   val isVideo =
     firstVideo != null ||
       remember(post.link, post.description, post.imageUrl) { post.hasVideoHint() }
@@ -523,9 +513,7 @@ private fun SquarePostCard(
   val autoplayCoordinator = LocalInlineAutoplay.current
   val autoplayEnabled = LocalInlineAutoplayEnabled.current
   val shouldPlayInlineVideo =
-    autoplayEnabled &&
-      firstVideo != null &&
-      autoplayCoordinator?.activePostId == post.id
+    autoplayEnabled && firstVideo != null && autoplayCoordinator?.activePostId == post.id
 
   DisposableEffect(post.id, firstVideo?.url, autoplayEnabled) {
     onDispose {
@@ -556,23 +544,20 @@ private fun SquarePostCard(
     border =
       BorderStroke(
         width = if (highlighted) 1.5.dp else 1.dp,
-        color =
-          if (highlighted) colors.primary else colors.outlineVariant.copy(alpha = 0.55f),
+        color = if (highlighted) colors.primary else colors.outlineVariant.copy(alpha = 0.55f),
       ),
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
       Box(
         modifier =
-          Modifier.fillMaxWidth()
-            .aspectRatio(1f)
-            .clickable {
-              tile.open()
-              if (showImage && attachments.isNotEmpty()) {
-                showLightbox = true
-              } else {
-                onClick()
-              }
+          Modifier.fillMaxWidth().aspectRatio(1f).clickable {
+            tile.open()
+            if (showImage && attachments.isNotEmpty()) {
+              showLightbox = true
+            } else {
+              onClick()
             }
+          }
       ) {
         if (showImage) {
           val previewUrl = imageUrl ?: firstVideo?.preview ?: firstPhoto?.url
@@ -801,13 +786,7 @@ private fun CardQuickActionsRow(
 
 @Composable
 private fun UnreadDot(modifier: Modifier = Modifier) {
-  Box(
-    modifier =
-      modifier
-        .size(9.dp)
-        .clip(CircleShape)
-        .background(AppTheme.colorScheme.primary)
-  )
+  Box(modifier = modifier.size(9.dp).clip(CircleShape).background(AppTheme.colorScheme.primary))
 }
 
 @Composable
@@ -843,14 +822,15 @@ private fun MediaCountBadge(photos: Int, videos: Int, modifier: Modifier = Modif
               radius = 1.1.dp.toPx(),
               center = Offset(w * 0.32f, h * 0.38f),
             )
-            val m = Path().apply {
-              moveTo(w * 0.16f, h * 0.80f)
-              lineTo(w * 0.48f, h * 0.48f)
-              lineTo(w * 0.68f, h * 0.66f)
-              lineTo(w * 0.84f, h * 0.50f)
-              lineTo(w * 0.88f, h * 0.80f)
-              close()
-            }
+            val m =
+              Path().apply {
+                moveTo(w * 0.16f, h * 0.80f)
+                lineTo(w * 0.48f, h * 0.48f)
+                lineTo(w * 0.68f, h * 0.66f)
+                lineTo(w * 0.84f, h * 0.50f)
+                lineTo(w * 0.88f, h * 0.80f)
+                close()
+              }
             drawPath(m, color = Color.White)
           }
           Text(
@@ -903,20 +883,13 @@ private fun MediaTypeBadge(label: String, modifier: Modifier = Modifier) {
         modifier = Modifier.size(11.dp),
       )
       Spacer(Modifier.width(3.dp))
-      Text(
-        text = label,
-        style = MaterialTheme.typography.labelSmall,
-        color = Color.White,
-      )
+      Text(text = label, style = MaterialTheme.typography.labelSmall, color = Color.White)
     }
   }
 }
 
 @Composable
-internal fun ArchiveFilteredEmptyState(
-  onClearFilters: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
+internal fun ArchiveFilteredEmptyState(onClearFilters: () -> Unit, modifier: Modifier = Modifier) {
   val colors = AppTheme.colorScheme
   Column(
     modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
@@ -934,9 +907,7 @@ internal fun ArchiveFilteredEmptyState(
       color = colors.onSurfaceVariant,
     )
     Spacer(Modifier.height(4.dp))
-    TextButton(onClick = onClearFilters) {
-      Text("Clear filters", color = colors.primary)
-    }
+    TextButton(onClick = onClearFilters) { Text("Clear filters", color = colors.primary) }
   }
 }
 
@@ -968,7 +939,6 @@ private fun Modifier.subtleCardEntrance(index: Int): Modifier {
   }
 }
 
-
 @Composable
 private fun FeedCardIcon(iconUrl: String, feedName: String, sizeDp: Int = 15) {
   val isMetro = LocalVisuals.current.variant == ThemeVariant.Metro
@@ -983,7 +953,8 @@ private fun FeedCardIcon(iconUrl: String, feedName: String, sizeDp: Int = 15) {
     )
   } else {
     Box(
-      modifier = Modifier.size(sizeDp.dp).clip(shape).background(AppTheme.colorScheme.primaryContainer),
+      modifier =
+        Modifier.size(sizeDp.dp).clip(shape).background(AppTheme.colorScheme.primaryContainer),
       contentAlignment = Alignment.Center,
     ) {
       Text(
@@ -997,19 +968,22 @@ private fun FeedCardIcon(iconUrl: String, feedName: String, sizeDp: Int = 15) {
   }
 }
 
-
 internal fun resolveChannelHandle(
   feedName: String,
   postLink: String? = null,
   feedHomepageLink: String? = null,
 ): String? {
-  val xRegex = Regex("""(?:x\.com|twitter\.com|xitter\.cf)/([A-Za-z0-9_]{2,30})""", RegexOption.IGNORE_CASE)
+  val xRegex =
+    Regex("""(?:x\.com|twitter\.com|xitter\.cf)/([A-Za-z0-9_]{2,30})""", RegexOption.IGNORE_CASE)
   for (candidate in listOf(feedHomepageLink, postLink)) {
     val url = candidate?.trim().orEmpty()
     if (url.isNotEmpty()) {
       val match = xRegex.find(url)
       val handle = match?.groupValues?.getOrNull(1)
-      if (!handle.isNullOrBlank() && handle.lowercase() !in setOf("i", "home", "intent", "search", "share")) {
+      if (
+        !handle.isNullOrBlank() &&
+          handle.lowercase() !in setOf("i", "home", "intent", "search", "share")
+      ) {
         return "@$handle"
       }
     }
@@ -1021,7 +995,8 @@ internal fun resolveChannelHandle(
     name.contains("silver palace") || name.contains("silverpalace") -> "@SilverPalace_EN"
     name.contains("myriasands") || name.contains("myria sands") -> "@MyriaSands"
     name.contains("miresi") -> "@MIRESI_EN"
-    name.contains("burnnorblaze") || name.contains("burn nor blaze") || name.contains("burn nor") -> "@BurnNorBlaze"
+    name.contains("burnnorblaze") || name.contains("burn nor blaze") || name.contains("burn nor") ->
+      "@BurnNorBlaze"
     name.contains("rewinding cadence") || name.contains("recadence") -> "@ReCadence"
     else -> null
   }

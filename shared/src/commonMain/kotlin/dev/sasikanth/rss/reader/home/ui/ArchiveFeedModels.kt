@@ -6,7 +6,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.dp
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
 import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
-import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
 import dev.sasikanth.rss.reader.reader.resolvePostListImageUrl
 import dev.sasikanth.rss.reader.ui.SmoothRoundedCornerShape
 import kotlin.math.abs
@@ -119,8 +118,8 @@ internal fun computeArchiveFilterCounts(posts: List<ResolvedPost>): ArchiveFilte
 }
 
 /**
- * Deterministic aspect ratio for masonry cards so the staggered waterfall has authentic
- * visual rhythm without jumping/reflowing during scrolling.
+ * Deterministic aspect ratio for masonry cards so the staggered waterfall has authentic visual
+ * rhythm without jumping/reflowing during scrolling.
  */
 internal fun masonryImageAspectRatio(post: ResolvedPost): Float {
   val buckets = floatArrayOf(0.85f, 1.0f, 1.25f, 1.5f, 0.78f, 1.33f)

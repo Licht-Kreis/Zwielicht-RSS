@@ -7,6 +7,7 @@ internal const val REDEEMED_CODES_STORAGE_KEY = "redeemed_codes_v1"
 
 internal interface ArchiveKvStore {
   fun read(key: String): String
+
   fun write(key: String, value: String)
 }
 
@@ -16,11 +17,7 @@ internal fun encodeArchiveStringSet(values: Set<String>): String {
   val escaped =
     values.sorted().joinToString(",") { item ->
       val safe =
-        item
-          .replace("\\", "\\\\")
-          .replace("\"", "\\\"")
-          .replace("\n", "\\n")
-          .replace("\r", "\\r")
+        item.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")
       "\"$safe\""
     }
   return "[$escaped]"
@@ -51,7 +48,8 @@ internal fun exportArchiveStateJson(redeemed: Set<String>, updatedIso: String): 
 internal fun importArchiveStateJson(raw: String): Result<Set<String>> = runCatching {
   val trimmed = raw.trim()
   require(trimmed.isNotEmpty()) { "Paste exported JSON state first." }
-  val match = Regex("\"redeemed\"\\s*:\\s*\\[(.*?)]", setOf(RegexOption.DOT_MATCHES_ALL)).find(trimmed)
+  val match =
+    Regex("\"redeemed\"\\s*:\\s*\\[(.*?)]", setOf(RegexOption.DOT_MATCHES_ALL)).find(trimmed)
   val arraySection =
     when {
       match != null -> "[${match.groupValues[1]}]"

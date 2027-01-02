@@ -203,8 +203,7 @@ kotlin {
           api(libs.crashkios.bugsnag)
           implementation(libs.kermit.bugsnag)
         }
-        if (!isFoss) {
-        }
+        if (!isFoss) {}
         api(libs.androidx.media3.exoplayer)
         api(libs.androidx.media3.session)
         api(libs.androidx.media3.ui)

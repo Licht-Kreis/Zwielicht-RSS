@@ -257,8 +257,7 @@ internal fun DiscoveryContent(
                   state.selectedCategory ==
                     dev.sasikanth.rss.reader.core.network.zwielicht.ARCHIVE_NAME)
             ) {
-              item(key = "planner") {
-              }
+              item(key = "planner") {}
             }
             if (state.showCollectionsShelf) {
               item(key = "DiscoveryCollectionsShelf", contentType = "CollectionsShelf") {

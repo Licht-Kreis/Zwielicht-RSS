@@ -45,7 +45,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +81,7 @@ import dev.sasikanth.rss.reader.data.repository.APP_FONT_SCALE_MIN
 import dev.sasikanth.rss.reader.data.repository.AppThemeMode
 import dev.sasikanth.rss.reader.data.repository.HomeViewMode
 import dev.sasikanth.rss.reader.home.ui.isFeaturedSectionSupported
+import dev.sasikanth.rss.reader.media.LocalVisuals
 import dev.sasikanth.rss.reader.resources.icons.ArrowDown
 import dev.sasikanth.rss.reader.resources.icons.Platform
 import dev.sasikanth.rss.reader.resources.icons.TwineIcons
@@ -108,11 +108,17 @@ import dev.sasikanth.rss.reader.utils.restrictContentWidth
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.Res
+import twine.shared.generated.resources.amoledSceneHint
+import twine.shared.generated.resources.animateScene
 import twine.shared.generated.resources.homeViewMode
 import twine.shared.generated.resources.homeViewModeCompact
 import twine.shared.generated.resources.homeViewModeDefault
 import twine.shared.generated.resources.homeViewModeExpanded
 import twine.shared.generated.resources.homeViewModeSimple
+import twine.shared.generated.resources.livePostTiles
+import twine.shared.generated.resources.livePostTilesHint
+import twine.shared.generated.resources.panoramaHint
+import twine.shared.generated.resources.rotationSeconds
 import twine.shared.generated.resources.settingsAmoledSubtitle
 import twine.shared.generated.resources.settingsAmoledTitle
 import twine.shared.generated.resources.settingsAppearanceAndLayout
@@ -133,6 +139,8 @@ import twine.shared.generated.resources.settingsShowUnreadCountTitle
 import twine.shared.generated.resources.settingsThemeAuto
 import twine.shared.generated.resources.settingsThemeDark
 import twine.shared.generated.resources.settingsThemeLight
+import twine.shared.generated.resources.silkHint
+import twine.shared.generated.resources.siteBackdrop
 import twine.shared.generated.resources.themeVariantAmber
 import twine.shared.generated.resources.themeVariantAqua
 import twine.shared.generated.resources.themeVariantCoral
@@ -150,15 +158,6 @@ import twine.shared.generated.resources.themeVariantSlate
 import twine.shared.generated.resources.themeVariantSolarized
 import twine.shared.generated.resources.themeVariantSystemDynamic
 import twine.shared.generated.resources.themeVariantSystemDynamicDescription
-import dev.sasikanth.rss.reader.media.LocalVisuals
-import twine.shared.generated.resources.amoledSceneHint
-import twine.shared.generated.resources.animateScene
-import twine.shared.generated.resources.livePostTiles
-import twine.shared.generated.resources.livePostTilesHint
-import twine.shared.generated.resources.panoramaHint
-import twine.shared.generated.resources.rotationSeconds
-import twine.shared.generated.resources.silkHint
-import twine.shared.generated.resources.siteBackdrop
 import twine.shared.generated.resources.turnstileHint
 import twine.shared.generated.resources.turnstileTiles
 
@@ -172,7 +171,6 @@ internal fun SettingsAppearanceScreen(
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val currentOpenPaywall by rememberUpdatedState(openPaywall)
-
 
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
     // viewModel.dispatch(SettingsEvent.LoadSubscriptionStatus)
@@ -369,8 +367,7 @@ internal fun SettingsAppearanceContent(
                   )
                 }
               }
-
-          }
+            }
           }
 
           item(key = "e-ink-mode", contentType = "switch") {

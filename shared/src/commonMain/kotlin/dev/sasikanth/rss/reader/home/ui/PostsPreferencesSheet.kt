@@ -22,10 +22,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeightIn
@@ -33,13 +36,17 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,20 +61,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import dev.sasikanth.rss.reader.components.ModalSheet
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Switch
 import dev.sasikanth.rss.reader.app.DualPanePreference
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.shape.RoundedCornerShape
+import dev.sasikanth.rss.reader.components.ModalSheet
+import dev.sasikanth.rss.reader.core.model.local.PostsSortOrder
+import dev.sasikanth.rss.reader.core.model.local.PostsType
 import dev.sasikanth.rss.reader.core.model.local.ThemeVariant
 import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
 import dev.sasikanth.rss.reader.media.LocalVisuals
-import dev.sasikanth.rss.reader.core.model.local.PostsSortOrder
-import dev.sasikanth.rss.reader.core.model.local.PostsType
 import dev.sasikanth.rss.reader.resources.icons.All
 import dev.sasikanth.rss.reader.resources.icons.CalendarClock
 import dev.sasikanth.rss.reader.resources.icons.Platform
@@ -171,7 +171,9 @@ internal fun PostsPreferencesPopover(
     onDismissRequest = onDismiss,
     modifier = modifier,
     offset = DpOffset(x = 0.dp, y = 8.dp),
-    shape = if (LocalVisuals.current.variant == ThemeVariant.Metro) RoundedCornerShape(0.dp) else PopoverShape,
+    shape =
+      if (LocalVisuals.current.variant == ThemeVariant.Metro) RoundedCornerShape(0.dp)
+      else PopoverShape,
     containerColor = AppTheme.colorScheme.surfaceContainerLow,
     border = BorderStroke(width = 1.dp, color = AppTheme.colorScheme.outlineVariant),
   ) {
@@ -373,17 +375,18 @@ private fun PostsPreferencesContent(
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       listOf(
-        FeedLayoutMode.List to "List",
-        FeedLayoutMode.Masonry to "Masonry",
-        FeedLayoutMode.Square to "Square",
-      ).forEach { (mode, label) ->
-        SortOptionTile(
-          label = label,
-          isSelected = feedLayoutMode == mode,
-          onClick = { onFeedLayoutModeChange(mode) },
-          modifier = Modifier.weight(1f),
+          FeedLayoutMode.List to "List",
+          FeedLayoutMode.Masonry to "Masonry",
+          FeedLayoutMode.Square to "Square",
         )
-      }
+        .forEach { (mode, label) ->
+          SortOptionTile(
+            label = label,
+            isSelected = feedLayoutMode == mode,
+            onClick = { onFeedLayoutModeChange(mode) },
+            modifier = Modifier.weight(1f),
+          )
+        }
     }
 
     Spacer(Modifier.height(16.dp))
@@ -458,10 +461,7 @@ private fun PostsPreferencesContent(
 
     Spacer(Modifier.height(4.dp))
 
-    TextButton(
-      onClick = onOpenActivity,
-      modifier = Modifier.align(Alignment.End),
-    ) {
+    TextButton(onClick = onOpenActivity, modifier = Modifier.align(Alignment.End)) {
       Text("Activity & Health", color = AppTheme.colorScheme.primary)
     }
   }
@@ -498,7 +498,10 @@ private fun FilterOptionTile(
     modifier =
       modifier
         .requiredHeightIn(min = 52.dp)
-        .clip(if (LocalVisuals.current.variant == ThemeVariant.Metro) RoundedCornerShape(0.dp) else FilterTileShape)
+        .clip(
+          if (LocalVisuals.current.variant == ThemeVariant.Metro) RoundedCornerShape(0.dp)
+          else FilterTileShape
+        )
         .drawBehind { drawRect(backgroundColor) }
         .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
         .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -547,7 +550,10 @@ private fun SortOptionTile(
     modifier =
       modifier
         .requiredHeightIn(min = 44.dp)
-        .clip(if (LocalVisuals.current.variant == ThemeVariant.Metro) RoundedCornerShape(0.dp) else FilterTileShape)
+        .clip(
+          if (LocalVisuals.current.variant == ThemeVariant.Metro) RoundedCornerShape(0.dp)
+          else FilterTileShape
+        )
         .drawBehind { drawRect(backgroundColor) }
         .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
         .padding(horizontal = 16.dp, vertical = 10.dp),

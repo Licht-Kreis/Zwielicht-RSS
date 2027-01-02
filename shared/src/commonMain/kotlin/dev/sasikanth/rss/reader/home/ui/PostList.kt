@@ -16,8 +16,6 @@
  */
 package dev.sasikanth.rss.reader.home.ui
 
-import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
-
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -51,6 +49,7 @@ import dev.sasikanth.rss.reader.core.model.local.FeaturedPostItem
 import dev.sasikanth.rss.reader.core.model.local.PostsSortOrder
 import dev.sasikanth.rss.reader.core.model.local.PostsType
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
+import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
 import dev.sasikanth.rss.reader.data.repository.HomeViewMode
 import dev.sasikanth.rss.reader.data.repository.MarkAsReadOn
 import dev.sasikanth.rss.reader.ui.PostSharedElementScope
@@ -219,9 +218,7 @@ internal fun PostsList(
   }
 
   val loadedSnapshotPosts =
-    remember(activePagingItems.itemSnapshotList.items) {
-      activePagingItems.itemSnapshotList.items
-    }
+    remember(activePagingItems.itemSnapshotList.items) { activePagingItems.itemSnapshotList.items }
   val archiveFilterCounts =
     remember(loadedSnapshotPosts) { computeArchiveFilterCounts(loadedSnapshotPosts) }
   val hasActiveArchiveFilters = mediaFilter != FeedMediaFilter.All || savedOnly
@@ -369,8 +366,6 @@ internal fun PostsList(
         isProgrammaticScroll = isProgrammaticScroll,
       )
     }
-
-
 
     val posts = posts.invoke()
     val itemCount = posts.itemCount

@@ -215,10 +215,7 @@ internal fun CollapsedDrawerContent(
             selectedDestination == destination
           }
 
-        ActionTooltip(
-          label = destination.displayName(),
-          modifier = Modifier.animateItem(),
-        ) {
+        ActionTooltip(label = destination.displayName(), modifier = Modifier.animateItem()) {
           NavigationRailItem(
             selected = selected,
             onClick = {

@@ -31,10 +31,10 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -427,7 +427,8 @@ private fun HomeContent(
   var showArchiveActivityDialog by rememberSaveable { mutableStateOf(false) }
   val archiveMediaFilter =
     remember(archiveMediaFilterName) {
-      FeedMediaFilter.entries.firstOrNull { it.name == archiveMediaFilterName } ?: FeedMediaFilter.All
+      FeedMediaFilter.entries.firstOrNull { it.name == archiveMediaFilterName }
+        ?: FeedMediaFilter.All
     }
 
   val isPlayerPanelExpanded = playerPanelMode != HomePlayerPanelMode.Collapsed

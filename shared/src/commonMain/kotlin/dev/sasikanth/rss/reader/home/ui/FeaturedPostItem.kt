@@ -19,6 +19,7 @@
 package dev.sasikanth.rss.reader.home.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,26 +43,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowSizeClass
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.window.core.layout.WindowSizeClass
 import dev.sasikanth.rss.reader.core.model.local.ResolvedPost
 import dev.sasikanth.rss.reader.media.GalleryPages
 import dev.sasikanth.rss.reader.media.rememberAttachments
 import dev.sasikanth.rss.reader.platform.LocalLinkHandler
 import dev.sasikanth.rss.reader.platform.LocalVideoPlayer
-import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZoneContext
-import kotlinx.datetime.number
-import kotlinx.datetime.toLocalDateTime
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.PostItemReadAlphaSpec
 import dev.sasikanth.rss.reader.ui.PostSharedElementScope
@@ -74,7 +68,9 @@ import dev.sasikanth.rss.reader.utils.LocalWindowSizeClass
 import dev.sasikanth.rss.reader.utils.formatRelativeTime
 import dev.sasikanth.rss.reader.utils.onPointerContextMenu
 import dev.sasikanth.rss.reader.utils.truncateForDisplay
-import kotlin.math.roundToInt
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
 
 @Composable
 internal fun FeaturedPostItem(
@@ -235,7 +231,10 @@ internal fun FeaturedPostItem(
 
       Spacer(modifier = Modifier.requiredHeight(4.dp))
 
-      val channelHandle = remember(item.feedName, item.link, item.feedHomepageLink) { resolveChannelHandle(item.feedName, item.link, item.feedHomepageLink) }
+      val channelHandle =
+        remember(item.feedName, item.link, item.feedHomepageLink) {
+          resolveChannelHandle(item.feedName, item.link, item.feedHomepageLink)
+        }
       val compactDate = remember(item.date) { formatCompactDateTime(item.date) }
       val metaParts = buildList {
         if (channelHandle != null) add(channelHandle)
@@ -337,7 +336,6 @@ private val featuredItemPadding: PaddingValues
       else -> FeaturedItemCompactPadding
     }
   }
-
 
 internal fun formatCompactDateTime(instant: kotlin.time.Instant): String =
   runCatching {

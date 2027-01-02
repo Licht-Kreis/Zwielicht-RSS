@@ -14,8 +14,8 @@ internal data class BackdropImpulse(
 )
 
 /**
- * Lightweight non-consuming event bus mirroring `ambient.js` pointer/tap listeners on the
- * Licht Kreis Archive website. Foreground surfaces emit normalized coordinates on
+ * Lightweight non-consuming event bus mirroring `ambient.js` pointer/tap listeners on the Licht
+ * Kreis Archive website. Foreground surfaces emit normalized coordinates on
  * [PointerEventPass.Initial] so scrolling and card clicks remain completely unaffected.
  */
 internal object BackdropImpulseBus {
@@ -44,9 +44,9 @@ internal object BackdropImpulseBus {
 }
 
 /**
- * Observes pointer moves and taps on the host surface without consuming them, forwarding
- * normalized coordinates to [BackdropImpulseBus] so [SiteBackdrop] / [ArchiveSurface] react
- * with the website's Metro tile-flip cascade or Fluent silk ripple/glow.
+ * Observes pointer moves and taps on the host surface without consuming them, forwarding normalized
+ * coordinates to [BackdropImpulseBus] so [SiteBackdrop] / [ArchiveSurface] react with the website's
+ * Metro tile-flip cascade or Fluent silk ripple/glow.
  */
 internal fun Modifier.forwardBackdropImpulses(): Modifier =
   pointerInput(Unit) {

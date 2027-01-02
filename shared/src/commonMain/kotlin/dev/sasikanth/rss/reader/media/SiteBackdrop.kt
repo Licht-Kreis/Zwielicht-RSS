@@ -141,11 +141,12 @@ internal fun SiteBackdrop(modifier: Modifier = Modifier) {
               val glowColor = if (metro) Color(0x3820d5ff) else Color(0x36c7a8ff)
               val glowRadius = max(size.width, size.height) * 0.28f
               drawCircle(
-                brush = Brush.radialGradient(
-                  colors = listOf(glowColor, Color.Transparent),
-                  center = Offset(px, py),
-                  radius = glowRadius,
-                ),
+                brush =
+                  Brush.radialGradient(
+                    colors = listOf(glowColor, Color.Transparent),
+                    center = Offset(px, py),
+                    radius = glowRadius,
+                  ),
                 radius = glowRadius,
                 center = Offset(px, py),
               )
@@ -259,7 +260,11 @@ internal fun SiteBackdrop(modifier: Modifier = Modifier) {
                         drawRect(
                           color = Color(0xff20d5ff).copy(alpha = alpha),
                           topLeft = Offset(i * cw + inset, j * ch + inset),
-                          size = Size((cw - inset * 2f).coerceAtLeast(0f), (ch - inset * 2f).coerceAtLeast(0f)),
+                          size =
+                            Size(
+                              (cw - inset * 2f).coerceAtLeast(0f),
+                              (ch - inset * 2f).coerceAtLeast(0f),
+                            ),
                         )
                       }
                     }
@@ -268,11 +273,16 @@ internal fun SiteBackdrop(modifier: Modifier = Modifier) {
                   val radius = max(w, h) * (0.12f + p * 0.95f)
                   val center = Offset(w * (0.2f + p * 0.5f), h * (0.7f - p * 0.35f))
                   drawCircle(
-                    brush = Brush.radialGradient(
-                      colors = listOf(Color(0x44c7a8ff).copy(alpha = (1f - p) * 0.45f), Color.Transparent),
-                      center = center,
-                      radius = radius,
-                    ),
+                    brush =
+                      Brush.radialGradient(
+                        colors =
+                          listOf(
+                            Color(0x44c7a8ff).copy(alpha = (1f - p) * 0.45f),
+                            Color.Transparent,
+                          ),
+                        center = center,
+                        radius = radius,
+                      ),
                     radius = radius,
                     center = center,
                   )

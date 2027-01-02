@@ -233,7 +233,8 @@ private fun SettingsAppInfoContent(
           item {
             SettingItem(
               title = "Based on Twine",
-              subtitle = "Upstream FOSS RSS reader (GPL-3.0) by Sasikanth Miriyampalli & Eduardo Pratti",
+              subtitle =
+                "Upstream FOSS RSS reader (GPL-3.0) by Sasikanth Miriyampalli & Eduardo Pratti",
               onClick = {
                 coroutineScope.launch { linkHandler.openLink(Constants.UPSTREAM_REPO_LINK) }
               },

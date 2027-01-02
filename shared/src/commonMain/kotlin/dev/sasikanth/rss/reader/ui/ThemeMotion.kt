@@ -40,8 +40,8 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Marks the two themes ported from https://licht-kreis.github.io/archive/ that use
- * bespoke turnstile / connected-motion transitions instead of Twine's defaults.
+ * Marks the two themes ported from https://licht-kreis.github.io/archive/ that use bespoke
+ * turnstile / connected-motion transitions instead of Twine's defaults.
  */
 internal val ThemeVariant?.isArchiveCustomMotion: Boolean
   get() = this == ThemeVariant.Metro || this == ThemeVariant.Fluent
@@ -64,9 +64,7 @@ internal const val FLUENT_DRILL_ENTER_MS = 300
 internal const val FLUENT_DRILL_EXIT_MS = 180
 internal const val FLUENT_POST_OPEN_MS = 385
 
-/**
- * Smooth, weighted, zero-bounce Metro motion scheme for Material 3 Expressive components.
- */
+/** Smooth, weighted, zero-bounce Metro motion scheme for Material 3 Expressive components. */
 @Immutable
 internal object MetroMotionScheme : MotionScheme {
   override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
@@ -88,9 +86,7 @@ internal object MetroMotionScheme : MotionScheme {
     tween(durationMillis = 400, easing = MetroEnterEasing)
 }
 
-/**
- * Smooth, decelerating Fluent motion scheme for Material 3 Expressive components.
- */
+/** Smooth, decelerating Fluent motion scheme for Material 3 Expressive components. */
 @Immutable
 internal object FluentMotionScheme : MotionScheme {
   override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
@@ -112,9 +108,7 @@ internal object FluentMotionScheme : MotionScheme {
     tween(durationMillis = 300, easing = FluentEnterEasing)
 }
 
-/**
- * Optional origin tracker so Fluent post-open transitions can bias toward the tapped card.
- */
+/** Optional origin tracker so Fluent post-open transitions can bias toward the tapped card. */
 internal object PostOpenOriginTracker {
   var lastTapOffset: Offset? = null
     private set
@@ -131,8 +125,8 @@ internal object PostOpenOriginTracker {
 }
 
 /**
- * Applies classic Windows Phone turnstile pivot (Metro) or connected drill-in (Fluent)
- * directly to a Navigation 3 screen entry.
+ * Applies classic Windows Phone turnstile pivot (Metro) or connected drill-in (Fluent) directly to
+ * a Navigation 3 screen entry.
  */
 internal fun Modifier.themeNavTransition(
   variant: ThemeVariant,
@@ -178,7 +172,8 @@ internal fun Modifier.themeNavTransition(
         rotationY = angle
         translationX = shift
         // Clean handoff fade so outgoing and incoming screens never ghost at 50/50
-        alpha = if (isEntering) ((1f - p) / 0.85f).coerceIn(0f, 1f) else (1f - p / 0.72f).coerceIn(0f, 1f)
+        alpha =
+          if (isEntering) ((1f - p) / 0.85f).coerceIn(0f, 1f) else (1f - p / 0.72f).coerceIn(0f, 1f)
       }
       ThemeVariant.Fluent -> {
         transformOrigin = TransformOrigin(0.5f, 0.5f)
@@ -200,7 +195,8 @@ internal fun Modifier.themeNavTransition(
         scaleX = scale
         scaleY = scale
         translationY = shiftY
-        alpha = if (isEntering) ((1f - p) / 0.88f).coerceIn(0f, 1f) else (1f - p / 0.78f).coerceIn(0f, 1f)
+        alpha =
+          if (isEntering) ((1f - p) / 0.88f).coerceIn(0f, 1f) else (1f - p / 0.78f).coerceIn(0f, 1f)
       }
       else -> Unit
     }
@@ -284,8 +280,7 @@ internal fun ArchivePostOpenEffect(
     val rows = 6
     var settled by remember(contentKey) { mutableStateOf(false) }
     val baseSurface = AppTheme.colorScheme.surfaceContainerLowest
-    val tintedSurface =
-      AppTheme.colorScheme.primary.copy(alpha = 0.12f).compositeOver(baseSurface)
+    val tintedSurface = AppTheme.colorScheme.primary.copy(alpha = 0.12f).compositeOver(baseSurface)
 
     // Precompute coherent diagonal wave order so tiles sweep gracefully in concert
     val specs =
@@ -351,10 +346,7 @@ internal fun ArchivePostOpenEffect(
           Box(
             modifier =
               Modifier.offset {
-                  IntOffset(
-                    x = (tileW * spec.col).roundToPx(),
-                    y = (tileH * spec.row).roundToPx(),
-                  )
+                  IntOffset(x = (tileW * spec.col).roundToPx(), y = (tileH * spec.row).roundToPx())
                 }
                 .size(width = tileW + 1.dp, height = tileH + 1.dp)
                 .graphicsLayer {

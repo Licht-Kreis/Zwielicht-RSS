@@ -189,7 +189,10 @@ internal fun AppNavigationHost(
 
         SiteBackdrop(Modifier.matchParentSize())
         if (
-          !siteSceneActive() && !isEInkMode && !adaptiveLayout.isTwoPane && !adaptiveLayout.isFloatingPaneLayout
+          !siteSceneActive() &&
+            !isEInkMode &&
+            !adaptiveLayout.isTwoPane &&
+            !adaptiveLayout.isFloatingPaneLayout
         ) {
           AppAmbientBackdropLayer(
             controller = ambientBackdropController,

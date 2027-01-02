@@ -5,11 +5,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -91,9 +89,9 @@ internal fun ArchiveHealthDialog(
           label = "Banners (schedule.json)",
           status =
             if (bannersFailed) "Error"
-            else if (bannerSchedule.banners.isEmpty()) "Pending"
-            else "OK",
-          detail = "${bannerSchedule.banners.size} banners across ${bannerSchedule.banners.map { it.game }.distinct().size} games",
+            else if (bannerSchedule.banners.isEmpty()) "Pending" else "OK",
+          detail =
+            "${bannerSchedule.banners.size} banners across ${bannerSchedule.banners.map { it.game }.distinct().size} games",
           isError = bannersFailed,
           cardShape = cardShape,
         )
@@ -217,12 +215,11 @@ internal fun ArchiveShareCardDialog(
 
   val shareText =
     remember(selectedGame, tab, plannerUpdated, entries, bannerSchedule, fullMode) {
-      val header =
-        buildString {
-          append("Zwielicht Archive · ${tab.name}")
-          if (selectedGame.isNotBlank()) append(" · $selectedGame")
-          if (plannerUpdated.isNotBlank()) append("\nUpdated $plannerUpdated")
-        }
+      val header = buildString {
+        append("Zwielicht Archive · ${tab.name}")
+        if (selectedGame.isNotBlank()) append(" · $selectedGame")
+        if (plannerUpdated.isNotBlank()) append("\nUpdated $plannerUpdated")
+      }
       val limit = if (fullMode) 12 else 4
       val body =
         when (tab) {
@@ -245,7 +242,10 @@ internal fun ArchiveShareCardDialog(
               }
               .take(limit)
               .joinToString("\n") { item ->
-                val range = listOf(item.start.take(10), item.end.take(10)).filter { it.isNotBlank() }.joinToString(" – ")
+                val range =
+                  listOf(item.start.take(10), item.end.take(10))
+                    .filter { it.isNotBlank() }
+                    .joinToString(" – ")
                 if (range.isNotBlank()) "• [${item.game}] ${item.title} ($range)"
                 else "• [${item.game}] ${item.title}"
               }

@@ -55,7 +55,8 @@ class JsonFeedParser(
       withContext(dispatchersProvider.io) {
         val jsonFeedPayload = json.decodeFromSource<JsonFeedPayload>(content)
 
-        // Native support for Licht-Kreis Intelligence Archive snapshot format (`posts` + `channels`)
+        // Native support for Licht-Kreis Intelligence Archive snapshot format (`posts` +
+        // `channels`)
         if (jsonFeedPayload.items.isEmpty() && jsonFeedPayload.posts.isNotEmpty()) {
           return@withContext buildArchiveFeedPayload(jsonFeedPayload, feedUrl)
         }
@@ -154,8 +155,7 @@ class JsonFeedParser(
 
         val coverArtUrl = jsonFeedPayload.icon?.trim()?.ifBlank { null }
         val resolvedTitle =
-          jsonFeedPayload.title?.trim()?.ifBlank { null }
-            ?: host.ifBlank { "RSS Feed" }
+          jsonFeedPayload.title?.trim()?.ifBlank { null } ?: host.ifBlank { "RSS Feed" }
         val feedPayload =
           FeedPayload(
             name = resolvedTitle,
@@ -196,8 +196,7 @@ private data class JsonFeedPayload(
   val channels: Map<String, ArchiveChannel> = emptyMap(),
 ) {
 
-  @Serializable
-  data class ArchiveChannel(val avatar: String? = null)
+  @Serializable data class ArchiveChannel(val avatar: String? = null)
 
   @Serializable
   data class ArchiveMedia(
@@ -246,11 +245,7 @@ private data class JsonFeedPayload(
   )
 }
 
-
-private fun buildArchiveFeedPayload(
-  payload: JsonFeedPayload,
-  feedUrl: String,
-): FeedPayload {
+private fun buildArchiveFeedPayload(payload: JsonFeedPayload, feedUrl: String): FeedPayload {
   val requestedChannel = extractQueryParam(feedUrl, "channel")
   val filteredPosts =
     if (!requestedChannel.isNullOrBlank()) {
@@ -268,8 +263,7 @@ private fun buildArchiveFeedPayload(
     }
 
   val feedName =
-    canonicalKey?.let { archiveChannelDisplayName(it) }
-      ?: "Licht-Kreis Intelligence Archive"
+    canonicalKey?.let { archiveChannelDisplayName(it) } ?: "Licht-Kreis Intelligence Archive"
 
   val channelAvatar =
     canonicalKey?.let { payload.channels[it]?.avatar?.trim()?.ifBlank { null } }
@@ -290,13 +284,13 @@ private fun buildArchiveFeedPayload(
           ?: post.channel
 
       val firstImage =
-        post.media.firstOrNull {
-          it.type.equals("image", ignoreCase = true) && it.url.isNotBlank()
-        }?.url
+        post.media
+          .firstOrNull { it.type.equals("image", ignoreCase = true) && it.url.isNotBlank() }
+          ?.url
       val firstVideoPoster =
-        post.media.firstOrNull {
-          it.type.equals("video", ignoreCase = true) && !it.poster.isNullOrBlank()
-        }?.poster
+        post.media
+          .firstOrNull { it.type.equals("video", ignoreCase = true) && !it.poster.isNullOrBlank() }
+          ?.poster
       val firstAnyMedia = post.media.firstOrNull { it.url.isNotBlank() }?.url
       val heroImage = firstImage ?: firstVideoPoster ?: firstAnyMedia
 
@@ -315,7 +309,12 @@ private fun buildArchiveFeedPayload(
           val u = m.url.trim()
           if (u.isEmpty()) return@forEach
           if (m.type.equals("video", ignoreCase = true)) {
-            val posterAttr = m.poster?.trim()?.ifBlank { null }?.let { " poster=\"${escapeHtmlBasic(it)}\"" }.orEmpty()
+            val posterAttr =
+              m.poster
+                ?.trim()
+                ?.ifBlank { null }
+                ?.let { " poster=\"${escapeHtmlBasic(it)}\"" }
+                .orEmpty()
             append("<p><video controls src=\"${escapeHtmlBasic(u)}\"$posterAttr></video></p>")
           } else {
             append("<p><img src=\"${escapeHtmlBasic(u)}\" alt=\"\"/></p>")
@@ -381,8 +380,4 @@ private fun archiveChannelDisplayName(key: String): String =
   }
 
 private fun escapeHtmlBasic(value: String): String =
-  value
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")
+  value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

@@ -16,11 +16,7 @@ enum class PlannerTab {
   Banners,
 }
 
-data class PlannerWindow(
-  val startMillis: Long,
-  val endMillis: Long,
-  val allDay: Boolean,
-)
+data class PlannerWindow(val startMillis: Long, val endMillis: Long, val allDay: Boolean)
 
 data class PlannerItem(
   val tab: PlannerTab,
@@ -40,10 +36,12 @@ data class PlannerItem(
     get() = "$game:${title.uppercase()}"
 
   fun ended(now: Instant): Boolean {
-    val ref = (if (tab == PlannerTab.Codes) expires else end.ifBlank { start }).ifBlank { return false }
+    val ref =
+      (if (tab == PlannerTab.Codes) expires else end.ifBlank { start }).ifBlank {
+        return false
+      }
     return runCatching {
-        val parsed =
-          if (ref.length == 10) Instant.parse("${ref}T23:59:59Z") else Instant.parse(ref)
+        val parsed = if (ref.length == 10) Instant.parse("${ref}T23:59:59Z") else Instant.parse(ref)
         parsed < now
       }
       .getOrDefault(false)
@@ -61,16 +59,10 @@ data class PlannerItem(
   }
 
   fun parsedRewards(): List<String> =
-    reward
-      .split(Regex("""\s+·\s+"""))
-      .map { it.trim() }
-      .filter { it.isNotEmpty() }
+    reward.split(Regex("""\s+·\s+""")).map { it.trim() }.filter { it.isNotEmpty() }
 }
 
-data class BannerRegionWindow(
-  val start: String = "",
-  val end: String = "",
-)
+data class BannerRegionWindow(val start: String = "", val end: String = "")
 
 data class BannerEntry(
   val id: String,
@@ -120,15 +112,17 @@ data class BannerEntry(
     windowFor(region).start.takeIf { it.isNotBlank() }?.let { parseFlexInstant(it) }
 
   fun endInstant(region: String): Instant? {
-    val raw = windowFor(region).end.ifBlank { return null }
+    val raw =
+      windowFor(region).end.ifBlank {
+        return null
+      }
     return runCatching {
         if (raw.length == 10) Instant.parse("${raw}T23:59:59Z") else Instant.parse(raw)
       }
       .getOrNull()
   }
 
-  fun isEnded(now: Instant, region: String): Boolean =
-    endInstant(region)?.let { it < now } ?: false
+  fun isEnded(now: Instant, region: String): Boolean = endInstant(region)?.let { it < now } ?: false
 
   fun isUpcoming(now: Instant, region: String): Boolean =
     startInstant(region)?.let { it > now } ?: false
@@ -232,8 +226,11 @@ fun parseBannerSchedule(data: String): BannerSchedule {
       val schema = root["schema"]?.jsonPrimitive?.intOrNull ?: 2
       val sourcesObj = root["sources"] as? JsonObject
       val checked =
-        sourcesObj?.entries
-          ?.mapNotNull { (_, value) -> (value as? JsonObject)?.str("checked")?.takeIf { it.isNotBlank() } }
+        sourcesObj
+          ?.entries
+          ?.mapNotNull { (_, value) ->
+            (value as? JsonObject)?.str("checked")?.takeIf { it.isNotBlank() }
+          }
           ?.maxOrNull()
           .orEmpty()
 
@@ -243,7 +240,8 @@ fun parseBannerSchedule(data: String): BannerSchedule {
           buildMap {
             serversObj.forEach { (game, value) ->
               val cfg = value as? JsonObject ?: return@forEach
-              val hour = cfg["hour"]?.jsonPrimitive?.intOrNull ?: DEFAULT_SERVER_RESETS[game]?.hour ?: 5
+              val hour =
+                cfg["hour"]?.jsonPrimitive?.intOrNull ?: DEFAULT_SERVER_RESETS[game]?.hour ?: 5
               val offsetsObj = cfg["offsets"] as? JsonObject
               val offsets =
                 if (offsetsObj != null) {
@@ -253,7 +251,8 @@ fun parseBannerSchedule(data: String): BannerSchedule {
                     }
                   }
                 } else {
-                  DEFAULT_SERVER_RESETS[game]?.offsets ?: mapOf("america" to -5, "europe" to 1, "asia" to 8)
+                  DEFAULT_SERVER_RESETS[game]?.offsets
+                    ?: mapOf("america" to -5, "europe" to 1, "asia" to 8)
                 }
               put(
                 game,
@@ -291,7 +290,9 @@ fun parseBannerSchedule(data: String): BannerSchedule {
               emptyMap()
             }
           val rerun =
-            runCatching { obj["rerun"]?.jsonPrimitive?.content?.equals("true", ignoreCase = true) == true }
+            runCatching {
+                obj["rerun"]?.jsonPrimitive?.content?.equals("true", ignoreCase = true) == true
+              }
               .getOrDefault(false)
           val kind = obj.str("kind").ifBlank { "character" }
           BannerEntry(
@@ -341,9 +342,7 @@ fun plannerItems(data: String, region: String = "america"): List<PlannerItem> {
             add(item.copy(tab = PlannerTab.Banners))
           }
         }
-        root.objects("codes").forEach { obj ->
-          add(obj.toCodeItem())
-        }
+        root.objects("codes").forEach { obj -> add(obj.toCodeItem()) }
         root.objects("banners").forEach { obj ->
           add(obj.toPlannerItem(PlannerTab.Banners, region))
         }

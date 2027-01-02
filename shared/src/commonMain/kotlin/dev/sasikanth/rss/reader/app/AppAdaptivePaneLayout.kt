@@ -163,12 +163,12 @@ internal fun rememberAppAdaptivePaneLayoutState(
   val forceSinglePane =
     !userDualPaneEnabled ||
       isFloatingPaneLayout &&
-      shouldForceSinglePaneOnFoldable(
-        selectedDestination = foldablePaneHostState.selectedDestination,
-        showReaderView = showReaderView,
-        hasSettingsDetailOnBackStack = hasSettingsDetailOnBackStack,
-        hasUnreadWidgetReaderOnBackStack = hasUnreadWidgetReaderOnBackStack,
-      )
+        shouldForceSinglePaneOnFoldable(
+          selectedDestination = foldablePaneHostState.selectedDestination,
+          showReaderView = showReaderView,
+          hasSettingsDetailOnBackStack = hasSettingsDetailOnBackStack,
+          hasUnreadWidgetReaderOnBackStack = hasUnreadWidgetReaderOnBackStack,
+        )
 
   LaunchedEffect(hasFloatingDrawerDeck) {
     if (!hasFloatingDrawerDeck) {

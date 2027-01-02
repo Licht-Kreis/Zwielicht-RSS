@@ -33,8 +33,8 @@ import dev.sasikanth.rss.reader.core.model.local.UnreadSinceLastSync
 import dev.sasikanth.rss.reader.data.refreshpolicy.RefreshPolicy
 import dev.sasikanth.rss.reader.data.repository.AudioSeekDuration
 import dev.sasikanth.rss.reader.data.repository.BookmarkRepository
-import dev.sasikanth.rss.reader.data.repository.FeedRepository
 import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
+import dev.sasikanth.rss.reader.data.repository.FeedRepository
 import dev.sasikanth.rss.reader.data.repository.HomeViewMode
 import dev.sasikanth.rss.reader.data.repository.MarkAsReadOn
 import dev.sasikanth.rss.reader.data.repository.ObservableActiveReaderPost
@@ -471,12 +471,12 @@ class HomeViewModel(
     viewModelScope.launch { settingsRepository.recordArchiveVisit() }
 
     combine(
-      settingsRepository.feedLayoutMode,
-      settingsRepository.archiveActivity,
-      settingsRepository.inlineVideoAutoplay,
-    ) { layoutMode, activity, inlineAutoplay ->
-      Triple(layoutMode, activity, inlineAutoplay)
-    }
+        settingsRepository.feedLayoutMode,
+        settingsRepository.archiveActivity,
+        settingsRepository.inlineVideoAutoplay,
+      ) { layoutMode, activity, inlineAutoplay ->
+        Triple(layoutMode, activity, inlineAutoplay)
+      }
       .onEach { (layoutMode, activity, inlineAutoplay) ->
         state.update {
           it.copy(

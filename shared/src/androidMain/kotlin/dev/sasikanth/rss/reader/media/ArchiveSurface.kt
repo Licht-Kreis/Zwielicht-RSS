@@ -63,7 +63,8 @@ internal actual fun ArchiveSurface(metro: Boolean, motion: Boolean, modifier: Mo
     AndroidView(
       modifier = modifier,
       factory = { context ->
-        WebView(context.applicationContext).apply { webViewRef = this
+        WebView(context.applicationContext).apply {
+          webViewRef = this
           isFocusable = false
           isFocusableInTouchMode = false
           importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
