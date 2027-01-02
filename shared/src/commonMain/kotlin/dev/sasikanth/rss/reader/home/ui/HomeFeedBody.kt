@@ -18,11 +18,6 @@
 package dev.sasikanth.rss.reader.home.ui
 
 import dev.sasikanth.rss.reader.data.repository.FeedLayoutMode
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +49,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import dev.sasikanth.rss.reader.app.LocalIsFloatingPane
 import dev.sasikanth.rss.reader.components.AlertDialog
+import dev.sasikanth.rss.reader.components.AnimatedEmptyState
 import dev.sasikanth.rss.reader.components.VerticalScrollbar
 import dev.sasikanth.rss.reader.components.rememberScrollbarHoverState
 import dev.sasikanth.rss.reader.components.trackScrollbarHover
@@ -66,9 +62,6 @@ import dev.sasikanth.rss.reader.home.HomeState
 import dev.sasikanth.rss.reader.platform.LocalLinkHandler
 import dev.sasikanth.rss.reader.resources.icons.Platform
 import dev.sasikanth.rss.reader.resources.icons.platform
-import dev.sasikanth.rss.reader.ui.FloatingExitEffectSpec
-import dev.sasikanth.rss.reader.ui.LocalEInkMode
-import dev.sasikanth.rss.reader.ui.lightEnterVertical
 import dev.sasikanth.rss.reader.ui.verticalAlphaEdgeFade
 import kotlinx.collections.immutable.ImmutableList
 import dev.sasikanth.rss.reader.media.INLINE_AUTOPLAY_LIMIT_MS
@@ -101,6 +94,7 @@ internal fun HomeFeedBody(
   onMediaFilterChange: (FeedMediaFilter) -> Unit = {},
   onToggleSavedOnly: () -> Unit = {},
   onShowActivityDialogChange: (Boolean) -> Unit = {},
+  onOpenDiscovery: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val pullToRefreshState = rememberPullToRefreshState()
@@ -108,7 +102,6 @@ internal fun HomeFeedBody(
   val linkHandler = LocalLinkHandler.current
   val coroutineScope = rememberCoroutineScope()
 
-  val isEInkMode = LocalEInkMode.current.enabled
   val hasNoContent by
     remember(featuredPosts, posts) {
       computedStateOf {
@@ -159,7 +152,11 @@ internal fun HomeFeedBody(
       modifier.then(if (hasFeeds) Modifier.trackScrollbarHover(scrollbarHoverState) else Modifier),
   ) {
     if (!hasFeeds) {
-      NoFeeds(onNoFeedsSwipe = { onMenuClick?.invoke() }, onAddFeedClick = onAddFeedClick)
+      NoFeeds(
+        onAddFeedClick = onAddFeedClick,
+        onDiscoverClick = onOpenDiscovery,
+        modifier = Modifier.padding(paddingValues),
+      )
     } else {
       val topPadding = paddingValues.calculateTopPadding()
       if (!showEmptyState) {
@@ -291,14 +288,18 @@ internal fun HomeFeedBody(
         )
       }
 
-      AnimatedVisibility(
+      AnimatedEmptyState(
         visible = showEmptyState,
-        enter = if (isEInkMode) EnterTransition.None else lightEnterVertical(),
-        exit =
-          if (isEInkMode) ExitTransition.None else fadeOut(animationSpec = FloatingExitEffectSpec),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(paddingValues),
       ) {
-        NoNewPosts()
+        NoNewPosts(
+          postsType = state.postsType,
+          activeSource = state.activeSource,
+          isSyncing = state.isSyncing,
+          onShowAllClick = { dispatch(HomeEvent.OnPostsTypeChanged(PostsType.ALL)) },
+          onAllFeedsClick = { dispatch(HomeEvent.OnHomeSelected) },
+          onRefreshClick = { dispatch(HomeEvent.OnSwipeToRefresh) },
+        )
       }
     }
   }

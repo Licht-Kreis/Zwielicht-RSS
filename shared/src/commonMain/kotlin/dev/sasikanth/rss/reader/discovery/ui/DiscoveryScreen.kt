@@ -191,8 +191,7 @@ internal fun DiscoveryContent(
       if (showDoneButton) {
         DiscoveryOnboardingBottomBar(
           addedFeedCount = state.addedFeedCount,
-          remainingOnboardingFeeds = state.remainingOnboardingFeeds,
-          canFinishOnboarding = state.canFinishOnboarding,
+          hasOnboardingFeeds = state.hasOnboardingFeeds,
           onDone = onDone,
         )
       }

@@ -68,9 +68,7 @@ import dev.sasikanth.rss.reader.components.rememberScrollbarHoverState
 import dev.sasikanth.rss.reader.components.trackScrollbarHover
 import dev.sasikanth.rss.reader.platform.LocalLinkHandler
 import dev.sasikanth.rss.reader.resources.icons.GitHub
-import dev.sasikanth.rss.reader.resources.icons.Threads
 import dev.sasikanth.rss.reader.resources.icons.TwineIcons
-import dev.sasikanth.rss.reader.resources.icons.Twitter
 import dev.sasikanth.rss.reader.resources.icons.Website
 import dev.sasikanth.rss.reader.settings.SettingsState
 import dev.sasikanth.rss.reader.settings.SettingsViewModel
@@ -83,11 +81,7 @@ import dev.sasikanth.rss.reader.utils.restrictContentWidth
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import twine.shared.generated.resources.Res
-import twine.shared.generated.resources.aboutRoleDesigner
-import twine.shared.generated.resources.aboutRoleDeveloper
 import twine.shared.generated.resources.aboutSocialGitHub
-import twine.shared.generated.resources.aboutSocialThreads
-import twine.shared.generated.resources.aboutSocialTwitter
 import twine.shared.generated.resources.aboutSocialWebsite
 import twine.shared.generated.resources.changelogTitle
 import twine.shared.generated.resources.settingsAboutTitle
@@ -125,66 +119,50 @@ private fun SettingsAppInfoContent(
   val layoutDirection = LocalLayoutDirection.current
   val linkHandler = LocalLinkHandler.current
 
-  val aboutRoleDeveloper = stringResource(Res.string.aboutRoleDeveloper)
-  val aboutRoleDesigner = stringResource(Res.string.aboutRoleDesigner)
-  val aboutSocialThreads = stringResource(Res.string.aboutSocialThreads)
-  val aboutSocialTwitter = stringResource(Res.string.aboutSocialTwitter)
   val aboutSocialGitHub = stringResource(Res.string.aboutSocialGitHub)
   val aboutSocialWebsite = stringResource(Res.string.aboutSocialWebsite)
 
   val persons: List<Person> =
-    remember(
-      aboutRoleDeveloper,
-      aboutRoleDesigner,
-      aboutSocialThreads,
-      aboutSocialTwitter,
-      aboutSocialGitHub,
-      aboutSocialWebsite,
-    ) {
+    remember(aboutSocialGitHub, aboutSocialWebsite) {
       listOf(
         Person(
-          name = Constants.ABOUT_SASI_NAME,
-          role = aboutRoleDeveloper,
-          profilePicture = Constants.ABOUT_SASI_PIC,
+          name = Constants.ABOUT_REISBYFE_NAME,
+          role = "Developer & Maintainer",
+          profilePicture = Constants.ABOUT_REISBYFE_PIC,
           socials =
             listOf(
               Social(
-                service = aboutSocialThreads,
-                link = Constants.ABOUT_SASI_THREADS,
-                icon = TwineIcons.Threads,
-              ),
-              Social(
-                service = aboutSocialTwitter,
-                link = Constants.ABOUT_SASI_TWITTER,
-                icon = TwineIcons.Twitter,
-              ),
-              Social(
                 service = aboutSocialGitHub,
-                link = Constants.ABOUT_SASI_GITHUB,
+                link = Constants.ABOUT_REISBYFE_GITHUB,
                 icon = TwineIcons.GitHub,
               ),
               Social(
                 service = aboutSocialWebsite,
-                link = Constants.ABOUT_SASI_WEBSITE,
+                link = Constants.ABOUT_REISBYFE_WEBSITE,
+                icon = TwineIcons.Website,
+              ),
+              Social(
+                service = "Bluesky",
+                link = Constants.ABOUT_REISBYFE_BLUESKY,
                 icon = TwineIcons.Website,
               ),
             ),
         ),
         Person(
-          name = Constants.ABOUT_ED_NAME,
-          role = aboutRoleDesigner,
-          profilePicture = Constants.ABOUT_ED_PIC,
+          name = Constants.ABOUT_ORG_NAME,
+          role = "Organization · Intelligence Archive",
+          profilePicture = Constants.ABOUT_ORG_PIC,
           socials =
             listOf(
               Social(
-                service = aboutSocialThreads,
-                link = Constants.ABOUT_ED_THREADS,
-                icon = TwineIcons.Threads,
+                service = "Repository",
+                link = Constants.ABOUT_ORG_REPO,
+                icon = TwineIcons.GitHub,
               ),
               Social(
-                service = aboutSocialTwitter,
-                link = Constants.ABOUT_ED_TWITTER,
-                icon = TwineIcons.Twitter,
+                service = "Archive",
+                link = Constants.ABOUT_ORG_ARCHIVE,
+                icon = TwineIcons.Website,
               ),
             ),
         ),
@@ -243,6 +221,23 @@ private fun SettingsAppInfoContent(
 
           itemsIndexed(items = persons, key = { _, person -> person.name }) { index, person ->
             AuthorItem(person = person, showDivider = index < persons.lastIndex)
+          }
+
+          item {
+            HorizontalDivider(
+              modifier = Modifier.padding(horizontal = 24.dp),
+              color = AppTheme.colorScheme.outlineVariant,
+            )
+          }
+
+          item {
+            SettingItem(
+              title = "Based on Twine",
+              subtitle = "Upstream FOSS RSS reader (GPL-3.0) by Sasikanth Miriyampalli & Eduardo Pratti",
+              onClick = {
+                coroutineScope.launch { linkHandler.openLink(Constants.UPSTREAM_REPO_LINK) }
+              },
+            )
           }
         }
 

@@ -19,11 +19,17 @@ package dev.sasikanth.rss.reader.discovery.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +56,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -69,14 +76,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.sasikanth.rss.reader.components.Button
 import dev.sasikanth.rss.reader.components.CircularIconButton
+import dev.sasikanth.rss.reader.components.CompactEmptyState
 import dev.sasikanth.rss.reader.components.HorizontalScrollbar
 import dev.sasikanth.rss.reader.components.IconButton
 import dev.sasikanth.rss.reader.components.IconButtonSize
+import dev.sasikanth.rss.reader.components.OutlinedButton
 import dev.sasikanth.rss.reader.components.SelectablePillChip
 import dev.sasikanth.rss.reader.components.SimpleTopAppBar
 import dev.sasikanth.rss.reader.components.TranslucentButton
@@ -99,8 +106,10 @@ import dev.sasikanth.rss.reader.resources.icons.platform
 import dev.sasikanth.rss.reader.ui.AppTheme
 import dev.sasikanth.rss.reader.ui.FloatingEnterEffectSpec
 import dev.sasikanth.rss.reader.ui.FloatingExitEffectSpec
+import dev.sasikanth.rss.reader.ui.LocalEInkMode
 import dev.sasikanth.rss.reader.ui.LocalTranslucentStyles
 import dev.sasikanth.rss.reader.ui.SmoothRoundedCornerShape
+import dev.sasikanth.rss.reader.ui.floatingQuickSpring
 import dev.sasikanth.rss.reader.ui.floatingSpatialSpring
 import dev.sasikanth.rss.reader.utils.Constants
 import dev.sasikanth.rss.reader.utils.scrollOnMouseWheel
@@ -114,7 +123,8 @@ import twine.shared.generated.resources.discoveryImportOpmlShort
 import twine.shared.generated.resources.discoveryLookupTitle
 import twine.shared.generated.resources.discoveryNoResults
 import twine.shared.generated.resources.discoveryOnboardingContinue
-import twine.shared.generated.resources.discoveryOnboardingSelectMore
+import twine.shared.generated.resources.discoveryOnboardingLimitOnly
+import twine.shared.generated.resources.discoveryOnboardingSkip
 import twine.shared.generated.resources.discoveryOnboardingTitle
 import twine.shared.generated.resources.discoveryRefresh
 import twine.shared.generated.resources.discoverySearchAllCategories
@@ -328,26 +338,21 @@ internal fun DiscoveryEmptyState(
   onClearCategory: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val colorScheme = AppTheme.colorScheme
-  Column(
-    modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    Text(
-      text = stringResource(Res.string.discoveryNoResults),
-      style = MaterialTheme.typography.bodyLarge,
-      color = colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-    )
-
-    if (hasCategoryFilter) {
-      TranslucentButton(
-        text = stringResource(Res.string.discoverySearchAllCategories),
-        onClick = onClearCategory,
-      )
-    }
-  }
+  CompactEmptyState(
+    message = stringResource(Res.string.discoveryNoResults),
+    modifier = modifier,
+    action =
+      if (hasCategoryFilter) {
+        {
+          TranslucentButton(
+            text = stringResource(Res.string.discoverySearchAllCategories),
+            onClick = onClearCategory,
+          )
+        }
+      } else {
+        null
+      },
+  )
 }
 
 @Composable
@@ -408,12 +413,31 @@ internal fun DirectFeedLookupRow(
 @Composable
 internal fun DiscoveryOnboardingBottomBar(
   addedFeedCount: Int,
-  remainingOnboardingFeeds: Int,
-  canFinishOnboarding: Boolean,
+  hasOnboardingFeeds: Boolean,
   onDone: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val colorScheme = AppTheme.colorScheme
+  val isEInkMode = LocalEInkMode.current.enabled
+  val colorSpec: FiniteAnimationSpec<Color> = if (isEInkMode) snap() else floatingQuickSpring()
+  val containerColor by
+    animateColorAsState(
+      targetValue = if (hasOnboardingFeeds) colorScheme.primary else Color.Transparent,
+      animationSpec = colorSpec,
+      label = "OnboardingBottomBarContainerColor",
+    )
+  val contentColor by
+    animateColorAsState(
+      targetValue = if (hasOnboardingFeeds) colorScheme.onPrimary else colorScheme.onSurface,
+      animationSpec = colorSpec,
+      label = "OnboardingBottomBarContentColor",
+    )
+  val borderColor by
+    animateColorAsState(
+      targetValue = if (hasOnboardingFeeds) Color.Transparent else colorScheme.outlineVariant,
+      animationSpec = colorSpec,
+      label = "OnboardingBottomBarBorderColor",
+    )
 
   Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
     HorizontalDivider(color = colorScheme.outlineVariant)
@@ -425,32 +449,37 @@ internal fun DiscoveryOnboardingBottomBar(
           .navigationBarsPadding()
           .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
-      Button(
+      OutlinedButton(
         onClick = onDone,
-        enabled = canFinishOnboarding,
         modifier = Modifier.fillMaxWidth().height(56.dp),
         shape = MaterialTheme.shapes.extraLarge,
+        border = BorderStroke(1.dp, borderColor),
+        colors =
+          ButtonDefaults.outlinedButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+          ),
       ) {
         val label =
-          if (canFinishOnboarding) {
+          if (hasOnboardingFeeds) {
             pluralStringResource(
               Res.plurals.discoveryOnboardingContinue,
               addedFeedCount,
               addedFeedCount,
             )
           } else {
-            pluralStringResource(
-              Res.plurals.discoveryOnboardingSelectMore,
-              remainingOnboardingFeeds,
-              remainingOnboardingFeeds,
-            )
+            stringResource(Res.string.discoveryOnboardingSkip)
           }
 
         AnimatedContent(
           targetState = label,
           transitionSpec = {
-            fadeIn(animationSpec = FloatingEnterEffectSpec) togetherWith
-              fadeOut(animationSpec = FloatingExitEffectSpec)
+            if (isEInkMode) {
+              EnterTransition.None togetherWith ExitTransition.None
+            } else {
+              fadeIn(animationSpec = FloatingEnterEffectSpec) togetherWith
+                fadeOut(animationSpec = FloatingExitEffectSpec)
+            }
           },
           label = "OnboardingContinueLabel",
         ) { targetLabel ->

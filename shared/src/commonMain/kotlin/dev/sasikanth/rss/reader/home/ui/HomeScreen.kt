@@ -113,6 +113,7 @@ internal fun HomeScreen(
   openCurrentlyPlaying: () -> Unit,
   modifier: Modifier = Modifier,
   onMenuClick: (() -> Unit)? = null,
+  onOpenDiscovery: () -> Unit = {},
   paneContext: HomePaneContext = HomePaneContext(),
   showNowPlaying: Boolean = true,
 ) {
@@ -257,6 +258,7 @@ internal fun HomeScreen(
       dispatch = viewModel::dispatch,
       feedsDispatch = feedsViewModel::dispatch,
       onMenuClick = onMenuClick,
+      onOpenDiscovery = onOpenDiscovery,
       playbackState = viewModel.playbackState,
       hasActiveTrack = hasActiveTrack,
       seekConfig = seekConfig,
@@ -302,6 +304,7 @@ private fun HomeContent(
   dispatch: (HomeEvent) -> Unit,
   feedsDispatch: (FeedsEvent) -> Unit,
   onMenuClick: (() -> Unit)?,
+  onOpenDiscovery: () -> Unit,
   playbackState: StateFlow<PlaybackState>,
   hasActiveTrack: Boolean,
   seekConfig: MediaSeekConfig,
@@ -722,6 +725,7 @@ private fun HomeContent(
             onMediaFilterChange = { archiveMediaFilterName = it.name },
             onToggleSavedOnly = { archiveSavedOnly = !archiveSavedOnly },
             onShowActivityDialogChange = { showArchiveActivityDialog = it },
+            onOpenDiscovery = onOpenDiscovery,
           )
         },
       )
@@ -803,6 +807,7 @@ private fun HomePreview() {
       dispatch = {},
       feedsDispatch = {},
       onMenuClick = {},
+      onOpenDiscovery = {},
       playbackState = remember { MutableStateFlow(PlaybackState.Idle) },
       hasActiveTrack = false,
       seekConfig = MediaSeekConfig(),

@@ -475,6 +475,10 @@ class ReaderViewModel(
           _state.update { it.copy(lastUsedHighlightColor = color, markdownExportFormat = format) }
         }
         .launchIn(viewModelScope)
+
+      settingsRepository.playYouTubeVideosInApp
+        .onEach { enabled -> _state.update { it.copy(playYouTubeVideosInApp = enabled) } }
+        .launchIn(viewModelScope)
     }
   }
 

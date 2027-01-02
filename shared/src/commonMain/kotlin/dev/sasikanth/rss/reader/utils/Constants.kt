@@ -27,21 +27,19 @@ object Constants {
   val MAX_CONTENT_WIDTH = 640.dp
   const val REPORT_ISSUE_LINK = "https://github.com/Licht-Kreis/Zwielicht-RSS/issues"
 
-  const val ABOUT_SASI_NAME = "Sasikanth Miriyampalli"
-  const val ABOUT_ED_NAME = "Eduardo Pratti"
+  const val ABOUT_REISBYFE_NAME = "Reisbyfe"
+  const val ABOUT_REISBYFE_PIC = "https://github.com/Reisbyfe.png?size=250"
+  const val ABOUT_REISBYFE_GITHUB = "https://github.com/Reisbyfe"
+  const val ABOUT_REISBYFE_WEBSITE = "https://licht-kreis.github.io/"
+  const val ABOUT_REISBYFE_BLUESKY = "https://bsky.app/profile/licht-kreis.github.io"
 
-  const val ABOUT_SASI_PIC =
-    "https://www.gravatar.com/avatar/b03fa943d54ac5377813c44bfb8954d2?s=250"
-  const val ABOUT_ED_PIC = "https://www.gravatar.com/avatar/b9fc51480a2bdf036e2e5f6e5a52bf19?s=250"
+  const val ABOUT_ORG_NAME = "Licht-Kreis"
+  const val ABOUT_ORG_PIC = "https://github.com/Licht-Kreis.png?size=250"
+  const val ABOUT_ORG_REPO = "https://github.com/Licht-Kreis/Zwielicht-RSS"
+  const val ABOUT_ORG_ARCHIVE = "https://licht-kreis.github.io/archive/"
 
-  const val ABOUT_SASI_THREADS = "https://www.threads.net/@its_sasikanth"
-  const val ABOUT_SASI_TWITTER = "https://twitter.com/its_sasikanth"
-  const val ABOUT_SASI_GITHUB = "https://github.com/msasikanth/"
-  const val ABOUT_SASI_WEBSITE = "https://sasikanth.dev"
-  const val ABOUT_ED_THREADS = "https://www.threads.net/@edpratti"
-  const val ABOUT_ED_TWITTER = "https://twitter.com/edpratti"
-
-  const val OPEN_SOURCE_LINK = "https://github.com/sponsors/msasikanth"
+  const val UPSTREAM_REPO_LINK = "https://github.com/msasikanth/twine"
+  const val OPEN_SOURCE_LINK = "https://github.com/Licht-Kreis/Zwielicht-RSS"
 
   const val DONT_KILL_MY_APP_LINK = "https://dontkillmyapp.com/"
 

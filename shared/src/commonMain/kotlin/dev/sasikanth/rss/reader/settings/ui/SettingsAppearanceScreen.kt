@@ -280,24 +280,6 @@ internal fun SettingsAppearanceContent(
             )
           }
 
-          item(key = "e-ink-mode", contentType = "switch") {
-            SettingsSwitchItem(
-              title = stringResource(Res.string.settingsEInkModeTitle),
-              subtitle = stringResource(Res.string.settingsEInkModeSubtitle),
-              checked = state.eInkModeEnabled,
-              onValueChange = { dispatch(SettingsEvent.ToggleEInkMode(it)) },
-            )
-          }
-
-          if (state.eInkModeEnabled && isHalftoneImageShaderSupported) {
-            item(key = "e-ink-halftone-style", contentType = "e-ink-halftone-style") {
-              EInkHalftoneStyleSettingItem(
-                halftoneStyle = state.eInkHalftoneStyle,
-                onHalftoneStyleChange = { dispatch(SettingsEvent.OnEInkHalftoneStyleChanged(it)) },
-              )
-            }
-          }
-
           if (!state.eInkModeEnabled) {
             item(key = "theme-variant", contentType = "theme-variant") {
               ThemeVariantSettingItem(
@@ -387,6 +369,25 @@ internal fun SettingsAppearanceContent(
                   )
                 }
               }
+
+          }
+          }
+
+          item(key = "e-ink-mode", contentType = "switch") {
+            SettingsSwitchItem(
+              title = stringResource(Res.string.settingsEInkModeTitle),
+              subtitle = stringResource(Res.string.settingsEInkModeSubtitle),
+              checked = state.eInkModeEnabled,
+              onValueChange = { dispatch(SettingsEvent.ToggleEInkMode(it)) },
+            )
+          }
+
+          if (state.eInkModeEnabled && isHalftoneImageShaderSupported) {
+            item(key = "e-ink-halftone-style", contentType = "e-ink-halftone-style") {
+              EInkHalftoneStyleSettingItem(
+                halftoneStyle = state.eInkHalftoneStyle,
+                onHalftoneStyleChange = { dispatch(SettingsEvent.OnEInkHalftoneStyleChanged(it)) },
+              )
             }
           }
 

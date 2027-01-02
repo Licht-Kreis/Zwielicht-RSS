@@ -107,7 +107,7 @@ internal fun LayoutPickerRow(
       mode ->
       SelectablePillChip(
         selected = mode == homeViewMode,
-        label = mode.displayName(),
+        label = mode.name.lowercase().replaceFirstChar { it.uppercase() },
         onClick = { onLayoutChange(mode) },
       )
     }

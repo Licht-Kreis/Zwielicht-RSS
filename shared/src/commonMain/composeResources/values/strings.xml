@@ -35,7 +35,7 @@
   <string name="shareLinkCopied">Link copied to clipboard</string>
   <string name="scrollToTop">Scroll to top</string>
   <string name="newArticles">New articles</string>
-  <string name="noFeeds">No feeds present!</string>
+  <string name="noFeeds">No feeds</string>
   <string name="swipeRightGetStarted">Swipe right to get started</string>
   <string name="swipeLeftGetStarted">Swipe left to get started</string>
   <string name="feedsLetsStart">You will see all your feeds here, let's start by adding a feed.</string>
@@ -51,7 +51,7 @@
   <string name="errorUnknownHttpStatus">Failed to load content with HTTP code: (%1$s)</string>
   <string name="errorUnknown">Failed to add the feed. Please try again later.</string>
   <string name="postsSearchHint">Search</string>
-  <string name="searchNoResults">No results found</string>
+  <string name="searchNoResults">No results</string>
   <string name="searchClearFilters">Clear filters</string>
   <string name="searchFiltersTitle">Filters</string>
   <string name="searchFiltersReset">Reset</string>
@@ -100,7 +100,7 @@
   <string name="unBookmark">Un-bookmark</string>
   <string name="bookmarks">Bookmarks</string>
   <string name="insights">Insights</string>
-  <string name="bookmarksPlaceholder">Bookmarked posts will appear here 🔖</string>
+  <string name="bookmarksPlaceholder">No bookmarks</string>
   <string name="readerPanePlaceholder">Select a post to read</string>
   <string name="buttonClose">Close</string>
   <string name="readerExpandScreen">Expand reader</string>
@@ -134,6 +134,8 @@
   <string name="readerFontMatchApp">Match app</string>
   <string name="settingsBrowserTypeTitle">Use in-app browser</string>
   <string name="settingsBrowserTypeSubtitle">Links will open inside of Zwielicht RSS instead of your device’s default browser.</string>
+  <string name="settingsPlayYouTubeInAppTitle">Play YouTube videos in app</string>
+  <string name="settingsPlayYouTubeInAppSubtitle">Watch YouTube videos inside Zwielicht RSS instead of opening them externally.</string>
   <string name="settingsEnableBlurTitle">Enable blur in homepage</string>
   <string name="settingsEnableBlurSubtitle">When disabled, displays gradients instead of blurred images. May improve performance.</string>
   <string name="settingsShowUnreadCountTitle">Show unread count</string>
@@ -203,7 +205,14 @@
   <string name="markAllAsReadDialogTitle">Mark all as read?</string>
   <string name="markAllAsReadDialogDesc">Are you sure you want to mark all articles as read?</string>
   <string name="openWebsite">Open Website</string>
-  <string name="noNewPosts">No new content</string>
+  <string name="noNewPosts">No posts yet</string>
+  <string name="noUnreadPosts">All caught up</string>
+  <string name="noPostsToday">Nothing today</string>
+  <string name="noPostsLast24Hours">Nothing in the last 24 hours</string>
+  <string name="emptyFeedGroup">No feeds in this group</string>
+  <string name="emptyStateShowAll">Show all</string>
+  <string name="emptyStateAllFeeds">All feeds</string>
+  <string name="emptyStateRefresh">Refresh</string>
   <string name="postsAll">All</string>
   <string name="postsUnread">Unread</string>
   <string name="postsToday">Today</string>
@@ -247,7 +256,7 @@
   <string name="feedsFilterSectionTitle">Filter</string>
   <string name="feedsFilterUnreadOnly">Unread feeds</string>
   <string name="feedsFilterHideGrouped">Hide grouped feeds</string>
-  <string name="feedsNoUnread">No feeds with unread articles.</string>
+  <string name="feedsNoUnread">No unread feeds</string>
   <string name="feedsBottomBarNewGroup">New group</string>
   <string name="feedsBottomBarNewFeed">New feed</string>
   <string name="actionPin">Pin</string>
@@ -502,7 +511,7 @@
   <string name="media_player_unavailable_copied">Copied</string>
   <string name="readerPageCount">%1$d of %2$d</string>
   <string name="statistics">Statistics</string>
-  <string name="statisticsNoData">No reading data available yet</string>
+  <string name="statisticsNoData">No reading activity</string>
   <string name="statisticsOverview">Overview</string>
   <string name="statisticsTotalRead">Total articles read</string>
   <string name="statisticsDailyAverage">Daily average</string>
@@ -560,6 +569,9 @@
   <string name="discoveryRefresh">Refresh</string>
   <string name="discoveryOnboardingTitle">Pick your feeds</string>
   <string name="discoveryOnboardingHintCompact">Pick at least 3 feeds to start reading</string>
+  <string name="discoveryOnboardingHintWithLimitCompact">Pick at least 3 feeds to start · %1$d / %2$d free</string>
+  <string name="discoveryOnboardingLimitOnly">%1$d / %2$d free</string>
+  <string name="discoveryOnboardingSkip">Skip for now</string>
   <string name="discoveryImportOpmlShort">Import OPML</string>
   <string name="discoverySearchHintWithUrl">Search feeds or websites</string>
   <string name="discoveryAllCategories">All</string>
@@ -731,6 +743,7 @@
   <string name="readerOpenCurrentEpisode">Open current episode</string>
   <string name="videoPlaybackError">Unable to play video</string>
   <string name="openInBrowser">Open in browser</string>
+  <string name="openInYouTube">Open in YouTube</string>
   <string name="readerPostByline">By %1$s</string>
   <string name="readerFindInArticle">Find in article</string>
   <string name="readerFindPlaceholder">Find in article</string>
@@ -802,7 +815,7 @@
   <string name="feedHealthErrorSync">Server could not subscribe to feed</string>
   <string name="feedHealthErrorServerParsing">Server reported a feed error</string>
   <string name="feedHealthErrorUnknown">Failed to fetch feed</string>
-  <string name="feedHealthEmptyAll">No subscribed feeds yet</string>
+  <string name="feedHealthEmptyAll">No subscribed feeds</string>
   <string name="feedHealthEmptyIssues">No feeds are having issues</string>
   <string name="feedHealthEmptyInactive">No inactive feeds</string>
   <string name="feedHealthEmptyNeverUpdated">All feeds have been updated</string>
@@ -835,7 +848,7 @@
   <string name="audioDownloaded">Downloaded</string>
   <string name="audioQueued">Queued</string>
   <string name="audioDownloadFailed">Download failed</string>
-  <string name="downloadsEmptyPlaceholder">Downloaded episodes will appear here</string>
+  <string name="downloadsEmptyPlaceholder">No downloads</string>
   <string name="downloadsClearAll">Clear all</string>
   <string name="downloadsClearAllTitle">Clear all downloads?</string>
   <string name="downloadsClearAllMessage">Episodes stay in your feeds and can be downloaded again.</string>
@@ -909,7 +922,7 @@
   <string name="highlightsDeleteForArticle">Delete highlights</string>
   <string name="highlightCopied">Copied</string>
   <string name="highlightSaved">Highlighted</string>
-  <string name="highlightsPlaceholder">No highlights yet</string>
+  <string name="highlightsPlaceholder">No highlights</string>
   <string name="highlightsExport">Export</string>
   <string name="highlightsExportTitle">Export highlights</string>
   <string name="highlightsExportCopyMarkdown">Copy Markdown</string>
