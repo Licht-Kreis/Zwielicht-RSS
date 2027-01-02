@@ -1,8 +1,6 @@
 name: Desktop Distributables
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tramline-input:
