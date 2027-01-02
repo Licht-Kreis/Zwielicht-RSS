@@ -52,6 +52,8 @@ if (providers.gradleProperty("twine.bugsnagUpload").orNull.toBoolean()) {
   pluginManager.apply("com.bugsnag.gradle")
 }
 
+base { archivesName.set("Zwielicht-RSS") }
+
 android {
   val isFoss =
     providers.gradleProperty("twine.isFoss").orNull?.toBoolean()
