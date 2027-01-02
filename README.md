@@ -31,11 +31,13 @@ A FOSS fork of [Twine](https://github.com/msasikanth/twine) maintained by [Reisb
 
 ## Building & Release Signing (Android FOSS)
 
-The signed FOSS release build (`:androidApp:assembleFossRelease`) uses a standalone PowerShell script outside the repository (`D:\AndroidSigning\build-release.ps1`) with keystore `D:\AndroidSigning\zwielicht-rss.jks` (alias `zwielicht-rss`):
+Build the FOSS release APKs from the repository root (signing credentials are kept outside the repository):
 
 ```powershell
-& "D:\AndroidSigning\build-release.ps1"
+.\gradlew.bat :androidApp:assembleFossRelease "-Ptwine.isFoss=true"
 ```
+
+For signed builds, pass your own keystore configuration via a Gradle init script or local signing wrapper script kept outside version control.
 
 APKs are output to `androidApp/build/outputs/apk/foss/release/` (`arm64-v8a`, `armeabi-v7a`, `x86_64`) and verified automatically with `apksigner`.
 

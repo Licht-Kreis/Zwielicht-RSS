@@ -18,7 +18,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -152,6 +154,7 @@ private fun formatDurationMs(ms: Long): String {
   }
 }
 
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @OptIn(UnstableApi::class)
 @Composable
 internal actual fun InlineVideoPlayer(
@@ -291,8 +294,9 @@ internal actual fun InlineVideoPlayer(
           exoPlayer.setVideoTextureView(this)
         }
       },
-      update = { textureView ->
-        exoPlayer.setVideoTextureView(textureView)
+      update = {},
+      onRelease = { textureView ->
+        exoPlayer.clearVideoTextureView(textureView)
       },
     )
 
@@ -315,11 +319,18 @@ internal actual fun InlineVideoPlayer(
             .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
       ) {
+        val sliderState = rememberSliderState(value = displayProgress)
+        LaunchedEffect(displayProgress, isScrubbing) {
+          if (!isScrubbing) {
+            sliderState.value = displayProgress
+          }
+        }
         Slider(
-          value = displayProgress,
+          state = sliderState,
           onValueChange = { value ->
             isScrubbing = true
             scrubFraction = value
+            sliderState.value = value
           },
           onValueChangeFinished = {
             if (durationMs > 0L) {

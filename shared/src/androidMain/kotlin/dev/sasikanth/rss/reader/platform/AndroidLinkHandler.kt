@@ -85,7 +85,7 @@ class AndroidLinkHandler(
         }
       }
     } catch (e: Exception) {
-      // TODO: Show error if it fails to open URL
+      android.util.Log.w("AndroidLinkHandler", "Failed to open link", e)
     }
   }
 
@@ -96,7 +96,7 @@ class AndroidLinkHandler(
       val resolvedLink = UrlUtils.normalizeYouTubeEmbedUrl(link)
       openDefaultBrowserIfExists(resolvedLink, useInAppBrowser = false)
     } catch (e: Exception) {
-      // TODO: Show error if it fails to open URL
+      android.util.Log.w("AndroidLinkHandler", "Failed to open link", e)
     }
   }
 
